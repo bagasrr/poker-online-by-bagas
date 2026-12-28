@@ -1,0 +1,128 @@
+# Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)
+
+- **Versi:** 1.0
+- **Arsitektur:** Next.js App Router (Vercel) + Supabase Postgres & Realtime Broadcast (dengan fallback memori + SSE saat env Supabase belum diisi di lokal)
+
+---
+
+## 1. Keamanan & Privasi Anti-Cheat
+
+1. **Header Autentikasi Pemain:** `x-player-token: <token>` (disimpan di `localStorage` per kode ruangan).
+2. **State Sanitization:** Semua endpoint yang mengembalikan state ruangan **wajib** memfilter payload menggunakan `sanitizeRoomForPlayer(room, playerId)`. Kartu milik pemain lain (`hand`) **tidak pernah** dikirim selama `status === 'playing'`. Kartu sisa lawan (`revealedHand`) hanya dibuka saat `status === 'finished'`.
+3. **Database RLS:** Tabel `public.rooms` mengaktifkan Row Level Security (RLS) tanpa policy untuk `anon`/`authenticated`. Hanya Route Handlers server-side menggunakan `SUPABASE_SERVICE_ROLE_KEY` yang boleh membaca/menulis tabel ini.
+4. **Realtime Payload Minimal:** Broadcast `room_updated` hanya membawa `{ version: number }` — tidak pernah membawa kartu atau token rahasia.
+
+---
+
+## 2. Daftar Endpoint REST (Next.js Route Handlers)
+
+Semua respons menggunakan `Cache-Control: no-store`. Pesan error selalu berformat `{ error: string }` dalam Bahasa Indonesia natural yang ramah pengguna.
+
+| Method & Path | Deskripsi | Body / Header | Respons Sukses |
+| :--- | :--- | :--- | :--- |
+| `POST /api/rooms` | Buat ruangan baru (Host duduk di kursi 0) | `{ nickname: string, gameType?: 'capsa-banting', turnTimerSeconds?: 20 \| 30 \| null }` | `201`: `{ roomCode, playerId, playerToken, state: SanitizedRoomState }` |
+| `GET /api/rooms/[code]` | Ambil state tersanitasi atau preview publik untuk invite link | Header opsional `x-player-token` | `200`: `{ joined: true, state: SanitizedRoomState }` atau `{ joined: false, roomCode, gameType, playerCount, maxPlayers: 4, status }` (`404` jika tidak ditemukan) |
+| `POST /api/rooms/[code]/join` | Gabung ke ruangan atau reconnect memakai token lama | `{ nickname: string, playerToken?: string }` | `200`: `{ roomCode, playerId, playerToken, state: SanitizedRoomState }` |
+| `PATCH /api/rooms/[code]/settings` | Host mengubah pengaturan *Turn Timer* di lobby | Header `x-player-token`, body `{ turnTimerSeconds: 20 \| 30 \| null }` | `200`: `{ state: SanitizedRoomState }` |
+| `POST /api/rooms/[code]/kick` | Host mengeluarkan pemain di lobby | Header `x-player-token`, body `{ targetPlayerId: string }` | `200`: `{ state: SanitizedRoomState }` |
+| `POST /api/rooms/[code]/start` | Host memulai ronde pertama atau **Main Lagi** (wajib **4 pemain**) | Header `x-player-token` | `200`: `{ state: SanitizedRoomState }` |
+| `POST /api/rooms/[code]/action` | Aksi permainan / keluar ruangan | Header `x-player-token`, body `{ type: 'play', cards: Card[] } \| { type: 'pass' } \| { type: 'timeout' } \| { type: 'leave' }` | `200`: `{ state: SanitizedRoomState }` (atau `{ left: true }` saat keluar di lobby) |
+| `GET /api/rooms/[code]/events` | Stream SSE fallback untuk dev/test lokal (dipakai otomatis bila Supabase env tidak di-set) | — | `text/event-stream` (`event: room_updated`) |
+
+---
+
+## 3. Tipe Data Utama
+
+### `Card`, `Suit`, `Rank`
+```ts
+export type Suit = 'D' | 'C' | 'H' | 'S'; // ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
+export type Rank = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15; // 11=J, 12=Q, 13=K, 14=A, 15=2
+export interface Card { rank: Rank; suit: Suit; }
+```
+
+### `SanitizedRoomState`
+```ts
+export interface SanitizedPlayer {
+  id: string;
+  nickname: string;
+  seatIndex: number; // 0..3
+  isHost: boolean;
+  isConnected: boolean;
+  cardCount: number;
+  hasPassed: boolean;
+  revealedHand?: Card[]; // HANYA terisi saat status === 'finished'
+}
+
+export interface SanitizedRoomState {
+  roomCode: string;
+  gameType: 'capsa-banting';
+  status: 'lobby' | 'playing' | 'finished';
+  version: number;
+  turnTimerSeconds: 20 | 30 | null;
+  roundNumber: number;
+  myPlayerId: string;
+  mySeatIndex: number;
+  myHand: Card[];
+  players: SanitizedPlayer[];
+  currentTurnSeat: number | null;
+  turnExpiresAt: number | null; // epoch ms
+  mustIncludeThreeDiamond: boolean;
+  isFreeTurn: boolean;
+  lastPlay: {
+    playerId: string;
+    playerNickname: string;
+    seatIndex: number;
+    comboType: ComboType;
+    comboLabel: string;
+    cards: Card[];
+    wasBomb: boolean;
+  } | null;
+  winnerId: string | null;
+  winnerNickname: string | null;
+  winnerSeat: number | null;
+  lastRoundUsedPreviousWinner: boolean;
+  lastActionText: string | null;
+}
+```
+
+---
+
+## 4. Event Realtime Broadcast
+
+- **Channel:** `room:<ROOM_CODE>` (huruf kapital, 6 karakter)
+- **Event:** `room_updated`
+- **Payload:** `{ version: number }`
+- **Alur Client:** Saat menerima `version` lebih baru dari state saat ini, client memanggil `GET /api/rooms/[code]` dengan `x-player-token`.
+
+---
+
+## 5. Skema `localStorage`
+
+### Statistik & Preferensi (`poker_online_stats_v1`)
+```json
+{
+  "version": 1,
+  "nickname": "Bagas",
+  "theme": "classic-green",
+  "byGame": {
+    "capsa-banting": {
+      "gamesPlayed": 0,
+      "gamesWon": 0,
+      "winRate": 0,
+      "currentStreak": 0,
+      "bestStreak": 0,
+      "updatedAt": "2026-12-28T00:00:00.000Z"
+    }
+  },
+  "recordedRounds": ["K7M9P2:1"]
+}
+```
+*Catatan:* `recordedRounds` menyimpan maksimal 50 penanda `${roomCode}:${roundNumber}` terakhir agar reload halaman di layar hasil ronde tidak pernah menghitung statistik dua kali.
+
+### Token Sesi Reconnect (`poker_online_session_<ROOM_CODE>`)
+```json
+{
+  "playerId": "...",
+  "playerToken": "..."
+}
+```

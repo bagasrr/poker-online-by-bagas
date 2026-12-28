@@ -1,0 +1,215 @@
+export type GameType = 'capsa-banting';
+
+export type Suit = 'D' | 'C' | 'H' | 'S';
+export type Rank = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+
+export interface Card {
+  rank: Rank;
+  suit: Suit;
+}
+
+export type ComboType =
+  | 'single'
+  | 'pair'
+  | 'tris'
+  | 'straight'
+  | 'flush'
+  | 'full-house'
+  | 'four-of-a-kind'
+  | 'straight-flush';
+
+export type TurnTimerOption = 20 | 30 | null;
+export type RoomStatus = 'lobby' | 'playing' | 'finished';
+
+export interface EvaluatedCombo {
+  type: ComboType;
+  label: string;
+  cardCount: 1 | 2 | 3 | 5;
+  fiveCardCategory: number; // 0 for 1/2/3-card hands; 1..5 for 5-card hands
+  strength: number[];
+  isBomb: boolean;
+  cards: Card[];
+}
+
+export interface LastPlay {
+  playerId: string;
+  playerNickname: string;
+  seatIndex: number;
+  comboType: ComboType;
+  comboLabel: string;
+  cards: Card[];
+  wasBomb: boolean;
+  combo: EvaluatedCombo;
+}
+
+export interface PlayerSeatState {
+  id: string;
+  token: string;
+  nickname: string;
+  seatIndex: number;
+  isHost: boolean;
+  isConnected: boolean;
+  hand: Card[];
+}
+
+export interface RoomState {
+  roomCode: string;
+  gameType: GameType;
+  status: RoomStatus;
+  version: number;
+  turnTimerSeconds: TurnTimerOption;
+  roundNumber: number;
+  players: PlayerSeatState[];
+  currentTurnSeat: number | null;
+  turnExpiresAt: number | null;
+  mustIncludeThreeDiamond: boolean;
+  isFreeTurn: boolean;
+  passedSeats: number[];
+  lastPlay: LastPlay | null;
+  winnerId: string | null;
+  winnerSeat: number | null;
+  previousRoundPlayerIds: string[];
+  previousWinnerId: string | null;
+  lastRoundUsedPreviousWinner: boolean;
+  lastActionText: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SanitizedPlayer {
+  id: string;
+  nickname: string;
+  seatIndex: number;
+  isHost: boolean;
+  isConnected: boolean;
+  cardCount: number;
+  hasPassed: boolean;
+  revealedHand?: Card[];
+}
+
+export interface SanitizedLastPlay {
+  playerId: string;
+  playerNickname: string;
+  seatIndex: number;
+  comboType: ComboType;
+  comboLabel: string;
+  cards: Card[];
+  wasBomb: boolean;
+}
+
+export interface SanitizedRoomState {
+  roomCode: string;
+  gameType: GameType;
+  status: RoomStatus;
+  version: number;
+  turnTimerSeconds: TurnTimerOption;
+  roundNumber: number;
+  myPlayerId: string;
+  mySeatIndex: number;
+  myHand: Card[];
+  players: SanitizedPlayer[];
+  currentTurnSeat: number | null;
+  turnExpiresAt: number | null;
+  mustIncludeThreeDiamond: boolean;
+  isFreeTurn: boolean;
+  lastPlay: SanitizedLastPlay | null;
+  winnerId: string | null;
+  winnerNickname: string | null;
+  winnerSeat: number | null;
+  lastRoundUsedPreviousWinner: boolean;
+  lastActionText: string | null;
+}
+
+export const SUIT_ORDER: Record<Suit, number> = {
+  D: 0, // Wajik ♦
+  C: 1, // Keriting ♣
+  H: 2, // Hati ♥
+  S: 3, // Sekop ♠
+};
+
+export const SUIT_SYMBOL: Record<Suit, string> = {
+  D: '♦',
+  C: '♣',
+  H: '♥',
+  S: '♠',
+};
+
+export const SUIT_NAME_ID: Record<Suit, string> = {
+  D: 'Wajik',
+  C: 'Keriting',
+  H: 'Hati',
+  S: 'Sekop',
+};
+
+export const ALL_SUITS: readonly Suit[] = ['D', 'C', 'H', 'S'];
+export const ALL_RANKS: readonly Rank[] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+export const THREE_DIAMOND: Card = { rank: 3, suit: 'D' };
+export const MAX_PLAYERS = 4;
+
+export function isValidSuit(value: unknown): value is Suit {
+  return value === 'D' || value === 'C' || value === 'H' || value === 'S';
+}
+
+export function isValidRank(value: unknown): value is Rank {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 3 && value <= 15;
+}
+
+export function isValidCard(value: unknown): value is Card {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return isValidRank(candidate.rank) && isValidSuit(candidate.suit);
+}
+
+export function cardId(card: Card): string {
+  return `${card.rank}${card.suit}`;
+}
+
+export function sameCard(a: Card, b: Card): boolean {
+  return a.rank === b.rank && a.suit === b.suit;
+}
+
+export function formatRank(rank: Rank): string {
+  switch (rank) {
+    case 11:
+      return 'J';
+    case 12:
+      return 'Q';
+    case 13:
+      return 'K';
+    case 14:
+      return 'A';
+    case 15:
+      return '2';
+    default:
+      return String(rank);
+  }
+}
+
+export function suitSymbol(suit: Suit): string {
+  return SUIT_SYMBOL[suit];
+}
+
+export function formatCard(card: Card): string {
+  return `${formatRank(card.rank)}${SUIT_SYMBOL[card.suit]}`;
+}
+
+export function isRedSuit(suit: Suit): boolean {
+  return suit === 'D' || suit === 'H';
+}
+
+export function compareCards(a: Card, b: Card): number {
+  if (a.rank !== b.rank) return a.rank - b.rank;
+  return SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit];
+}
+
+export function sortCardsByRank(cards: readonly Card[]): Card[] {
+  return [...cards].sort(compareCards);
+}
+
+export function sortCardsBySuit(cards: readonly Card[]): Card[] {
+  return [...cards].sort((a, b) => {
+    const suitDiff = SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit];
+    if (suitDiff !== 0) return suitDiff;
+    return a.rank - b.rank;
+  });
+}

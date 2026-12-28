@@ -1,0 +1,121 @@
+import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
+import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
+import {
+  createPlayerIdentity,
+  jsonNoStore,
+  mutateRoom,
+  validateNickname,
+} from '@/lib/rooms/store';
+
+export const dynamic = 'force-dynamic';
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ code: string }> },
+): Promise<Response> {
+  try {
+    const { code } = await context.params;
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const existingToken = typeof body.playerToken === 'string' ? body.playerToken.trim() : '';
+
+    let resolvedId = '';
+    let resolvedToken = '';
+    const now = Date.now();
+
+    const result = await mutateRoom(code, (room) => {
+      // Reconnect existing player seamlessly
+      if (existingToken) {
+        const existing = room.players.find((p) => p.token === existingToken);
+        if (existing) {
+          resolvedId = existing.id;
+          resolvedToken = existing.token;
+          if (existing.isConnected) {
+            return { ok: true, room, changed: false };
+          }
+          return {
+            ok: true,
+            room: {
+              ...room,
+              version: room.version + 1,
+              players: room.players.map((p) =>
+                p.id === existing.id ? { ...p, isConnected: true } : p,
+              ),
+              lastActionText: `${existing.nickname} kembali terhubung ke meja.`,
+              updatedAt: now,
+            },
+          };
+        }
+      }
+
+      const nickCheck = validateNickname(body.nickname);
+      if (!nickCheck.ok) {
+        return { ok: false, status: 400, error: nickCheck.error };
+      }
+
+      if (room.status !== 'lobby') {
+        return {
+          ok: false,
+          status: 409,
+          error: 'Permainan sedang berlangsung. Tunggu ronde selesai atau buat ruangan baru.',
+        };
+      }
+
+      if (room.players.length >= MAX_PLAYERS) {
+        return {
+          ok: false,
+          status: 409,
+          error: 'Ruangan sudah penuh (4/4 pemain).',
+        };
+      }
+
+      const usedSeats = new Set(room.players.map((p) => p.seatIndex));
+      let seatIndex = 0;
+      while (usedSeats.has(seatIndex) && seatIndex < MAX_PLAYERS) seatIndex += 1;
+
+      const identity = createPlayerIdentity();
+      resolvedId = identity.id;
+      resolvedToken = identity.token;
+
+      const players = [
+        ...room.players,
+        {
+          id: identity.id,
+          token: identity.token,
+          nickname: nickCheck.nickname,
+          seatIndex,
+          isHost: false,
+          isConnected: true,
+          hand: [],
+        },
+      ].sort((a, b) => a.seatIndex - b.seatIndex);
+
+      return {
+        ok: true,
+        room: {
+          ...room,
+          version: room.version + 1,
+          players,
+          lastActionText: `${nickCheck.nickname} bergabung ke ruangan (${players.length}/${MAX_PLAYERS}).`,
+          updatedAt: now,
+        },
+      };
+    });
+
+    if (!result.ok || !result.room) {
+      return jsonNoStore(
+        { error: result.ok ? 'Ruangan tidak ditemukan.' : result.error },
+        result.ok ? 404 : result.status,
+      );
+    }
+
+    return jsonNoStore({
+      roomCode: result.room.roomCode,
+      playerId: resolvedId,
+      playerToken: resolvedToken,
+      state: sanitizeRoomForPlayer(result.room, resolvedId),
+    });
+  } catch (err) {
+    console.error('[POST /api/rooms/[code]/join]', err);
+    return jsonNoStore({ error: 'Gagal bergabung ke ruangan. Silakan coba lagi.' }, 500);
+  }
+}

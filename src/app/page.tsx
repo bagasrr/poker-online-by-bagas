@@ -1,0 +1,371 @@
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import type { TurnTimerOption } from '@/lib/games/capsa-banting/types';
+import {
+  type GameStats,
+  getGameStats,
+  getSavedNickname,
+  resetGameStats,
+  saveNickname,
+  saveRoomSession,
+} from '@/lib/storage/localStats';
+
+const TIMER_OPTIONS: { value: TurnTimerOption; label: string }[] = [
+  { value: 20, label: '20 detik' },
+  { value: 30, label: '30 detik' },
+  { value: null, label: 'Tanpa Batas' },
+];
+
+function HomeContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [nickname, setNickname] = useState('');
+  const [roomCode, setRoomCode] = useState('');
+  const [turnTimer, setTurnTimer] = useState<TurnTimerOption>(20);
+  const [stats, setStats] = useState<GameStats>({
+    gamesPlayed: 0,
+    gamesWon: 0,
+    winRate: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    updatedAt: '',
+  });
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNickname(getSavedNickname());
+    setStats(getGameStats('capsa-banting'));
+    const codeFromUrl = searchParams.get('room');
+    if (codeFromUrl) {
+      setRoomCode(codeFromUrl.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
+    }
+  }, [searchParams]);
+
+  const handleNicknameChange = (val: string) => {
+    const trimmed = val.slice(0, 18);
+    setNickname(trimmed);
+    setError(null);
+  };
+
+  const handleCreateRoom = async () => {
+    const clean = nickname.trim();
+    if (clean.length < 2) {
+      setError('Masukkan nama panggilan minimal 2 karakter terlebih dahulu.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname: clean,
+          gameType: 'capsa-banting',
+          turnTimerSeconds: turnTimer,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        roomCode?: string;
+        playerId?: string;
+        playerToken?: string;
+      };
+      if (!res.ok || !data.roomCode || !data.playerId || !data.playerToken) {
+        setError(data.error ?? 'Gagal membuat ruangan. Silakan coba lagi.');
+        return;
+      }
+
+      saveNickname(clean);
+      saveRoomSession(data.roomCode, {
+        playerId: data.playerId,
+        playerToken: data.playerToken,
+      });
+      router.push(`/room/${data.roomCode}`);
+    } catch {
+      setError('Koneksi bermasalah. Coba ulangi sebentar lagi.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleJoinRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanNick = nickname.trim();
+    const cleanCode = roomCode.trim().toUpperCase();
+    if (cleanNick.length < 2) {
+      setError('Masukkan nama panggilan minimal 2 karakter terlebih dahulu.');
+      return;
+    }
+    if (cleanCode.length !== 6) {
+      setError('Masukkan kode ruangan 6 karakter dari temanmu.');
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/rooms/${cleanCode}/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nickname: cleanNick }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        playerId?: string;
+        playerToken?: string;
+      };
+      if (!res.ok || !data.playerId || !data.playerToken) {
+        setError(data.error ?? 'Tidak bisa bergabung ke ruangan ini.');
+        return;
+      }
+
+      saveNickname(cleanNick);
+      saveRoomSession(cleanCode, {
+        playerId: data.playerId,
+        playerToken: data.playerToken,
+      });
+      router.push(`/room/${cleanCode}`);
+    } catch {
+      setError('Koneksi bermasalah. Coba ulangi sebentar lagi.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetStats = () => {
+    const fresh = resetGameStats('capsa-banting');
+    setStats(fresh);
+    setConfirmReset(false);
+  };
+
+  return (
+    <main className="min-h-[100dvh] w-full flex flex-col items-center justify-center px-4 py-8 sm:py-10">
+      <div className="w-full max-w-4xl space-y-6">
+        {/* Hero */}
+        <header className="text-center space-y-2">
+          <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+            Main Bareng Teman • Tanpa Login
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
+            Meja <span className="text-[var(--accent-gold)]">Kartu</span> Online
+          </h1>
+          <p className="text-sm sm:text-base text-[var(--text-muted)] max-w-xl mx-auto">
+            Buat ruangan privat, bagikan kode 6 karakter, dan langsung main Capsa Banting dari HP maupun laptop.
+          </p>
+        </header>
+
+        {/* Nickname & Local Stats */}
+        <section className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="md:col-span-3 panel-card rounded-2xl p-5 space-y-3">
+            <label htmlFor="nickname-input" className="block text-sm font-semibold">
+              Nama Panggilan Kamu
+            </label>
+            <input
+              id="nickname-input"
+              type="text"
+              maxLength={18}
+              value={nickname}
+              onChange={(e) => handleNicknameChange(e.target.value)}
+              placeholder="Contoh: Bagas"
+              className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-base placeholder:text-white/35"
+            />
+            <p className="text-xs text-[var(--text-muted)]">
+              Disimpan otomatis di perangkat ini supaya tidak perlu ketik ulang.
+            </p>
+          </div>
+
+          <div className="md:col-span-2 panel-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Statistik Capsa Banting</p>
+              {!confirmReset ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  disabled={stats.gamesPlayed === 0}
+                  className="text-[11px] font-medium text-[var(--text-muted)] hover:text-red-300 disabled:opacity-40 transition"
+                >
+                  Reset
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleResetStats}
+                    className="text-[11px] font-bold text-red-300 hover:text-red-200"
+                  >
+                    Yakin Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="text-[11px] text-[var(--text-muted)]"
+                  >
+                    Batal
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-black/25 p-2.5">
+                <p className="text-lg font-extrabold">{stats.gamesPlayed}</p>
+                <p className="text-[10px] text-[var(--text-muted)]">Main</p>
+              </div>
+              <div className="rounded-xl bg-black/25 p-2.5">
+                <p className="text-lg font-extrabold text-emerald-400">{stats.gamesWon}</p>
+                <p className="text-[10px] text-[var(--text-muted)]">Menang</p>
+              </div>
+              <div className="rounded-xl bg-black/25 p-2.5">
+                <p className="text-lg font-extrabold text-[var(--accent-gold)]">
+                  {stats.winRate.toFixed(0)}%
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)]">Winrate</p>
+              </div>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Rekor menang beruntun: <strong className="text-[var(--text-primary)]">{stats.bestStreak}</strong> • Tersimpan di browser ini.
+            </p>
+          </div>
+        </section>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl bg-red-950/75 border border-red-400/40 px-4 py-3 text-sm text-red-100"
+          >
+            {error}
+          </div>
+        )}
+
+        {/* Create / Join Cards */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="panel-card rounded-2xl p-5 sm:p-6 space-y-5 flex flex-col justify-between">
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold">Buat Ruangan Baru</h2>
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+                  Wajib 4 pemain • 13 kartu per orang • Aturan Bomb aktif.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Pilih Permainan
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  <div className="rounded-xl border border-[var(--accent-gold)] bg-[var(--accent-gold-soft)] px-3.5 py-2.5 flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-sm text-[var(--accent-gold)]">Capsa Banting (Big Two)</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">4 pemain • 13 kartu</p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-gold)] text-[#0c2118]">
+                      Aktif
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 opacity-60">
+                      <p className="text-xs font-semibold">Capsa Susun</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">Segera Hadir</p>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 opacity-60">
+                      <p className="text-xs font-semibold">Texas Hold&apos;em</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">Segera Hadir</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Batas Waktu Giliran
+                </p>
+                <div className="flex gap-2">
+                  {TIMER_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => setTurnTimer(opt.value)}
+                      className={`flex-1 py-2 rounded-lg text-xs font-semibold border transition ${
+                        turnTimer === opt.value
+                          ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                          : 'bg-white/5 border-white/15 hover:bg-white/10'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleCreateRoom()}
+              className="w-full py-3.5 rounded-xl font-extrabold text-sm sm:text-base bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition shadow-lg"
+            >
+              {busy ? 'Menyiapkan Ruangan...' : 'Buat Ruangan'}
+            </button>
+          </div>
+
+          <form
+            onSubmit={(e) => void handleJoinRoom(e)}
+            className="panel-card rounded-2xl p-5 sm:p-6 space-y-5 flex flex-col justify-between"
+          >
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold">Gabung Ruangan</h2>
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+                  Masukkan kode 6 karakter yang dibagikan temanmu.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="room-code-input" className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Kode Ruangan
+                </label>
+                <input
+                  id="room-code-input"
+                  type="text"
+                  maxLength={6}
+                  value={roomCode}
+                  onChange={(e) => {
+                    setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
+                    setError(null);
+                  }}
+                  placeholder="K7M9P2"
+                  className="w-full px-4 py-3.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-center text-2xl font-extrabold tracking-[0.25em] placeholder:text-white/25"
+                />
+              </div>
+              <div className="rounded-xl bg-black/20 border border-white/10 p-3 text-xs text-[var(--text-muted)] space-y-1">
+                <p className="font-semibold text-[var(--text-primary)]">Aturan Singkat Capsa Banting:</p>
+                <p>• Urutan nilai: 3 terlemah sampai 2 terkuat. Kembang: ♦ &lt; ♣ &lt; ♥ &lt; ♠.</p>
+                <p>• Ronde pertama dibuka pemegang 3♦. Bomb (Four of a Kind / Straight Flush) bisa memotong kartu 2 tunggal.</p>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy || roomCode.length !== 6}
+              className="w-full py-3.5 rounded-xl font-extrabold text-sm sm:text-base bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
+            >
+              Gabung Sekarang
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<main className="min-h-[100dvh]" />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
