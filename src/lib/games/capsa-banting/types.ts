@@ -19,7 +19,21 @@ export type ComboType =
   | 'straight-flush';
 
 export type TurnTimerOption = 20 | 30 | null;
-export type RoomStatus = 'lobby' | 'playing' | 'finished';
+export type RoomStatus = 'lobby' | 'starting' | 'playing' | 'finished';
+export type IntroPhase = 'countdown' | 'shuffle' | 'deal' | 'done';
+
+export const COUNTDOWN_MS = 3000;
+export const SHUFFLE_MS = 1800;
+export const DEAL_MS = 1200;
+export const INTRO_TOTAL_MS = COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS;
+
+export function getIntroPhase(countdownEndsAt: number | null, now: number): IntroPhase {
+  if (countdownEndsAt === null) return 'done';
+  if (now < countdownEndsAt) return 'countdown';
+  if (now < countdownEndsAt + SHUFFLE_MS) return 'shuffle';
+  if (now < countdownEndsAt + SHUFFLE_MS + DEAL_MS) return 'deal';
+  return 'done';
+}
 
 export interface EvaluatedCombo {
   type: ComboType;
@@ -62,6 +76,7 @@ export interface RoomState {
   players: PlayerSeatState[];
   currentTurnSeat: number | null;
   turnExpiresAt: number | null;
+  countdownEndsAt: number | null;
   mustIncludeThreeDiamond: boolean;
   isFreeTurn: boolean;
   passedSeats: number[];
@@ -110,6 +125,8 @@ export interface SanitizedRoomState {
   players: SanitizedPlayer[];
   currentTurnSeat: number | null;
   turnExpiresAt: number | null;
+  countdownEndsAt: number | null;
+  serverNow?: number;
   mustIncludeThreeDiamond: boolean;
   isFreeTurn: boolean;
   lastPlay: SanitizedLastPlay | null;

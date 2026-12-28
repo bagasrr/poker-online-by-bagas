@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Card, SanitizedRoomState, TurnTimerOption } from '@/lib/games/capsa-banting/types';
+import {
+  type Card,
+  type IntroPhase,
+  SHUFFLE_MS,
+  type SanitizedRoomState,
+  type TurnTimerOption,
+  getIntroPhase,
+} from '@/lib/games/capsa-banting/types';
 import {
   clearRoomSession,
   loadRoomSession,
@@ -27,6 +34,8 @@ interface UseRoomReturn {
   state: SanitizedRoomState | null;
   preview: RoomPreview | null;
   remainingSeconds: number | null;
+  introPhase: IntroPhase;
+  countdownSeconds: number | null;
   clearError: () => void;
   showNotice: (msg: string) => void;
   joinRoom: (nickname: string) => Promise<boolean>;
@@ -47,9 +56,12 @@ export function useRoom(rawCode: string): UseRoomReturn {
   const [state, setState] = useState<SanitizedRoomState | null>(null);
   const [preview, setPreview] = useState<RoomPreview | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [introPhase, setIntroPhase] = useState<IntroPhase>('done');
+  const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
 
   const tokenRef = useRef<string | null>(null);
   const versionRef = useRef<number>(0);
+  const clockOffsetRef = useRef<number>(0);
   const timeoutTriggeredForRef = useRef<string | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,6 +72,9 @@ export function useRoom(rawCode: string): UseRoomReturn {
   }, []);
 
   const applyNewState = useCallback((next: SanitizedRoomState) => {
+    if (typeof next.serverNow === 'number') {
+      clockOffsetRef.current = next.serverNow - Date.now();
+    }
     versionRef.current = Math.max(versionRef.current, next.version);
     setState(next);
     setPreview(null);
@@ -172,44 +187,73 @@ export function useRoom(rawCode: string): UseRoomReturn {
     };
   }, [fetchSnapshot, roomCode]);
 
-  // Countdown timer + automatic server-side timeout trigger
+  // Intro phase timeline (countdown -> shuffle -> deal) + active turn countdown & timeout trigger
   useEffect(() => {
-    if (!state || state.status !== 'playing' || state.turnExpiresAt === null) {
+    if (!state || (state.status !== 'starting' && state.status !== 'playing')) {
       setRemainingSeconds(null);
+      setIntroPhase('done');
+      setCountdownSeconds(null);
       timeoutTriggeredForRef.current = null;
       return;
     }
 
-    const expiresAt = state.turnExpiresAt;
-    const turnKey = `${state.roomCode}:${state.roundNumber}:${state.version}`;
+    const triggerTimeoutOnce = (key: string) => {
+      if (timeoutTriggeredForRef.current === key || !tokenRef.current) return;
+      timeoutTriggeredForRef.current = key;
+      void fetch(`/api/rooms/${roomCode}/action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-player-token': tokenRef.current,
+        },
+        body: JSON.stringify({ type: 'timeout' }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { state?: SanitizedRoomState } | null) => {
+          if (data?.state) applyNewState(data.state);
+        })
+        .catch(() => {
+          // Will resync on next event
+        });
+    };
 
     const tick = () => {
-      const diffMs = expiresAt - Date.now();
-      const secs = Math.max(0, Math.ceil(diffMs / 1000));
-      setRemainingSeconds(secs);
+      const approxServerNow = Date.now() + clockOffsetRef.current;
+      const phase = getIntroPhase(state.countdownEndsAt, approxServerNow);
+      setIntroPhase(phase);
 
-      if (diffMs <= -400 && timeoutTriggeredForRef.current !== turnKey && tokenRef.current) {
-        timeoutTriggeredForRef.current = turnKey;
-        void fetch(`/api/rooms/${roomCode}/action`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-player-token': tokenRef.current,
-          },
-          body: JSON.stringify({ type: 'timeout' }),
-        })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data: { state?: SanitizedRoomState } | null) => {
-            if (data?.state) applyNewState(data.state);
-          })
-          .catch(() => {
-            // Will resync on next event
-          });
+      if (phase === 'countdown' && state.countdownEndsAt !== null) {
+        const diffMs = state.countdownEndsAt - approxServerNow;
+        setCountdownSeconds(Math.max(1, Math.ceil(diffMs / 1000)));
+      } else {
+        setCountdownSeconds(null);
+      }
+
+      // Promote room from 'starting' -> 'playing' right after shuffle completes so hands deal out
+      if (state.status === 'starting' && state.countdownEndsAt !== null) {
+        const shuffleEndsAt = state.countdownEndsAt + SHUFFLE_MS;
+        if (approxServerNow >= shuffleEndsAt + 120) {
+          triggerTimeoutOnce(`${state.roomCode}:promote:${state.roundNumber}:${state.version}`);
+        }
+        setRemainingSeconds(null);
+        return;
+      }
+
+      if (phase !== 'done' || state.turnExpiresAt === null) {
+        setRemainingSeconds(null);
+        return;
+      }
+
+      const diffMs = state.turnExpiresAt - approxServerNow;
+      setRemainingSeconds(Math.max(0, Math.ceil(diffMs / 1000)));
+
+      if (diffMs <= -400) {
+        triggerTimeoutOnce(`${state.roomCode}:${state.roundNumber}:${state.version}`);
       }
     };
 
     tick();
-    const interval = setInterval(tick, 400);
+    const interval = setInterval(tick, 180);
     return () => clearInterval(interval);
   }, [applyNewState, roomCode, state]);
 
@@ -346,6 +390,8 @@ export function useRoom(rawCode: string): UseRoomReturn {
     state,
     preview,
     remainingSeconds,
+    introPhase,
+    countdownSeconds,
     clearError: () => setError(null),
     showNotice,
     joinRoom,

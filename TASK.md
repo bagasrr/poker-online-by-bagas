@@ -61,6 +61,17 @@
 
 ---
 
+## Phase 1G — Revisi UX: Waiting di Meja Hijau, Countdown, Animasi Shuffle & Bagi Kartu
+- [x] **1G.1** Perbarui kontrak `docs/contracts/api-and-realtime.md` (`RoomStatus`: `'starting'`, field `countdownEndsAt` & `serverNow` pada `SanitizedRoomState`; tanpa perubahan skema DB / endpoint baru)
+- [x] **1G.2** Perbarui pure engine Capsa Banting (`types.ts`, `engine.ts`) untuk alur `starting` (countdown 3d → shuffle 1,8d → deal 1,2d → `playing`), sembunyikan kartu sebelum shuffle selesai, dan tunda `turnExpiresAt` hingga kartu selesai dibagiin
+- [x] **1G.3** Tambahkan unit test Vitest untuk fase countdown/shuffle/deal (`12/12 passed`)
+- [x] **1G.4** Pindahkan tampilan waiting/lobby langsung ke dalam meja hijau `GameTable.tsx` (kode ruangan, Salin Kode/Link, Turn Timer, 4 kursi meja, tombol Keluarkan untuk Host, tombol Mulai Permainan) & hapus komponen terpisah `RoomLobby.tsx`
+- [x] **1G.5** Tambahkan animasi CSS GPU-accelerated (tanpa library baru) di `globals.css` & `GameTable.tsx`: punggung kartu kasino, countdown `3–2–1`, animasi kocok (*riffle shuffle*), dan animasi bagi 13 kartu berurutan ke 4 kursi (`prefers-reduced-motion` aman)
+- [x] **1G.6** Sinkronkan `useRoom.ts` (offset waktu `serverNow` & auto-trigger transisi setelah shuffle selesai) dan perbarui `docs/PRD.md`
+- [x] **1G.7** Verifikasi menyeluruh (`test`, `typecheck`, `lint`, `build`, Playwright 4 pemain + inspeksi visual screenshot waiting/countdown/shuffle/deal), `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

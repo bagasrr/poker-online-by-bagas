@@ -25,7 +25,7 @@ export async function POST(
       if (!me.isHost) {
         return { ok: false, status: 403, error: 'Hanya pembuat ruangan yang dapat memulai permainan.' };
       }
-      if (room.status === 'playing') {
+      if (room.status === 'starting' || room.status === 'playing') {
         return { ok: false, status: 409, error: 'Permainan sedang berlangsung.' };
       }
 

@@ -124,11 +124,17 @@ Kombinasi baru harus memiliki **jumlah kartu yang sama** dengan kombinasi terakh
    - **Gabung Ruangan** (input kode 6 karakter).
 2. Jika membuka link undangan (`/?room=K7M9P2`), kode ruangan langsung terisi otomatis; jika Nickname sudah tersimpan di `localStorage`, pemain bisa langsung klik **Gabung Sekarang**.
 
-### 5.2 Lobby Ruangan (Menunggu 4 Pemain)
-1. Menampilkan **Kode Ruangan** besar + tombol **Salin Kode** dan **Salin Link Undangan**.
-2. Menampilkan 4 slot kursi meja (terisi / kosong) beserta status Host & koneksi.
-3. Host dapat mengubah **Turn Timer** atau mengeluarkan (*Kick*) pemain di lobby sebelum mulai.
-4. Tombol **Mulai Permainan** aktif begitu **4 pemain** sudah bergabung.
+### 5.2 Meja Hijau saat Menunggu (Waiting Table — 4 Pemain)
+1. Begitu masuk ruangan, semua pemain langsung duduk di **meja hijau** (tidak ada halaman lobby terpisah di luar meja).
+2. 4 slot kursi meja mengelilingi felt hijau (Kiri, Atas, Kanan, Bawah/Kamu), lengkap dengan status Host, koneksi, dan tombol **Keluarkan** bagi Host.
+3. Area tengah meja menampilkan **Kode Ruangan**, tombol **Salin Kode** & **Salin Link Undangan**, pengaturan **Turn Timer** (`20 detik`, `30 detik`, `Tanpa Batas`), serta tombol **Mulai Permainan** (aktif begitu **4 pemain** bergabung).
+
+### 5.3 Alur Mulai, Countdown, Kocok & Bagi Kartu
+1. Saat Host menekan **Mulai Permainan** atau **Main Lagi**:
+   - **Countdown (`3 → 2 → 1`, 3 detik)** tampil di tengah meja hijau (tersinkron dari timestamp server).
+   - **Animasi Kocok / Riffle Shuffle (1,8 detik):** tumpukan punggung kartu membelah kiri-kanan, menyilang, lalu menyatu di tengah meja. Selama tahap countdown & shuffle, kartu tangan belum dikirim ke browser (tetap anti-cheat).
+   - **Animasi Bagi Kartu (1,2 detik):** 13 kartu meluncur berurutan masuk ke tangan pemain + punggung kartu menyebar singkat ke 3 kursi lawan.
+2. Setelah kartu selesai dibagi, timer giliran pertama mulai berjalan.
 
 ### 5.3 Meja Permainan (In-Game)
 1. **Atas / Kiri / Kanan Meja:** 3 lawan ditampilkan ringkas (Nickname, Avatar inisial, jumlah sisa kartu, indikator status *Giliran* / *Pass* / *Terputus*).
@@ -216,7 +222,7 @@ poker-online/
 │   │   ├── page.tsx                  # Halaman Utama (Nickname, Winrate Lokal, Buat/Gabung Room)
 │   │   ├── room/[code]/page.tsx      # Shell Ruangan (Auto-reconnect, Lobby, Meja)
 │   │   └── api/rooms/                # Next.js Route Handlers (server-authoritative & anti-cheat)
-│   ├── components/                   # RoomLobby, GameTable, PlayingCard, RoundResultModal
+│   ├── components/                   # GameTable (termasuk Waiting Table & animasi), PlayingCard, RoundResultModal
 │   ├── hooks/                        # useRoom (Realtime Broadcast / SSE + turn countdown)
 │   └── lib/
 │       ├── games/capsa-banting/      # Pure rules engine (types, combos, deck, engine, tests)

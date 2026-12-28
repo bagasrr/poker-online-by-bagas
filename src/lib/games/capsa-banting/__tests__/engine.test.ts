@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { canBeat, evaluateCombo } from '../combos';
 import { createShuffledDeck, dealFourHands } from '../deck';
 import { applyPass, applyPlay, applyTimeout, sanitizeRoomForPlayer, startRound } from '../engine';
-import { type Card, type PlayerSeatState, type RoomState, THREE_DIAMOND, cardId } from '../types';
+import {
+  COUNTDOWN_MS,
+  type Card,
+  DEAL_MS,
+  type PlayerSeatState,
+  type RoomState,
+  SHUFFLE_MS,
+  THREE_DIAMOND,
+  cardId,
+} from '../types';
 
 function makeCard(rank: Card['rank'], suit: Card['suit']): Card {
   return { rank, suit };
@@ -28,6 +37,7 @@ function makeLobbyRoom(playerIds: string[] = ['p0', 'p1', 'p2', 'p3']): RoomStat
     players,
     currentTurnSeat: null,
     turnExpiresAt: null,
+    countdownEndsAt: null,
     mustIncludeThreeDiamond: false,
     isFreeTurn: false,
     passedSeats: [],
@@ -194,45 +204,92 @@ describe('Capsa Banting combos & Bomb rules', () => {
   });
 });
 
-describe('Capsa Banting engine state machine', () => {
-  it('requires exact 4 players and opens Round 1 with 3♦ holder', () => {
-    const threePlayers = makeLobbyRoom(['p0', 'p1', 'p2']);
-    expect(startRound(threePlayers, { now: 2000 }).ok).toBe(false);
+function startAndFinishIntro(lobby: RoomState, startNow = 2000): RoomState {
+  const started = startRound(lobby, { now: startNow });
+  if (!started.ok) throw new Error('failed start');
+  const promoted = applyTimeout(started.room, startNow + COUNTDOWN_MS + SHUFFLE_MS);
+  if (!promoted.ok) throw new Error('failed promote');
+  return promoted.room;
+}
 
+describe('Capsa Banting engine state machine', () => {
+  it('starts in countdown/shuffle phase, hides hands, and blocks early plays until deal finishes', () => {
     const lobby = makeLobbyRoom();
     const started = startRound(lobby, { now: 2000 });
     expect(started.ok).toBe(true);
     if (!started.ok) return;
 
-    const room = started.room;
+    const r = started.room;
+    expect(r.status).toBe('starting');
+    expect(r.countdownEndsAt).toBe(2000 + COUNTDOWN_MS);
+
+    // Hands hidden during countdown and shuffle
+    const viewCountdown = sanitizeRoomForPlayer(r, 'p0', 2500)!;
+    expect(viewCountdown.myHand).toEqual([]);
+    expect(viewCountdown.players.every((p) => p.cardCount === 0)).toBe(true);
+
+    const viewShuffle = sanitizeRoomForPlayer(r, 'p0', 2000 + COUNTDOWN_MS + 500)!;
+    expect(viewShuffle.myHand).toEqual([]);
+
+    // Early play/pass rejected during starting
+    expect(applyPlay(r, r.currentTurnSeat!, [THREE_DIAMOND], 2500).ok).toBe(false);
+    expect(applyPass(r, r.currentTurnSeat!, 2500).ok).toBe(false);
+
+    // Timeout before shuffle finishes is a no-op
+    const stillStarting = applyTimeout(r, 2000 + COUNTDOWN_MS + SHUFFLE_MS - 1);
+    expect(stillStarting.ok && stillStarting.room.status).toBe('starting');
+
+    // Timeout once shuffle finishes promotes to playing and reveals own hand for deal animation
+    const dealingNow = 2000 + COUNTDOWN_MS + SHUFFLE_MS;
+    const promoted = applyTimeout(r, dealingNow);
+    expect(promoted.ok).toBe(true);
+    if (!promoted.ok) return;
+    expect(promoted.room.status).toBe('playing');
+    expect(promoted.room.turnExpiresAt).toBe(dealingNow + DEAL_MS + 20000);
+
+    // Still rejects play while cards are dealing
+    expect(applyPlay(promoted.room, promoted.room.currentTurnSeat!, [THREE_DIAMOND], dealingNow + 100).ok).toBe(false);
+
+    // Sanitized view now reveals only own 13 cards
+    const viewDealing = sanitizeRoomForPlayer(promoted.room, 'p0', dealingNow)!;
+    expect(viewDealing.myHand).toHaveLength(13);
+    expect(viewDealing.players.every((p) => p.cardCount === 13 && p.revealedHand === undefined)).toBe(true);
+  });
+
+  it('requires exact 4 players and opens Round 1 with 3♦ holder', () => {
+    const threePlayers = makeLobbyRoom(['p0', 'p1', 'p2']);
+    expect(startRound(threePlayers, { now: 2000 }).ok).toBe(false);
+
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
     const starter = room.players[room.currentTurnSeat!]!;
     expect(room.mustIncludeThreeDiamond).toBe(true);
     expect(starter.hand.some((c) => c.rank === 3 && c.suit === 'D')).toBe(true);
 
     // Reject pass on opening move
-    expect(applyPass(room, starter.seatIndex, 2100).ok).toBe(false);
+    expect(applyPass(room, starter.seatIndex, afterDeal).ok).toBe(false);
 
     // Reject move without 3♦
     const nonThreeD = starter.hand.find((c) => !(c.rank === 3 && c.suit === 'D'))!;
-    expect(applyPlay(room, starter.seatIndex, [nonThreeD], 2100).ok).toBe(false);
+    expect(applyPlay(room, starter.seatIndex, [nonThreeD], afterDeal).ok).toBe(false);
 
     // Accept move containing 3♦
-    const played = applyPlay(room, starter.seatIndex, [THREE_DIAMOND], 2100);
+    const played = applyPlay(room, starter.seatIndex, [THREE_DIAMOND], afterDeal);
     expect(played.ok).toBe(true);
   });
 
   it('triggers Free Turn after 3 consecutive passes', () => {
-    const started = startRound(makeLobbyRoom(), { now: 2000 });
-    if (!started.ok) throw new Error('failed start');
-    const s0 = started.room.currentTurnSeat!;
-    const p1 = applyPlay(started.room, s0, [THREE_DIAMOND], 2100);
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
+    const s0 = room.currentTurnSeat!;
+    const p1 = applyPlay(room, s0, [THREE_DIAMOND], afterDeal);
     if (!p1.ok) throw new Error('failed play');
 
-    const a1 = applyPass(p1.room, (s0 + 1) % 4, 2200);
+    const a1 = applyPass(p1.room, (s0 + 1) % 4, afterDeal + 100);
     if (!a1.ok) throw new Error('pass1');
-    const a2 = applyPass(a1.room, (s0 + 2) % 4, 2300);
+    const a2 = applyPass(a1.room, (s0 + 2) % 4, afterDeal + 200);
     if (!a2.ok) throw new Error('pass2');
-    const a3 = applyPass(a2.room, (s0 + 3) % 4, 2400);
+    const a3 = applyPass(a2.room, (s0 + 3) % 4, afterDeal + 300);
     if (!a3.ok) throw new Error('pass3');
 
     expect(a3.room.currentTurnSeat).toBe(s0);
@@ -241,60 +298,61 @@ describe('Capsa Banting engine state machine', () => {
   });
 
   it('handles timeout auto-play on opening move and auto-pass on normal turn', () => {
-    const started = startRound(makeLobbyRoom(), { now: 2000 });
-    if (!started.ok) throw new Error('failed start');
-    const s0 = started.room.currentTurnSeat!;
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const s0 = room.currentTurnSeat!;
+    const turnDeadline = room.turnExpiresAt!;
 
     // Not yet expired -> no-op
-    const early = applyTimeout(started.room, 10000);
-    expect(early.ok && early.room.version).toBe(started.room.version);
+    const early = applyTimeout(room, turnDeadline - 1000);
+    expect(early.ok && early.room.version).toBe(room.version);
 
     // Expired on opening move -> auto-plays 3♦
-    const t1 = applyTimeout(started.room, 25000);
+    const t1 = applyTimeout(room, turnDeadline + 100);
     if (!t1.ok) throw new Error('t1');
     expect(t1.room.lastPlay?.cards).toEqual([THREE_DIAMOND]);
     expect(t1.room.currentTurnSeat).toBe((s0 + 1) % 4);
 
     // Expired on normal turn -> auto-passes
-    const t2 = applyTimeout(t1.room, 50000);
+    const t2 = applyTimeout(t1.room, t1.room.turnExpiresAt! + 100);
     if (!t2.ok) throw new Error('t2');
     expect(t2.room.passedSeats).toContain((s0 + 1) % 4);
   });
 
   it('lets previous winner start free on rematch with same roster, resets to 3♦ if changed', () => {
-    const started = startRound(makeLobbyRoom(), { now: 2000 });
-    if (!started.ok) throw new Error('failed start');
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
     // Force seat 2 to have a single 3♦ as last card
     const scripted: RoomState = {
-      ...started.room,
+      ...room,
       currentTurnSeat: 2,
       mustIncludeThreeDiamond: true,
       isFreeTurn: true,
-      players: started.room.players.map((p) =>
+      players: room.players.map((p) =>
         p.seatIndex === 2
           ? { ...p, hand: [THREE_DIAMOND] }
           : { ...p, hand: [makeCard(14, 'S')] },
       ),
     };
 
-    const won = applyPlay(scripted, 2, [THREE_DIAMOND], 3000);
+    const won = applyPlay(scripted, 2, [THREE_DIAMOND], afterDeal);
     if (!won.ok) throw new Error('win');
     expect(won.room.status).toBe('finished');
     expect(won.room.winnerId).toBe('p2');
 
-    // Rematch same 4 players -> p2 starts free without 3♦ requirement
-    const rematch = startRound(won.room, { now: 4000 });
-    if (!rematch.ok) throw new Error('rematch');
-    expect(rematch.room.lastRoundUsedPreviousWinner).toBe(true);
-    expect(rematch.room.mustIncludeThreeDiamond).toBe(false);
-    expect(rematch.room.players[rematch.room.currentTurnSeat!]!.id).toBe('p2');
+    // Rematch same 4 players -> p2 starts free without 3♦ requirement (also goes through countdown)
+    const rematchStart = startRound(won.room, { now: afterDeal + 1000 });
+    if (!rematchStart.ok) throw new Error('rematch');
+    expect(rematchStart.room.status).toBe('starting');
+    expect(rematchStart.room.lastRoundUsedPreviousWinner).toBe(true);
+    expect(rematchStart.room.mustIncludeThreeDiamond).toBe(false);
+    expect(rematchStart.room.players[rematchStart.room.currentTurnSeat!]!.id).toBe('p2');
 
     // Roster changed -> resets to 3♦ holder
     const changedRoster: RoomState = {
       ...won.room,
       players: won.room.players.map((p) => (p.id === 'p3' ? { ...p, id: 'p9', nickname: 'Baru' } : p)),
     };
-    const resetRound = startRound(changedRoster, { now: 5000 });
+    const resetRound = startRound(changedRoster, { now: afterDeal + 2000 });
     if (!resetRound.ok) throw new Error('reset');
     expect(resetRound.room.lastRoundUsedPreviousWinner).toBe(false);
     expect(resetRound.room.mustIncludeThreeDiamond).toBe(true);
@@ -302,18 +360,17 @@ describe('Capsa Banting engine state machine', () => {
   });
 
   it('never leaks opponent hands before round finishes (anti-cheat)', () => {
-    const started = startRound(makeLobbyRoom(), { now: 2000 });
-    if (!started.ok) throw new Error('failed start');
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
 
-    const viewP0 = sanitizeRoomForPlayer(started.room, 'p0')!;
+    const viewP0 = sanitizeRoomForPlayer(room, 'p0', 2000 + COUNTDOWN_MS + SHUFFLE_MS)!;
     expect(viewP0.myHand).toHaveLength(13);
     for (const p of viewP0.players) {
       expect(p.cardCount).toBe(13);
       expect(p.revealedHand).toBeUndefined();
     }
 
-    const finished: RoomState = { ...started.room, status: 'finished', winnerId: 'p0', winnerSeat: 0 };
-    const viewAfter = sanitizeRoomForPlayer(finished, 'p0')!;
+    const finished: RoomState = { ...room, status: 'finished', winnerId: 'p0', winnerSeat: 0 };
+    const viewAfter = sanitizeRoomForPlayer(finished, 'p0', 2000 + COUNTDOWN_MS + SHUFFLE_MS + 5000)!;
     for (const p of viewAfter.players) {
       expect(p.revealedHand).toHaveLength(13);
     }

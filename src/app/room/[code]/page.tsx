@@ -3,7 +3,6 @@
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GameTable } from '@/components/GameTable';
-import { RoomLobby } from '@/components/RoomLobby';
 import { useRoom } from '@/hooks/useRoom';
 import { getSavedNickname } from '@/lib/storage/localStats';
 
@@ -116,27 +115,20 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         </div>
       )}
 
-      {room.state.status === 'lobby' ? (
-        <RoomLobby
-          state={room.state}
-          busy={room.busy}
-          onUpdateTimer={room.updateTimer}
-          onKick={room.kickPlayer}
-          onStart={room.startGame}
-          onLeave={handleLeave}
-          onNotify={room.showNotice}
-        />
-      ) : (
-        <GameTable
-          state={room.state}
-          remainingSeconds={room.remainingSeconds}
-          busy={room.busy}
-          onPlay={room.playCards}
-          onPass={room.passTurn}
-          onRematch={room.startGame}
-          onLeave={handleLeave}
-        />
-      )}
+      <GameTable
+        state={room.state}
+        remainingSeconds={room.remainingSeconds}
+        introPhase={room.introPhase}
+        countdownSeconds={room.countdownSeconds}
+        busy={room.busy}
+        onUpdateTimer={room.updateTimer}
+        onKick={room.kickPlayer}
+        onStart={room.startGame}
+        onPlay={room.playCards}
+        onPass={room.passTurn}
+        onLeave={handleLeave}
+        onNotify={room.showNotice}
+      />
     </>
   );
 }

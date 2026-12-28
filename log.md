@@ -68,4 +68,37 @@
   - `npm run build` (`next@15.5.31`): **exit 0**.
   - **Playwright 4-Player E2E** (`360×800`, `390×844`, `844×390`, `1280×800`): **ALL CHECKS PASSED** — nol overflow (`scrollWidth === innerWidth`), seluruh 13 kartu & tombol dalam viewport, anti-cheat payload terkonfirmasi, langkah pembuka `3♦`, reload reconnect (12 kartu utuh), 3-Pass Free Turn, ronde selesai (pemenang Deni dalam 63 langkah), `localStorage` winrate + anti double-count saat reload, dan rematch (pemenang sebelumnya jalan duluan bebas).
 
+---
+
+## 2026-12-28 — Usulan Revisi Phase 1G (Waiting di Meja Hijau, Countdown, Shuffle & Bagi Kartu)
+
+### 1. Permintaan User
+- Waiting room dipindah langsung ke dalam **meja hijau** (bukan kartu lobby terpisah di luar meja), lengkap dengan tombol **Mulai Permainan**.
+- Saat mulai (termasuk rematch), jalankan alur **Countdown → Kocok Kartu (Shuffle) → Bagi Kartu (Deal)** dengan animasi sebelum permainan aktif.
+
+### 2. Rencana & Usulan Perubahan Kontrak
+- **Perubahan Kontrak (`docs/contracts/api-and-realtime.md`):**
+  - Menambah nilai status `'starting'` pada `RoomStatus` (`'lobby' | 'starting' | 'playing' | 'finished'`).
+  - Menambah `countdownEndsAt: number | null` pada state room (untuk alur 3s countdown → 1,8s shuffle → 1,2s deal) dan `serverNow?: number` pada `SanitizedRoomState` untuk sinkronisasi waktu antar perangkat.
+  - Tidak ada perubahan tabel database `public.rooms` dan tidak ada endpoint REST baru (transisi otomatis memakai `POST /api/rooms/[code]/action` `{ type: 'timeout' }` yang sudah ada).
+- **UI & Engine:** Menyatukan tampilan waiting ke `GameTable.tsx` (hapus `RoomLobby.tsx`), tambah animasi CSS murni (countdown, riffle shuffle dengan punggung kartu kasino, dan deal staggered 13 kartu), tahan timer giliran pertama & pengiriman `myHand` sampai tahap shuffle selesai.
+- **Status:** Disetujui user ("gas"). Selesai diimplementasikan & terverifikasi.
+
+### 3. Laporan Penyelesaian Phase 1G
+- **Implementasi:**
+  - Waiting room dipindah langsung ke meja hijau (`GameTable.tsx`) — menghapus komponen terpisah `RoomLobby.tsx`. 4 posisi kursi meja mengelilingi felt hijau lengkap dengan kode ruangan, Salin Kode/Link, pilihan batas waktu giliran (`20d` / `30d` / `Bebas` / `Tanpa Batas`), tombol `Keluarkan` (Host), dan tombol `Mulai Permainan`.
+  - Kontrak & engine diperbarui (`RoomStatus`: `'starting'`, `countdownEndsAt`, `serverNow`, `getIntroPhase` di `types.ts` agar browser-safe) untuk alur **Countdown (3d) → Riffle Shuffle (1,8d) → Deal (1,2d) → Playing**, termasuk saat rematch.
+  - Selama countdown & shuffle, `sanitizeRoomForPlayer` menyembunyikan `myHand` (`[]`) dan `cardCount` lawan (`0`); timer giliran pertama baru berjalan setelah kartu selesai dibagikan.
+  - Animasi CSS murni di `globals.css`: punggung kartu kasino merah-emas, `countdown-pop` (`3→2→1`), `shuffle-left/mid/right`, `card-deal-in` berurutan untuk 13 kartu, dan kartu menyebar ke 3 kursi lawan (`prefers-reduced-motion` aman).
+- **Perbaikan selama verifikasi:**
+  - Memindahkan `getIntroPhase` dari `engine.ts` ke `types.ts` agar client bundle tidak menarik `node:crypto`.
+  - Memperbaiki `countdown-pop` agar angka langsung `opacity: 1` sejak frame pertama (tidak berkedip kosong).
+  - Merapikan tombol `Keluarkan` di bawah nama/status pada `OpponentSeat` dan label `Bebas` di mobile `360px` agar area tengah meja hijau lapang.
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **12/12 passed**.
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright 4-Player E2E (`56ZHPW`):** **ALL PHASE 1G CHECKS PASSED** (waiting di meja hijau tanpa overflow di 4 viewport, countdown + anti-cheat hidden hand, shuffle, deal 13 kartu, pembuka `3♦`, reload reconnect, ronde 1 selesai, rematch countdown + pemenang sebelumnya jalan duluan).
+  - `graphify update .`: `315 nodes, 668 edges, 13 communities`.
+
+
 

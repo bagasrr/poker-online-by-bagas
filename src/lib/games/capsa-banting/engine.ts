@@ -1,18 +1,25 @@
 import { canBeat, evaluateCombo } from './combos';
 import { dealFourHands } from './deck';
 import {
+  COUNTDOWN_MS,
   type Card,
+  DEAL_MS,
   MAX_PLAYERS,
   type PlayerSeatState,
   type RoomState,
+  SHUFFLE_MS,
   type SanitizedRoomState,
   THREE_DIAMOND,
   type TurnTimerOption,
   cardId,
   formatCard,
+  getIntroPhase,
   sameCard,
   sortCardsByRank,
 } from './types';
+
+export type { IntroPhase } from './types';
+export { getIntroPhase } from './types';
 
 export type EngineResult =
   | { ok: true; room: RoomState }
@@ -71,16 +78,20 @@ export function startRound(
     lastActionText = `Ronde ${room.roundNumber + 1} dimulai! ${starter.nickname} memegang 3♦ dan jalan duluan.`;
   }
 
+  const countdownEndsAt = options.now + COUNTDOWN_MS;
+  const dealEndsAt = countdownEndsAt + SHUFFLE_MS + DEAL_MS;
+
   return {
     ok: true,
     room: {
       ...room,
-      status: 'playing',
+      status: 'starting',
       version: room.version + 1,
       roundNumber: room.roundNumber + 1,
       players: updatedPlayers,
       currentTurnSeat: startingSeat,
-      turnExpiresAt: nextTurnExpiresAt(room.turnTimerSeconds, options.now),
+      turnExpiresAt: nextTurnExpiresAt(room.turnTimerSeconds, dealEndsAt),
+      countdownEndsAt,
       mustIncludeThreeDiamond,
       isFreeTurn: true,
       passedSeats: [],
@@ -100,8 +111,14 @@ export function applyPlay(
   cards: readonly Card[],
   now: number,
 ): EngineResult {
+  if (room.status === 'starting') {
+    return { ok: false, error: 'Kartu sedang dikocok. Tunggu sebentar sebelum bermain.' };
+  }
   if (room.status !== 'playing') {
     return { ok: false, error: 'Permainan sedang tidak berlangsung.' };
+  }
+  if (getIntroPhase(room.countdownEndsAt, now) !== 'done') {
+    return { ok: false, error: 'Kartu sedang dibagikan. Tunggu sebentar.' };
   }
   if (room.currentTurnSeat !== seatIndex) {
     return { ok: false, error: 'Belum giliranmu untuk mengeluarkan kartu.' };
@@ -212,8 +229,14 @@ export function applyPlay(
 }
 
 export function applyPass(room: RoomState, seatIndex: number, now: number): EngineResult {
+  if (room.status === 'starting') {
+    return { ok: false, error: 'Kartu sedang dikocok. Tunggu sebentar sebelum bermain.' };
+  }
   if (room.status !== 'playing') {
     return { ok: false, error: 'Permainan sedang tidak berlangsung.' };
+  }
+  if (getIntroPhase(room.countdownEndsAt, now) !== 'done') {
+    return { ok: false, error: 'Kartu sedang dibagikan. Tunggu sebentar.' };
   }
   if (room.currentTurnSeat !== seatIndex) {
     return { ok: false, error: 'Belum giliranmu untuk Pass.' };
@@ -273,6 +296,24 @@ export function applyPass(room: RoomState, seatIndex: number, now: number): Engi
 }
 
 export function applyTimeout(room: RoomState, now: number): EngineResult {
+  if (room.status === 'starting') {
+    const shuffleEndsAt =
+      room.countdownEndsAt === null ? now : room.countdownEndsAt + SHUFFLE_MS;
+    if (now < shuffleEndsAt) {
+      return { ok: true, room };
+    }
+    const dealEndsAt = shuffleEndsAt + DEAL_MS;
+    return {
+      ok: true,
+      room: {
+        ...room,
+        status: 'playing',
+        version: room.version + 1,
+        turnExpiresAt: nextTurnExpiresAt(room.turnTimerSeconds, Math.max(dealEndsAt, now)),
+        updatedAt: now,
+      },
+    };
+  }
   if (room.status !== 'playing' || room.turnExpiresAt === null || room.currentTurnSeat === null) {
     return { ok: true, room };
   }
@@ -299,12 +340,20 @@ export function applyTimeout(room: RoomState, now: number): EngineResult {
   return applyPass(room, seatIndex, now);
 }
 
-export function sanitizeRoomForPlayer(room: RoomState, playerId: string): SanitizedRoomState | null {
+export function sanitizeRoomForPlayer(
+  room: RoomState,
+  playerId: string,
+  now = Date.now(),
+): SanitizedRoomState | null {
   const me = room.players.find((p) => p.id === playerId);
   if (!me) return null;
 
   const passedSet = new Set(room.passedSeats);
   const revealAll = room.status === 'finished';
+  const hideHandsForIntro =
+    room.status === 'starting' &&
+    room.countdownEndsAt !== null &&
+    now < room.countdownEndsAt + SHUFFLE_MS;
   const winner = room.winnerId ? room.players.find((p) => p.id === room.winnerId) : undefined;
 
   return {
@@ -316,7 +365,7 @@ export function sanitizeRoomForPlayer(room: RoomState, playerId: string): Saniti
     roundNumber: room.roundNumber,
     myPlayerId: me.id,
     mySeatIndex: me.seatIndex,
-    myHand: sortCardsByRank(me.hand),
+    myHand: hideHandsForIntro ? [] : sortCardsByRank(me.hand),
     players: [...room.players]
       .sort((a, b) => a.seatIndex - b.seatIndex)
       .map((p) => ({
@@ -325,12 +374,14 @@ export function sanitizeRoomForPlayer(room: RoomState, playerId: string): Saniti
         seatIndex: p.seatIndex,
         isHost: p.isHost,
         isConnected: p.isConnected,
-        cardCount: p.hand.length,
+        cardCount: hideHandsForIntro ? 0 : p.hand.length,
         hasPassed: passedSet.has(p.seatIndex),
         ...(revealAll ? { revealedHand: sortCardsByRank(p.hand) } : {}),
       })),
     currentTurnSeat: room.currentTurnSeat,
     turnExpiresAt: room.turnExpiresAt,
+    countdownEndsAt: room.countdownEndsAt,
+    serverNow: now,
     mustIncludeThreeDiamond: room.mustIncludeThreeDiamond,
     isFreeTurn: room.isFreeTurn,
     lastPlay: room.lastPlay

@@ -48,6 +48,7 @@ export async function POST(request: Request): Promise<Response> {
         ],
         currentTurnSeat: null,
         turnExpiresAt: null,
+        countdownEndsAt: null,
         mustIncludeThreeDiamond: false,
         isFreeTurn: false,
         passedSeats: [],
