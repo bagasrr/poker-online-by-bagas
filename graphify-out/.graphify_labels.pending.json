@@ -3,7 +3,7 @@
   "1": "store.ts",
   "2": "localStats.ts",
   "3": "Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)",
-  "4": "types.ts",
+  "4": "GameTable.tsx",
   "5": "package.json",
   "6": "compilerOptions",
   "7": "Master Backlog (`poker-online`)",
@@ -11,6 +11,10 @@
   "9": "Master Backlog (`poker-online`)",
   "10": "Global AI Agent Instructions (`poker-online`)",
   "11": "next",
+  "12": "eslint.config.mjs",
+  "13": "scripts",
+  "14": "dependencies",
+  "15": "vitest",
   "16": "20261228000001_create_rooms.sql",
   "17": "postcss.config.mjs"
 }

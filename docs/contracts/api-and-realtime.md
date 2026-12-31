@@ -25,6 +25,8 @@ Semua respons menggunakan `Cache-Control: no-store`. Pesan error selalu berforma
 | `POST /api/rooms/[code]/join` | Gabung ke ruangan atau reconnect memakai token lama | `{ nickname: string, playerToken?: string }` | `200`: `{ roomCode, playerId, playerToken, state: SanitizedRoomState }` |
 | `PATCH /api/rooms/[code]/settings` | Host mengubah pengaturan *Turn Timer* di lobby | Header `x-player-token`, body `{ turnTimerSeconds: 20 \| 30 \| null }` | `200`: `{ state: SanitizedRoomState }` |
 | `POST /api/rooms/[code]/kick` | Host mengeluarkan pemain di lobby | Header `x-player-token`, body `{ targetPlayerId: string }` | `200`: `{ state: SanitizedRoomState }` |
+| `GET /api/mode` | Cek mode aplikasi aktif (`dev` / `test` / `prod`) dan apakah toggle boleh ditampilkan | — | `200`: `{ mode: AppMode, canToggle: boolean }` |
+| `POST /api/mode` | Ubah mode runtime antara `dev` dan `test` (**hanya aktif bila env dasar `APP_MODE=dev` atau `test`**, `403` saat `prod`/kosong) | `{ mode: 'dev' \| 'test' }` | `200`: `{ mode: 'dev' \| 'test', canToggle: true }` |
 | `POST /api/rooms/[code]/bots` | Host mengisi seluruh kursi kosong dengan Bot saat lobby (**hanya diizinkan saat `APP_MODE=dev`**, `403` pada `test`/`prod`) | Header `x-player-token` | `200`: `{ state: SanitizedRoomState }` |
 | `POST /api/rooms/[code]/start` | Host memulai ronde pertama atau **Main Lagi** (wajib **4 pemain**) | Header `x-player-token` | `200`: `{ state: SanitizedRoomState }` |
 | `POST /api/rooms/[code]/action` | Aksi permainan / keluar ruangan / siap rematch / transisi otomatis countdown, timeout & giliran Bot | Header `x-player-token`, body `{ type: 'play', cards: Card[] } \| { type: 'pass' } \| { type: 'timeout' } \| { type: 'bot-step' } \| { type: 'rematch-ready' } \| { type: 'leave' }` | `200`: `{ state: SanitizedRoomState }` (atau `{ left: true }`) |
@@ -61,6 +63,7 @@ export interface SanitizedRoomState {
   roomCode: string;
   gameType: 'capsa-banting';
   appMode: 'dev' | 'test' | 'prod';
+  canToggleMode?: boolean;
   status: 'lobby' | 'starting' | 'playing' | 'finished';
   version: number;
   turnTimerSeconds: 20 | 30 | null;

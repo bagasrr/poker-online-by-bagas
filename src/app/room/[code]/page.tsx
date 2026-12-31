@@ -130,6 +130,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         onPass={room.passTurn}
         onLeave={handleLeave}
         onNotify={room.showNotice}
+        onModeChanged={() => void room.refresh()}
       />
     </>
   );

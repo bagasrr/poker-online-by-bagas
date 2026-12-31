@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ModeToggle } from '@/components/ModeToggle';
 import type { TurnTimerOption } from '@/lib/games/capsa-banting/types';
 import {
   type GameStats,
@@ -149,9 +150,12 @@ function HomeContent() {
       <div className="w-full max-w-4xl space-y-6">
         {/* Hero */}
         <header className="text-center space-y-2">
-          <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
-            Main Bareng Teman • Tanpa Login
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+              Main Bareng Teman • Tanpa Login
+            </p>
+            <ModeToggle />
+          </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
             Meja <span className="text-[var(--accent-gold)]">Kartu</span> Online
           </h1>

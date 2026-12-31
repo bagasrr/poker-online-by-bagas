@@ -186,5 +186,31 @@
   - **Playwright `APP_MODE=test`** (`ATQNV8`, `360×800`): PASSED (tanpa badge DEV, tanpa tombol Bot, `403` pada `/bots`, nol bocoran kartu lawan, 13 punggung kartu rapi).
   - `graphify update .`: `351 nodes, 804 edges, 14 communities`.
 
+---
+
+## 2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)
+
+### 1. Permintaan User
+- Menambahkan **toggle** di UI untuk berpindah antara mode **`dev`** dan **`test`** tanpa perlu mengedit `.env`.
+
+### 2. Rancangan & Usulan Perubahan Kontrak
+- **Keamanan Anti-Cheat:** Toggle **hanya aktif** ketika server berjalan dengan env `APP_MODE=dev` atau `APP_MODE=test`. Saat `APP_MODE=prod` (atau kosong/default produksi), toggle disembunyikan total dan endpoint menolak dengan `403`.
+- **Perubahan Kontrak (`docs/contracts/api-and-realtime.md`):**
+  - Tambah `GET /api/mode` → `{ mode, canToggle }` dan `POST /api/mode` (`{ mode: 'dev' | 'test' }`).
+  - Tambah field opsional `canToggleMode?: boolean` pada `SanitizedRoomState`.
+  - Tidak ada perubahan tabel database `public.rooms`.
+- **UI:** Switch kompak **`DEV | TEST`** di Beranda dan pojok atas meja hijau; mengubah mode langsung me-refresh state ruangan (kartu lawan terbuka ↔ tertutup, tombol Bot muncul ↔ hilang).
+- **Status:** Disetujui user ("gas"). Selesai diimplementasikan & terverifikasi.
+
+### 3. Laporan Penyelesaian Phase 1J
+- **Implementasi:**
+  - `src/lib/config/appMode.ts` & `src/app/api/mode/route.ts`: endpoint `GET /api/mode` dan `POST /api/mode` dengan override in-memory khusus saat env dasar `APP_MODE=dev` atau `test`. Pada `APP_MODE=prod` / kosong, toggle tidak pernah aktif dan `POST /api/mode` mengembalikan **`403`**.
+  - `src/components/ModeToggle.tsx`: switch kompak **`DEV | TEST`** di Beranda dan top bar meja hijau (otomatis tersembunyi di `prod`), langsung memicu refetch state sehingga kartu lawan & tombol Bot berpindah seketika.
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **18/18 passed** (`engine` 12 + `bot` 4 + `appMode` 2).
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright:** live toggle `DEV ↔ TEST` di lobby & tengah permainan (`:3000`) PASSED; mode `prod` (`:3001`) menyembunyikan toggle & menolak `POST /api/mode` dengan `403` PASSED.
+  - `graphify update .`: `369 nodes, 855 edges, 18 communities`.
+
 
 

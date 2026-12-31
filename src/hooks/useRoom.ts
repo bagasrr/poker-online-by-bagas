@@ -38,6 +38,7 @@ interface UseRoomReturn {
   countdownSeconds: number | null;
   clearError: () => void;
   showNotice: (msg: string) => void;
+  refresh: () => Promise<void>;
   joinRoom: (nickname: string) => Promise<boolean>;
   updateTimer: (seconds: TurnTimerOption) => Promise<void>;
   kickPlayer: (targetPlayerId: string) => Promise<void>;
@@ -445,6 +446,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     countdownSeconds,
     clearError: () => setError(null),
     showNotice,
+    refresh: fetchSnapshot,
     joinRoom,
     updateTimer,
     kickPlayer,

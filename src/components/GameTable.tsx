@@ -15,6 +15,7 @@ import {
   sortCardsByRank,
   sortCardsBySuit,
 } from '@/lib/games/capsa-banting/types';
+import { ModeToggle } from './ModeToggle';
 import { PlayingCard } from './PlayingCard';
 import { RoundResultModal } from './RoundResultModal';
 
@@ -33,6 +34,7 @@ interface GameTableProps {
   onPass: () => Promise<boolean>;
   onLeave: () => Promise<void>;
   onNotify: (msg: string) => void;
+  onModeChanged?: () => void;
 }
 
 const TIMER_OPTIONS: { value: TurnTimerOption; label: string; shortLabel: string }[] = [
@@ -229,6 +231,7 @@ export function GameTable({
   onPass,
   onLeave,
   onNotify,
+  onModeChanged,
 }: GameTableProps) {
   const [sortMode, setSortMode] = useState<'rank' | 'suit'>('rank');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -373,14 +376,18 @@ export function GameTable({
           >
             {state.roomCode}
           </span>
-          {isDevMode && (
-            <span
-              data-testid="dev-mode-badge"
-              className="px-1.5 py-0.5 rounded bg-amber-500/90 text-[#0c2118] text-[9px] sm:text-[10px] font-extrabold uppercase"
-            >
-              DEV
-            </span>
-          )}
+          <ModeToggle
+            compact
+            currentMode={state.appMode}
+            onSwitched={(next) => {
+              onNotify(
+                next === 'dev'
+                  ? 'Mode Dev aktif: Bot & intip kartu tersedia.'
+                  : 'Mode Test aktif: aturan PvP penuh seperti produksi.',
+              );
+              onModeChanged?.();
+            }}
+          />
           <span className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
             {isLobby ? `${playerCount}/${MAX_PLAYERS}` : `R${state.roundNumber}`}
           </span>

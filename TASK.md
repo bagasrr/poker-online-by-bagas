@@ -94,6 +94,15 @@
 
 ---
 
+## Phase 1J — Toggle Runtime `DEV` ↔ `TEST` (Tanpa Edit `.env`)
+- [x] **1J.1** Perbarui kontrak `docs/contracts/api-and-realtime.md`: tambah endpoint `GET /api/mode` & `POST /api/mode` (terkunci `403` bila env `APP_MODE=prod`/kosong) dan field opsional `canToggleMode?: boolean` pada `SanitizedRoomState`
+- [x] **1J.2** Perbarui `src/lib/config/appMode.ts` untuk mendukung override in-memory `globalThis.__pokerModeOverride` khusus saat env dasar `dev` atau `test` (tidak pernah aktif di `prod`) + unit tests (`appMode.test.ts`)
+- [x] **1J.3** Buat route `src/app/api/mode/route.ts` + broadcast SSE `version: 0` dan helper `refresh()` di `useRoom.ts` agar kartu lawan & tombol Bot langsung menyesuaikan
+- [x] **1J.4** Tambahkan toggle kompak **`DEV | TEST`** (`src/components/ModeToggle.tsx`) di Beranda (`src/app/page.tsx`) dan top bar meja hijau (`src/components/GameTable.tsx`) — tersembunyi otomatis saat `APP_MODE=prod`
+- [x] **1J.5** Verifikasi (`test` 18/18, `typecheck`, `lint`, `build`, Playwright toggle `DEV ↔ TEST` + cek `403` saat `APP_MODE=prod`), `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

@@ -124,6 +124,7 @@ export interface SanitizedRoomState {
   roomCode: string;
   gameType: GameType;
   appMode: AppMode;
+  canToggleMode?: boolean;
   status: RoomStatus;
   version: number;
   turnTimerSeconds: TurnTimerOption;
