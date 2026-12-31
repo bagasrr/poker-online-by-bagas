@@ -132,5 +132,59 @@
   - **Playwright 1 Pemain + 3 Bot** (`WJSWE4` `360×800`, `59GQ68` `1280×800`): **ALL PHASE 1H CHECKS PASSED** (isi 3 Bot 1 klik, 13 punggung kartu lawan tampil tanpa teks `"13 kartu"`, nol overflow, animasi lempar kartu aktif, Bot jalan otomatis).
   - `graphify update .`: `334 nodes, 747 edges, 13 communities`.
 
+---
+
+## 2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja)
+
+### 1. Permintaan User
+- Animasi kocok sudah oke, tetapi **animasi pembagian kartu** belum terlihat jelas — minta dibuat nyata.
+- Kartu yang ditaruh di meja **tidak hilang** ketika ditimpa (misal `3♦` dilawan `3♠`, keduanya tetap terlihat di meja dengan posisi sedikit acak alami).
+- Kartu/kombinasi **paling akhir di meja** diberi **highlight bersinar** agar semua pemain langsung tahu kartu terakhir apa yang harus dikalahkan.
+
+### 2. Rencana & Usulan Perubahan Kontrak
+- **Akar masalah animasi deal sebelumnya:** `deal-fly-*` berada di dalam oval tengah ber-`overflow-hidden` sehingga kartu terpotong, plus `DEAL_MS` terlalu singkat (`1200ms`).
+- **Solusi animasi deal:** Naikkan `DEAL_MS` ke `2200ms`, render gelombang kartu `.card-back` yang terbang ke 4 kursi **di atas layer meja penuh (bukan terpotong oval)**, percepat trigger promosi `'starting' -> 'playing'` tepat di `shuffleEndsAt`, dan buat stagger 13 kartu tangan lebih jelas.
+- **Perubahan Kontrak (`docs/contracts/api-and-realtime.md`):**
+  - Tambah `tablePile: SanitizedLastPlay[]` pada `SanitizedRoomState` (`LastPlay[]` pada `RoomState`). Tidak ada perubahan tabel database maupun endpoint baru.
+- **Visual tumpukan kartu:** Kartu sebelumnya ditumpuk dengan rotasi/offset acak deterministik dan sedikit redup di bawah; kombinasi terbaru berada paling atas dengan **glow emas berdenyut** + label kombinasi.
+- **Status:** Direvisi & digabung dengan permintaan `APP_MODE` (`dev` | `test` | `prod`) dan flow main sampai Juara 1–4.
+
+---
+
+## 2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal)
+
+### 1. Permintaan User
+- **Posisi kartu di meja:** Ikut rekomendasi (reset tumpukan kartu saat semua pemain aktif Pass / *Free Turn*).
+- **Env `APP_MODE` (`dev` | `test` | `prod`):**
+  - `dev`: bisa pakai Bot + bisa melihat kartu lawan/Bot lain untuk mempermudah debugging.
+  - `test`: harus PvP mengikuti `prod` (tanpa Bot, tanpa intip kartu).
+  - `prod`: produksi PvP murni (tanpa Bot, tanpa intip kartu).
+- **Flow seperti meja asli:** ketika 1 orang habis kartu (menang), permainan **tetap lanjut** untuk pemain yang tersisa (Juara 1 → 2 → 3 → 4). Pemain yang sudah menang bisa menunggu/menonton atau klik **Keluar**. Saat semua selesai, muncul tombol **Ikut Lagi** atau **Udahan**.
+- Minta dirancang terlebih dahulu sebelum dikoding.
+
+### 2. Rancangan & Usulan Perubahan Kontrak
+- **Env server-side:** `APP_MODE=dev|test|prod` di `.env.example` (default aman: `'prod'`).
+- **Kontrak (`docs/contracts/api-and-realtime.md`):** Tanpa perubahan tabel DB `public.rooms` dan tanpa endpoint baru.
+  - Tambah `AppMode = 'dev' | 'test' | 'prod'`, naikkan `DEAL_MS` ke `2200ms`.
+  - `RoomState`: tambah `tablePile: LastPlay[]`, `finishOrder: string[]`, `rematchReadyIds: string[]`.
+  - `SanitizedPlayer`: tambah `finishRank?: number`, `readyForRematch?: boolean`.
+  - `SanitizedRoomState`: tambah `appMode: AppMode`, `tablePile: SanitizedLastPlay[]`, `finishOrder: string[]`, `myFinishRank: number | null`.
+  - `POST /api/rooms/[code]/action`: tambah `{ type: 'rematch-ready' }`; perluas `{ type: 'leave' }` agar pemain yang sudah finis atau selesai ronde bisa keluar bersih (dan mengembalikan sisa pemain ke `'lobby'` di meja hijau jika ada yang klik `Udahan`).
+  - `POST /api/rooms/[code]/bots`: hanya diizinkan saat `APP_MODE === 'dev'` (`403` pada `test` & `prod`).
+- **Status:** Disetujui user ("gas"). Selesai diimplementasikan & terverifikasi di mode `dev` maupun `test`.
+
+### 3. Laporan Penyelesaian Phase 1I
+- **Implementasi:**
+  - `src/lib/config/appMode.ts` & `.env.example`: konfigurasi env server-side `APP_MODE=dev|test|prod` (default aman: `'prod'`). Mode `dev` mengizinkan Bot & menampilkan kartu terbuka lawan (`DEV` badge); mode `test` & `prod` murni PvP anti-cheat (`403` untuk `/bots`, kartu lawan selalu tertutup).
+  - Animasi pembagian kartu (`DEAL_MS=2200ms`): layer `deal-fly-layer` di luar oval `overflow-hidden` menembakkan gelombang kartu `.card-back` ke keempat arah kursi, plus stagger 13 kartu tangan `110ms/kartu`.
+  - Tumpukan kartu (`tablePile`): kartu putaran aktif tetap terlihat menumpuk dengan rotasi/offset acak deterministik dan sedikit redup di bawah; kartu/kombinasi paling akhir di atas diberi efek **glow emas berdenyut (`anim-latest-glow`)**. Reset otomatis saat semua pemain aktif Pass (*Free Turn*).
+  - Flow meja asli **Juara 1 → 2 → 3 → Terakhir**: ronde terus berjalan setelah pemain pertama habis kartu, melewati pemain yang sudah finis, mengoper *Free Turn* searah jarum jam jika pemilik `lastPlay` sudah habis, bar menonton + tombol **Keluar** bagi yang sudah finis, serta modal akhir ronde dengan peringkat lengkap dan tombol **Ikut Lagi** / **Udahan**.
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **16/16 passed**.
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright `APP_MODE=dev`** (`2V2SDN`, `1280×800`): PASSED (deal flying layer ke 4 kursi, kartu lawan terbuka, `tablePile` tumpuk + glow emas, main sampai Juara 1–4 + modal **Ikut Lagi** / **Udahan**).
+  - **Playwright `APP_MODE=test`** (`ATQNV8`, `360×800`): PASSED (tanpa badge DEV, tanpa tombol Bot, `403` pada `/bots`, nol bocoran kartu lawan, 13 punggung kartu rapi).
+  - `graphify update .`: `351 nodes, 804 edges, 14 communities`.
+
 
 

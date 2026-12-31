@@ -43,6 +43,7 @@ interface UseRoomReturn {
   kickPlayer: (targetPlayerId: string) => Promise<void>;
   fillBots: () => Promise<void>;
   startGame: () => Promise<void>;
+  markRematchReady: () => Promise<void>;
   playCards: (cards: Card[]) => Promise<boolean>;
   passTurn: () => Promise<boolean>;
   leaveRoom: () => Promise<void>;
@@ -81,9 +82,14 @@ export function useRoom(rawCode: string): UseRoomReturn {
     setState(next);
     setPreview(null);
 
-    if (next.status === 'finished' && next.roundNumber > 0) {
+    if (next.roundNumber > 0) {
+      // Record stats as soon as round finishes (or when Juara 1 already clinched win even if they leave early)
       const roundKey = `${next.roomCode}:${next.roundNumber}`;
-      recordRoundResult(next.gameType, roundKey, next.winnerId === next.myPlayerId);
+      if (next.status === 'finished') {
+        recordRoundResult(next.gameType, roundKey, next.winnerId === next.myPlayerId);
+      } else if (next.myFinishRank === 1 && next.status === 'playing') {
+        recordRoundResult(next.gameType, roundKey, true);
+      }
     }
   }, []);
 
@@ -231,10 +237,10 @@ export function useRoom(rawCode: string): UseRoomReturn {
         setCountdownSeconds(null);
       }
 
-      // Promote room from 'starting' -> 'playing' right after shuffle completes so hands deal out
+      // Promote room from 'starting' -> 'playing' right when shuffle completes so deal animation gets full timeline
       if (state.status === 'starting' && state.countdownEndsAt !== null) {
         const shuffleEndsAt = state.countdownEndsAt + SHUFFLE_MS;
-        if (approxServerNow >= shuffleEndsAt + 120) {
+        if (approxServerNow >= shuffleEndsAt) {
           triggerTimeoutOnce(`${state.roomCode}:promote:${state.roundNumber}:${state.version}`);
         }
         setRemainingSeconds(null);
@@ -398,6 +404,10 @@ export function useRoom(rawCode: string): UseRoomReturn {
     await callAuthed(`/api/rooms/${roomCode}/start`, 'POST');
   }, [callAuthed, roomCode]);
 
+  const markRematchReady = useCallback(async () => {
+    await callAuthed(`/api/rooms/${roomCode}/action`, 'POST', { type: 'rematch-ready' });
+  }, [callAuthed, roomCode]);
+
   const playCards = useCallback(
     async (cards: Card[]) => callAuthed(`/api/rooms/${roomCode}/action`, 'POST', { type: 'play', cards }),
     [callAuthed, roomCode],
@@ -440,6 +450,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     kickPlayer,
     fillBots,
     startGame,
+    markRematchReady,
     playCards,
     passTurn,
     leaveRoom,

@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { jsonNoStore, mutateRoom } from '@/lib/rooms/store';
 
@@ -59,7 +60,7 @@ export async function POST(
       );
     }
 
-    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId) });
+    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId, Date.now(), getAppMode()) });
   } catch (err) {
     console.error('[POST /api/rooms/[code]/kick]', err);
     return jsonNoStore({ error: 'Gagal mengeluarkan pemain. Silakan coba lagi.' }, 500);

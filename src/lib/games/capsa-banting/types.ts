@@ -18,13 +18,14 @@ export type ComboType =
   | 'four-of-a-kind'
   | 'straight-flush';
 
+export type AppMode = 'dev' | 'test' | 'prod';
 export type TurnTimerOption = 20 | 30 | null;
 export type RoomStatus = 'lobby' | 'starting' | 'playing' | 'finished';
 export type IntroPhase = 'countdown' | 'shuffle' | 'deal' | 'done';
 
 export const COUNTDOWN_MS = 3000;
 export const SHUFFLE_MS = 1800;
-export const DEAL_MS = 1200;
+export const DEAL_MS = 2200;
 export const INTRO_TOTAL_MS = COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS;
 
 export function getIntroPhase(countdownEndsAt: number | null, now: number): IntroPhase {
@@ -82,6 +83,9 @@ export interface RoomState {
   isFreeTurn: boolean;
   passedSeats: number[];
   lastPlay: LastPlay | null;
+  tablePile: LastPlay[];
+  finishOrder: string[];
+  rematchReadyIds: string[];
   winnerId: string | null;
   winnerSeat: number | null;
   previousRoundPlayerIds: string[];
@@ -101,6 +105,8 @@ export interface SanitizedPlayer {
   isConnected: boolean;
   cardCount: number;
   hasPassed: boolean;
+  finishRank?: number;
+  readyForRematch?: boolean;
   revealedHand?: Card[];
 }
 
@@ -117,6 +123,7 @@ export interface SanitizedLastPlay {
 export interface SanitizedRoomState {
   roomCode: string;
   gameType: GameType;
+  appMode: AppMode;
   status: RoomStatus;
   version: number;
   turnTimerSeconds: TurnTimerOption;
@@ -124,6 +131,7 @@ export interface SanitizedRoomState {
   myPlayerId: string;
   mySeatIndex: number;
   myHand: Card[];
+  myFinishRank: number | null;
   players: SanitizedPlayer[];
   currentTurnSeat: number | null;
   turnExpiresAt: number | null;
@@ -132,6 +140,8 @@ export interface SanitizedRoomState {
   mustIncludeThreeDiamond: boolean;
   isFreeTurn: boolean;
   lastPlay: SanitizedLastPlay | null;
+  tablePile: SanitizedLastPlay[];
+  finishOrder: string[];
   winnerId: string | null;
   winnerNickname: string | null;
   winnerSeat: number | null;

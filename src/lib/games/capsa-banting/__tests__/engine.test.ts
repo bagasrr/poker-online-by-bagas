@@ -42,6 +42,9 @@ function makeLobbyRoom(playerIds: string[] = ['p0', 'p1', 'p2', 'p3']): RoomStat
     isFreeTurn: false,
     passedSeats: [],
     lastPlay: null,
+    tablePile: [],
+    finishOrder: [],
+    rematchReadyIds: [],
     winnerId: null,
     winnerSeat: null,
     previousRoundPlayerIds: [],
@@ -278,23 +281,37 @@ describe('Capsa Banting engine state machine', () => {
     expect(played.ok).toBe(true);
   });
 
-  it('triggers Free Turn after 3 consecutive passes', () => {
+  it('accumulates tablePile during a trick and clears it on Free Turn after passes', () => {
     const room = startAndFinishIntro(makeLobbyRoom(), 2000);
     const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
     const s0 = room.currentTurnSeat!;
+    const s1 = (s0 + 1) % 4;
+
     const p1 = applyPlay(room, s0, [THREE_DIAMOND], afterDeal);
     if (!p1.ok) throw new Error('failed play');
+    expect(p1.room.tablePile).toHaveLength(1);
 
-    const a1 = applyPass(p1.room, (s0 + 1) % 4, afterDeal + 100);
+    // Next player plays a higher card (if available) to verify pile keeps 3♦ too
+    const p1Hand = p1.room.players.find((p) => p.seatIndex === s1)!.hand;
+    const beater = p1Hand.find((c) => c.rank > 3 || c.suit !== 'D')!;
+    const p2 = applyPlay(p1.room, s1, [beater], afterDeal + 50);
+    if (!p2.ok) throw new Error('failed beat');
+    expect(p2.room.tablePile).toHaveLength(2);
+    expect(p2.room.tablePile[0]!.cards).toEqual([THREE_DIAMOND]);
+    expect(p2.room.tablePile[1]!.cards).toEqual([beater]);
+
+    // 3 consecutive passes clear the tablePile and grant Free Turn to s1
+    const a1 = applyPass(p2.room, (s1 + 1) % 4, afterDeal + 100);
     if (!a1.ok) throw new Error('pass1');
-    const a2 = applyPass(a1.room, (s0 + 2) % 4, afterDeal + 200);
+    const a2 = applyPass(a1.room, (s1 + 2) % 4, afterDeal + 200);
     if (!a2.ok) throw new Error('pass2');
-    const a3 = applyPass(a2.room, (s0 + 3) % 4, afterDeal + 300);
+    const a3 = applyPass(a2.room, (s1 + 3) % 4, afterDeal + 300);
     if (!a3.ok) throw new Error('pass3');
 
-    expect(a3.room.currentTurnSeat).toBe(s0);
+    expect(a3.room.currentTurnSeat).toBe(s1);
     expect(a3.room.isFreeTurn).toBe(true);
     expect(a3.room.lastPlay).toBeNull();
+    expect(a3.room.tablePile).toEqual([]);
   });
 
   it('handles timeout auto-play on opening move and auto-pass on normal turn', () => {
@@ -318,29 +335,62 @@ describe('Capsa Banting engine state machine', () => {
     expect(t2.room.passedSeats).toContain((s0 + 1) % 4);
   });
 
-  it('lets previous winner start free on rematch with same roster, resets to 3♦ if changed', () => {
+  it('continues playing after 1st winner until 1 player remains (Juara 1–4) and passes Free Turn down', () => {
     const room = startAndFinishIntro(makeLobbyRoom(), 2000);
     const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
-    // Force seat 2 to have a single 3♦ as last card
+    // p2 plays 3♦ to finish 1st; p3, p0, p1 still have cards!
     const scripted: RoomState = {
       ...room,
       currentTurnSeat: 2,
       mustIncludeThreeDiamond: true,
       isFreeTurn: true,
-      players: room.players.map((p) =>
-        p.seatIndex === 2
-          ? { ...p, hand: [THREE_DIAMOND] }
-          : { ...p, hand: [makeCard(14, 'S')] },
-      ),
+      players: [
+        { ...room.players[0]!, hand: [makeCard(4, 'D'), makeCard(8, 'S')] },
+        { ...room.players[1]!, hand: [makeCard(5, 'C')] },
+        { ...room.players[2]!, hand: [THREE_DIAMOND] },
+        { ...room.players[3]!, hand: [makeCard(6, 'H')] },
+      ],
     };
 
-    const won = applyPlay(scripted, 2, [THREE_DIAMOND], afterDeal);
-    if (!won.ok) throw new Error('win');
-    expect(won.room.status).toBe('finished');
-    expect(won.room.winnerId).toBe('p2');
+    const p2Done = applyPlay(scripted, 2, [THREE_DIAMOND], afterDeal);
+    if (!p2Done.ok) throw new Error('p2 win');
+    expect(p2Done.room.status).toBe('playing');
+    expect(p2Done.room.finishOrder).toEqual(['p2']);
+    expect(p2Done.room.currentTurnSeat).toBe(3);
 
-    // Rematch same 4 players -> p2 starts free without 3♦ requirement (also goes through countdown)
-    const rematchStart = startRound(won.room, { now: afterDeal + 1000 });
+    // Remaining 3 players all pass on p2's 3♦ -> Free Turn passes clockwise to p3 (skips finished p2!)
+    const pass3 = applyPass(p2Done.room, 3, afterDeal + 100);
+    if (!pass3.ok) throw new Error('pass3');
+    const pass0 = applyPass(pass3.room, 0, afterDeal + 200);
+    if (!pass0.ok) throw new Error('pass0');
+    const pass1 = applyPass(pass0.room, 1, afterDeal + 300);
+    if (!pass1.ok) throw new Error('pass1');
+
+    expect(pass1.room.isFreeTurn).toBe(true);
+    expect(pass1.room.tablePile).toEqual([]);
+    expect(pass1.room.currentTurnSeat).toBe(3);
+
+    // p3 finishes 2nd -> round still playing with p0 and p1
+    const p3Done = applyPlay(pass1.room, 3, [makeCard(6, 'H')], afterDeal + 400);
+    if (!p3Done.ok) throw new Error('p3 win');
+    expect(p3Done.room.status).toBe('playing');
+    expect(p3Done.room.finishOrder).toEqual(['p2', 'p3']);
+    expect(p3Done.room.currentTurnSeat).toBe(0);
+
+    // p0 beats 6♥ with 8♠, p1 passes -> p0 gets Free Turn -> p0 plays 4♦ and finishes 3rd -> p1 is automatically 4th & round ends!
+    const p0a = applyPlay(p3Done.room, 0, [makeCard(8, 'S')], afterDeal + 500);
+    if (!p0a.ok) throw new Error('p0a');
+    const p1Pass = applyPass(p0a.room, 1, afterDeal + 600);
+    if (!p1Pass.ok) throw new Error('p1Pass');
+    const p0b = applyPlay(p1Pass.room, 0, [makeCard(4, 'D')], afterDeal + 700);
+    if (!p0b.ok) throw new Error('p0b');
+
+    expect(p0b.room.status).toBe('finished');
+    expect(p0b.room.finishOrder).toEqual(['p2', 'p3', 'p0', 'p1']);
+    expect(p0b.room.winnerId).toBe('p2');
+
+    // Rematch same 4 players -> Juara 1 (p2) starts free without 3♦ requirement
+    const rematchStart = startRound(p0b.room, { now: afterDeal + 1000 });
     if (!rematchStart.ok) throw new Error('rematch');
     expect(rematchStart.room.status).toBe('starting');
     expect(rematchStart.room.lastRoundUsedPreviousWinner).toBe(true);
@@ -349,8 +399,8 @@ describe('Capsa Banting engine state machine', () => {
 
     // Roster changed -> resets to 3♦ holder
     const changedRoster: RoomState = {
-      ...won.room,
-      players: won.room.players.map((p) => (p.id === 'p3' ? { ...p, id: 'p9', nickname: 'Baru' } : p)),
+      ...p0b.room,
+      players: p0b.room.players.map((p) => (p.id === 'p3' ? { ...p, id: 'p9', nickname: 'Baru' } : p)),
     };
     const resetRound = startRound(changedRoster, { now: afterDeal + 2000 });
     if (!resetRound.ok) throw new Error('reset');
@@ -359,18 +409,28 @@ describe('Capsa Banting engine state machine', () => {
     expect(resetRound.room.players[resetRound.room.currentTurnSeat!]!.hand.some((c) => c.rank === 3 && c.suit === 'D')).toBe(true);
   });
 
-  it('never leaks opponent hands before round finishes (anti-cheat)', () => {
+  it('never leaks opponent hands in test/prod mode, reveals them only in dev mode or after finish', () => {
     const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const liveNow = 2000 + COUNTDOWN_MS + SHUFFLE_MS;
 
-    const viewP0 = sanitizeRoomForPlayer(room, 'p0', 2000 + COUNTDOWN_MS + SHUFFLE_MS)!;
-    expect(viewP0.myHand).toHaveLength(13);
-    for (const p of viewP0.players) {
-      expect(p.cardCount).toBe(13);
-      expect(p.revealedHand).toBeUndefined();
+    for (const mode of ['test', 'prod'] as const) {
+      const view = sanitizeRoomForPlayer(room, 'p0', liveNow, mode)!;
+      expect(view.appMode).toBe(mode);
+      expect(view.myHand).toHaveLength(13);
+      for (const p of view.players) {
+        expect(p.cardCount).toBe(13);
+        expect(p.revealedHand).toBeUndefined();
+      }
+    }
+
+    const devView = sanitizeRoomForPlayer(room, 'p0', liveNow, 'dev')!;
+    expect(devView.appMode).toBe('dev');
+    for (const p of devView.players) {
+      expect(p.revealedHand).toHaveLength(13);
     }
 
     const finished: RoomState = { ...room, status: 'finished', winnerId: 'p0', winnerSeat: 0 };
-    const viewAfter = sanitizeRoomForPlayer(finished, 'p0', 2000 + COUNTDOWN_MS + SHUFFLE_MS + 5000)!;
+    const viewAfter = sanitizeRoomForPlayer(finished, 'p0', liveNow + 5000, 'prod')!;
     for (const p of viewAfter.players) {
       expect(p.revealedHand).toHaveLength(13);
     }

@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { jsonNoStore, mutateRoom, validateTurnTimer } from '@/lib/rooms/store';
 
@@ -51,7 +52,7 @@ export async function PATCH(
       );
     }
 
-    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId) });
+    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId, Date.now(), getAppMode()) });
   } catch (err) {
     console.error('[PATCH /api/rooms/[code]/settings]', err);
     return jsonNoStore({ error: 'Gagal menyimpan pengaturan ruangan.' }, 500);

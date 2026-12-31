@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { chooseBotMove } from '@/lib/games/capsa-banting/bot';
 import {
   applyPass,
@@ -36,7 +37,7 @@ export async function POST(
 
       if (actionType === 'leave') {
         leftRoom = true;
-        if (room.status === 'lobby') {
+        if (room.status === 'lobby' || room.status === 'finished') {
           const remaining = room.players.filter((p) => p.id !== me.id);
           if (remaining.length === 0) {
             return { ok: true, room: null };
@@ -47,20 +48,32 @@ export async function POST(
             .map((p, idx) => ({
               ...p,
               isHost: needsHost ? idx === 0 : p.isHost,
+              hand: room.status === 'finished' ? [] : p.hand,
             }));
           return {
             ok: true,
             room: {
               ...room,
+              status: 'lobby',
               version: room.version + 1,
               players: promoted,
-              lastActionText: `${me.nickname} keluar dari ruangan.`,
+              currentTurnSeat: null,
+              turnExpiresAt: null,
+              countdownEndsAt: null,
+              passedSeats: [],
+              lastPlay: null,
+              tablePile: [],
+              finishOrder: [],
+              rematchReadyIds: [],
+              winnerId: null,
+              winnerSeat: null,
+              lastActionText: `${me.nickname} keluar dari meja.`,
               updatedAt: now,
             },
           };
         }
 
-        // In-game leave marks seat disconnected so round finishes gracefully via timeout auto-action
+        // In-game leave (either already finished watching or mid-hand) marks disconnected so game finishes cleanly
         return {
           ok: true,
           room: {
@@ -69,7 +82,29 @@ export async function POST(
             players: room.players.map((p) =>
               p.id === me.id ? { ...p, isConnected: false } : p,
             ),
-            lastActionText: `${me.nickname} meninggalkan meja sementara.`,
+            lastActionText:
+              me.hand.length === 0
+                ? `${me.nickname} sudah selesai dan meninggalkan meja.`
+                : `${me.nickname} meninggalkan meja sementara.`,
+            updatedAt: now,
+          },
+        };
+      }
+
+      if (actionType === 'rematch-ready') {
+        if (room.status !== 'finished') {
+          return { ok: true, room, changed: false };
+        }
+        if (room.rematchReadyIds.includes(me.id)) {
+          return { ok: true, room, changed: false };
+        }
+        return {
+          ok: true,
+          room: {
+            ...room,
+            version: room.version + 1,
+            rematchReadyIds: [...room.rematchReadyIds, me.id],
+            lastActionText: `${me.nickname} siap ikut ronde berikutnya.`,
             updatedAt: now,
           },
         };
@@ -127,7 +162,7 @@ export async function POST(
       return jsonNoStore({ left: true });
     }
 
-    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId) });
+    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId, Date.now(), getAppMode()) });
   } catch (err) {
     console.error('[POST /api/rooms/[code]/action]', err);
     return jsonNoStore({ error: 'Gagal memproses langkah permainan. Silakan coba lagi.' }, 500);

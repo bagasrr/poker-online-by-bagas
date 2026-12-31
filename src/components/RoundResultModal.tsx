@@ -1,6 +1,6 @@
 'use client';
 
-import type { SanitizedRoomState } from '@/lib/games/capsa-banting/types';
+import { MAX_PLAYERS, type SanitizedRoomState } from '@/lib/games/capsa-banting/types';
 import { getGameStats } from '@/lib/storage/localStats';
 import { PlayingCard } from './PlayingCard';
 
@@ -8,16 +8,38 @@ interface RoundResultModalProps {
   state: SanitizedRoomState;
   busy: boolean;
   onRematch: () => Promise<void>;
+  onReady: () => Promise<void>;
   onLeave: () => Promise<void>;
 }
 
-export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResultModalProps) {
+const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
+
+export function RoundResultModal({
+  state,
+  busy,
+  onRematch,
+  onReady,
+  onLeave,
+}: RoundResultModalProps) {
   const me = state.players.find((p) => p.id === state.myPlayerId);
   const isHost = Boolean(me?.isHost);
-  const iWon = state.winnerId === state.myPlayerId;
+  const iAmReady = Boolean(me?.readyForRematch);
+  const myRank = state.myFinishRank;
   const stats = getGameStats('capsa-banting');
 
-  const ordered = [...state.players].sort((a, b) => a.cardCount - b.cardCount);
+  const ordered = [...state.players].sort((a, b) => {
+    const ra = a.finishRank ?? MAX_PLAYERS + 1;
+    const rb = b.finishRank ?? MAX_PLAYERS + 1;
+    if (ra !== rb) return ra - rb;
+    return a.cardCount - b.cardCount;
+  });
+
+  const headline =
+    myRank === 1
+      ? 'Selamat, Kamu Juara 1!'
+      : myRank
+        ? `Kamu Finis ${RANK_LABELS[myRank - 1] ?? `Juara ${myRank}`}`
+        : `${state.winnerNickname ?? 'Pemain'} Juara 1!`;
 
   return (
     <div
@@ -32,7 +54,7 @@ export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResul
             Ronde {state.roundNumber} Selesai
           </p>
           <h2 id="round-result-title" className="text-2xl sm:text-3xl font-extrabold">
-            {iWon ? 'Selamat, Kamu Menang!' : `${state.winnerNickname ?? 'Pemain'} Menang!`}
+            {headline}
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-muted)]">
             {state.lastActionText}
@@ -46,7 +68,7 @@ export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResul
           </div>
           <div>
             <p className="text-lg font-extrabold text-emerald-400">{stats.gamesWon}</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Menang</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Juara 1</p>
           </div>
           <div>
             <p className="text-lg font-extrabold">{stats.winRate.toFixed(1)}%</p>
@@ -56,34 +78,48 @@ export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResul
 
         <section className="space-y-2.5">
           <h3 className="text-xs uppercase tracking-wider text-[var(--text-muted)] font-semibold">
-            Sisa Kartu Pemain
+            Peringkat & Sisa Kartu
           </h3>
-          {ordered.map((player) => {
-            const isWinner = player.id === state.winnerId;
+          {ordered.map((player, idx) => {
+            const rankNum = player.finishRank ?? idx + 1;
+            const isChampion = rankNum === 1;
             const revealed = player.revealedHand ?? [];
+            const badgeText = RANK_LABELS[rankNum - 1] ?? `Juara ${rankNum}`;
             return (
               <div
                 key={player.id}
                 className={`rounded-xl p-3 border space-y-2 ${
-                  isWinner
+                  isChampion
                     ? 'bg-amber-500/15 border-[var(--accent-gold)]/55'
                     : 'bg-black/25 border-white/10'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-sm">
-                    {player.nickname}
-                    {player.id === state.myPlayerId ? ' (Kamu)' : ''}
-                  </p>
-                  <span
-                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                      isWinner
-                        ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                        : 'bg-white/10 text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {isWinner ? 'Juara (0 kartu)' : `${player.cardCount} kartu`}
-                  </span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                        isChampion
+                          ? 'bg-[var(--accent-gold)] text-[#0c2118]'
+                          : 'bg-white/10 text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {badgeText}
+                    </span>
+                    <p className="font-semibold text-sm truncate">
+                      {player.nickname}
+                      {player.id === state.myPlayerId ? ' (Kamu)' : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {player.readyForRematch && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600/80 text-white">
+                        Siap
+                      </span>
+                    )}
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      {player.cardCount === 0 ? 'Habis' : `${player.cardCount} kartu`}
+                    </span>
+                  </div>
                 </div>
                 {revealed.length > 0 && (
                   <div className="flex flex-wrap gap-1">
@@ -98,7 +134,8 @@ export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResul
         </section>
 
         <p className="text-[11px] text-center text-[var(--text-muted)]">
-          Pada ronde berikutnya dengan 4 pemain yang sama, <strong className="text-[var(--text-primary)]">{state.winnerNickname}</strong> jalan duluan bebas.
+          Jika 4 pemain sama di ronde berikutnya,{' '}
+          <strong className="text-[var(--text-primary)]">{state.winnerNickname}</strong> (Juara 1) jalan duluan bebas.
         </p>
 
         <footer className="flex flex-col-reverse sm:flex-row gap-2.5">
@@ -106,9 +143,9 @@ export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResul
             type="button"
             disabled={busy}
             onClick={() => void onLeave()}
-            className="sm:w-auto w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition"
+            className="sm:w-auto w-full px-5 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition"
           >
-            Kembali ke Beranda
+            Udahan
           </button>
           {isHost ? (
             <button
@@ -117,12 +154,17 @@ export function RoundResultModal({ state, busy, onRematch, onLeave }: RoundResul
               onClick={() => void onRematch()}
               className="flex-1 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition"
             >
-              Main Lagi (Ronde {state.roundNumber + 1})
+              Ikut Lagi (Ronde {state.roundNumber + 1})
             </button>
           ) : (
-            <div className="flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-950/50 border border-white/10 text-center text-[var(--text-muted)]">
-              Menunggu pembuat ruangan memulai ronde berikutnya...
-            </div>
+            <button
+              type="button"
+              disabled={busy || iAmReady}
+              onClick={() => void onReady()}
+              className="flex-1 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-65 transition"
+            >
+              {iAmReady ? 'Siap! Menunggu Host mulai...' : 'Ikut Lagi'}
+            </button>
           )}
         </footer>
       </div>

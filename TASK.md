@@ -83,6 +83,17 @@
 
 ---
 
+## Phase 1I — Revisi Terpadu: Animasi Bagi Kartu, Tumpukan Kartu Bersinar, `APP_MODE` & Flow Juara 1–4
+- [x] **1I.1** Perbarui kontrak `docs/contracts/api-and-realtime.md` & `.env.example`: `APP_MODE=dev|test|prod` (default `prod`), `DEAL_MS=2200`, `tablePile`, `finishOrder`, `finishRank`, `rematchReadyIds`, `appMode`, serta aksi `{ type: 'rematch-ready' }` (dan batasi `POST /api/rooms/[code]/bots` hanya saat `APP_MODE=dev`)
+- [x] **1I.2** Tambahkan helper env mode server-side `src/lib/config/appMode.ts` (`'dev' | 'test' | 'prod'`, default `'prod'`) dan terapkan pembatasan Bot & `revealedHand` anti-cheat (Dev boleh intip kartu & pakai Bot; Test & Prod strictly PvP anti-cheat)
+- [x] **1I.3** Perbarui engine Capsa Banting (`types.ts`, `engine.ts`) & unit tests: `tablePile` (reset saat Free Turn), flow **Juara 1–4**, oper *Free Turn* searah jarum jam saat pemilik *lastPlay* habis kartu, izin keluar (`leave`) setelah finis / `Udahan`, dan `Ikut Lagi` (`rematch-ready` / Host mulai ulang)
+- [x] **1I.4** Perbaiki **animasi pembagian kartu** (`GameTable.tsx`, `globals.css`, `useRoom.ts`): layer kartu terbang di luar `overflow-hidden` oval tengah (gelombang ke 4 kursi), `DEAL_MS=2200ms`, stagger 13 kartu tangan ~`110ms`, promosi tepat di `shuffleEndsAt`
+- [x] **1I.5** Render **tumpukan kartu acak alami** di tengah meja (kartu lama tetap terlihat sedikit redup di bawah) + **glow emas berdenyut** pada kartu/kombinasi paling akhir di meja + label kombinasi
+- [x] **1I.6** Render **Dev Mode card inspector** (kartu lawan terbuka mini jika `appMode === 'dev'`, badge `DEV`), status menunggu/nonton + tombol **Keluar** bagi pemain yang sudah finis, serta modal akhir ronde **Juara 1–4** dengan tombol **Ikut Lagi** & **Udahan**
+- [x] **1I.7** Verifikasi menyeluruh (`test` 16/16, `typecheck`, `lint`, `build`, Playwright `APP_MODE=dev` & `APP_MODE=test` + inspeksi visual screenshot), `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

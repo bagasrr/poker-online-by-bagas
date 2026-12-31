@@ -145,8 +145,11 @@ body {
 
 @keyframes card-deal-in {
   0% {
-    transform: translate3d(0, -120px, 0) scale(0.55) rotate(-8deg);
+    transform: translate3d(0, -170px, 0) scale(0.45) rotate(-14deg);
     opacity: 0;
+  }
+  70% {
+    opacity: 1;
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
@@ -156,34 +159,83 @@ body {
 
 @keyframes deal-fly-top {
   0% {
-    transform: translate3d(0, 0, 0) scale(0.95);
+    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(0, -110px, 0) scale(0.55) rotate(10deg);
+    transform: translate3d(0, -34vh, 0) scale(0.48) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes deal-fly-bottom {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 34vh, 0) scale(0.6) rotate(-8deg);
     opacity: 0;
   }
 }
 
 @keyframes deal-fly-left {
   0% {
-    transform: translate3d(0, 0, 0) scale(0.95);
+    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(-130px, 0, 0) scale(0.55) rotate(-18deg);
+    transform: translate3d(-38vw, 0, 0) scale(0.48) rotate(-20deg);
     opacity: 0;
   }
 }
 
 @keyframes deal-fly-right {
   0% {
-    transform: translate3d(0, 0, 0) scale(0.95);
+    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(130px, 0, 0) scale(0.55) rotate(18deg);
+    transform: translate3d(38vw, 0, 0) scale(0.48) rotate(20deg);
     opacity: 0;
+  }
+}
+
+@keyframes latest-card-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 12px rgba(212, 175, 55, 0.72),
+      0 0 26px rgba(212, 175, 55, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 18px rgba(255, 224, 118, 0.98),
+      0 0 38px rgba(212, 175, 55, 0.72);
   }
 }
 
@@ -204,19 +256,31 @@ body {
 }
 
 .anim-card-deal-in {
-  animation: card-deal-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: card-deal-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .anim-deal-fly-top {
-  animation: deal-fly-top 0.55s ease-out forwards;
+  animation: deal-fly-top 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-deal-fly-bottom {
+  animation: deal-fly-bottom 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .anim-deal-fly-left {
-  animation: deal-fly-left 0.55s ease-out forwards;
+  animation: deal-fly-left 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .anim-deal-fly-right {
-  animation: deal-fly-right 0.55s ease-out forwards;
+  animation: deal-fly-right 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-latest-glow {
+  border-color: var(--accent-gold);
+  box-shadow:
+    0 0 14px rgba(212, 175, 55, 0.8),
+    0 0 28px rgba(212, 175, 55, 0.5);
+  animation: latest-card-glow 1.8s ease-in-out infinite;
 }
 
 /* Throw / slide played cards onto the center felt table */
@@ -306,13 +370,15 @@ body {
   .anim-shuffle-mid,
   .anim-card-deal-in,
   .anim-deal-fly-top,
+  .anim-deal-fly-bottom,
   .anim-deal-fly-left,
   .anim-deal-fly-right,
   .anim-play-from-bottom,
   .anim-play-from-top,
   .anim-play-from-left,
   .anim-play-from-right,
-  .anim-bomb-impact {
+  .anim-bomb-impact,
+  .anim-latest-glow {
     animation: none;
   }
 }

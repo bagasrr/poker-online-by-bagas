@@ -8,7 +8,7 @@
 ## 1. Keamanan & Privasi Anti-Cheat
 
 1. **Header Autentikasi Pemain:** `x-player-token: <token>` (disimpan di `localStorage` per kode ruangan).
-2. **State Sanitization:** Semua endpoint yang mengembalikan state ruangan **wajib** memfilter payload menggunakan `sanitizeRoomForPlayer(room, playerId)`. Selama `status === 'starting'` dan tahap *countdown* / *shuffle* belum selesai, `myHand` dikosongkan (`[]`) dan `cardCount` lawan bernilai `0`. Kartu milik pemain lain (`hand`) **tidak pernah** dikirim selama `status === 'playing'`. Kartu sisa lawan (`revealedHand`) hanya dibuka saat `status === 'finished'`.
+2. **State Sanitization:** Semua endpoint yang mengembalikan state ruangan **wajib** memfilter payload menggunakan `sanitizeRoomForPlayer(room, playerId, now, appMode)`. Selama `status === 'starting'` dan tahap *countdown* / *shuffle* belum selesai, `myHand` dikosongkan (`[]`) dan `cardCount` lawan bernilai `0`. Kartu milik pemain lain (`revealedHand`) **tidak pernah** dikirim selama `status === 'playing'` pada mode `test` dan `prod` — hanya dikirim ketika `status === 'finished'` atau saat `APP_MODE=dev` untuk debugging.
 3. **Database RLS:** Tabel `public.rooms` mengaktifkan Row Level Security (RLS) tanpa policy untuk `anon`/`authenticated`. Hanya Route Handlers server-side menggunakan `SUPABASE_SERVICE_ROLE_KEY` yang boleh membaca/menulis tabel ini.
 4. **Realtime Payload Minimal:** Broadcast `room_updated` hanya membawa `{ version: number }` — tidak pernah membawa kartu atau token rahasia.
 
@@ -25,9 +25,9 @@ Semua respons menggunakan `Cache-Control: no-store`. Pesan error selalu berforma
 | `POST /api/rooms/[code]/join` | Gabung ke ruangan atau reconnect memakai token lama | `{ nickname: string, playerToken?: string }` | `200`: `{ roomCode, playerId, playerToken, state: SanitizedRoomState }` |
 | `PATCH /api/rooms/[code]/settings` | Host mengubah pengaturan *Turn Timer* di lobby | Header `x-player-token`, body `{ turnTimerSeconds: 20 \| 30 \| null }` | `200`: `{ state: SanitizedRoomState }` |
 | `POST /api/rooms/[code]/kick` | Host mengeluarkan pemain di lobby | Header `x-player-token`, body `{ targetPlayerId: string }` | `200`: `{ state: SanitizedRoomState }` |
-| `POST /api/rooms/[code]/bots` | Host mengisi seluruh kursi kosong dengan Bot saat lobby | Header `x-player-token` | `200`: `{ state: SanitizedRoomState }` |
+| `POST /api/rooms/[code]/bots` | Host mengisi seluruh kursi kosong dengan Bot saat lobby (**hanya diizinkan saat `APP_MODE=dev`**, `403` pada `test`/`prod`) | Header `x-player-token` | `200`: `{ state: SanitizedRoomState }` |
 | `POST /api/rooms/[code]/start` | Host memulai ronde pertama atau **Main Lagi** (wajib **4 pemain**) | Header `x-player-token` | `200`: `{ state: SanitizedRoomState }` |
-| `POST /api/rooms/[code]/action` | Aksi permainan / keluar ruangan / transisi otomatis countdown, timeout & giliran Bot | Header `x-player-token`, body `{ type: 'play', cards: Card[] } \| { type: 'pass' } \| { type: 'timeout' } \| { type: 'bot-step' } \| { type: 'leave' }` | `200`: `{ state: SanitizedRoomState }` (atau `{ left: true }` saat keluar di lobby) |
+| `POST /api/rooms/[code]/action` | Aksi permainan / keluar ruangan / siap rematch / transisi otomatis countdown, timeout & giliran Bot | Header `x-player-token`, body `{ type: 'play', cards: Card[] } \| { type: 'pass' } \| { type: 'timeout' } \| { type: 'bot-step' } \| { type: 'rematch-ready' } \| { type: 'leave' }` | `200`: `{ state: SanitizedRoomState }` (atau `{ left: true }`) |
 | `GET /api/rooms/[code]/events` | Stream SSE fallback untuk dev/test lokal (dipakai otomatis bila Supabase env tidak di-set) | — | `text/event-stream` (`event: room_updated`) |
 
 ---
@@ -52,12 +52,15 @@ export interface SanitizedPlayer {
   isConnected: boolean;
   cardCount: number;
   hasPassed: boolean;
-  revealedHand?: Card[]; // HANYA terisi saat status === 'finished'
+  finishRank?: number; // 1..4 setelah kartu pemain habis / ronde selesai
+  readyForRematch?: boolean;
+  revealedHand?: Card[]; // HANYA terisi saat status === 'finished' atau APP_MODE === 'dev'
 }
 
 export interface SanitizedRoomState {
   roomCode: string;
   gameType: 'capsa-banting';
+  appMode: 'dev' | 'test' | 'prod';
   status: 'lobby' | 'starting' | 'playing' | 'finished';
   version: number;
   turnTimerSeconds: 20 | 30 | null;
@@ -65,12 +68,16 @@ export interface SanitizedRoomState {
   myPlayerId: string;
   mySeatIndex: number;
   myHand: Card[];
+  myFinishRank: number | null;
   players: SanitizedPlayer[];
   currentTurnSeat: number | null;
   turnExpiresAt: number | null; // epoch ms (dimulai setelah animasi bagi kartu selesai)
-  countdownEndsAt: number | null; // epoch ms (acuan countdown 3d → shuffle 1,8d → deal 1,2d)
+  countdownEndsAt: number | null; // epoch ms (acuan countdown 3d → shuffle 1,8d → deal 2,2d)
   serverNow?: number; // epoch ms server untuk sinkronisasi waktu antar perangkat
   mustIncludeThreeDiamond: boolean;
+  isFreeTurn: boolean;
+  tablePile: SanitizedLastPlay[]; // riwayat kartu putaran aktif (reset saat Free Turn)
+  finishOrder: string[]; // urutan playerId Juara 1..4
   isFreeTurn: boolean;
   lastPlay: {
     playerId: string;

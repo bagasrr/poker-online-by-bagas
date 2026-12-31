@@ -125,6 +125,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         onKick={room.kickPlayer}
         onFillBots={room.fillBots}
         onStart={room.startGame}
+        onRematchReady={room.markRematchReady}
         onPlay={room.playCards}
         onPass={room.passTurn}
         onLeave={handleLeave}

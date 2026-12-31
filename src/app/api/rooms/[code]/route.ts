@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
 import { getRoom, jsonNoStore } from '@/lib/rooms/store';
@@ -33,7 +34,7 @@ export async function GET(
       });
     }
 
-    const state = sanitizeRoomForPlayer(room, me.id);
+    const state = sanitizeRoomForPlayer(room, me.id, Date.now(), getAppMode());
     return jsonNoStore({ joined: true, state });
   } catch (err) {
     console.error('[GET /api/rooms/[code]]', err);

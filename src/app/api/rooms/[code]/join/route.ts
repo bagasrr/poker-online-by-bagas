@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
 import {
@@ -112,7 +113,7 @@ export async function POST(
       roomCode: result.room.roomCode,
       playerId: resolvedId,
       playerToken: resolvedToken,
-      state: sanitizeRoomForPlayer(result.room, resolvedId),
+      state: sanitizeRoomForPlayer(result.room, resolvedId, Date.now(), getAppMode()),
     });
   } catch (err) {
     console.error('[POST /api/rooms/[code]/join]', err);

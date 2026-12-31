@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS, type PlayerSeatState } from '@/lib/games/capsa-banting/types';
 import { createPlayerIdentity, jsonNoStore, mutateRoom } from '@/lib/rooms/store';
@@ -11,6 +12,14 @@ export async function POST(
   context: { params: Promise<{ code: string }> },
 ): Promise<Response> {
   try {
+    const appMode = getAppMode();
+    if (appMode !== 'dev') {
+      return jsonNoStore(
+        { error: 'Bot hanya tersedia pada mode pengembangan. Undang teman untuk bermain bersama.' },
+        403,
+      );
+    }
+
     const { code } = await context.params;
     const token = request.headers.get('x-player-token')?.trim() ?? '';
     if (!token) {
@@ -80,7 +89,7 @@ export async function POST(
       );
     }
 
-    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId) });
+    return jsonNoStore({ state: sanitizeRoomForPlayer(result.room, myId, Date.now(), appMode) });
   } catch (err) {
     console.error('[POST /api/rooms/[code]/bots]', err);
     return jsonNoStore({ error: 'Gagal menambahkan Bot. Silakan coba lagi.' }, 500);

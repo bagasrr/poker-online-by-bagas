@@ -28,6 +28,7 @@ interface GameTableProps {
   onKick: (playerId: string) => Promise<void>;
   onFillBots: () => Promise<void>;
   onStart: () => Promise<void>;
+  onRematchReady: () => Promise<void>;
   onPlay: (cards: Card[]) => Promise<boolean>;
   onPass: () => Promise<boolean>;
   onLeave: () => Promise<void>;
@@ -40,24 +41,62 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string; shortLabel: string
   { value: null, label: 'Tanpa Batas', shortLabel: 'Bebas' },
 ];
 
-function OpponentCardBacks({
-  count,
+const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
+
+/** Deterministic organic scatter offset so older table plays never jitter on re-render. */
+function scatterForPlay(playIndex: number, seedStr: string): { x: number; y: number; rot: number } {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) | 0;
+  }
+  const abs = Math.abs(hash + playIndex * 17);
+  const x = ((abs % 45) - 22); // -22px .. +22px
+  const y = (((abs >> 4) % 29) - 14); // -14px .. +14px
+  const rot = (((abs >> 7) % 29) - 14); // -14deg .. +14deg
+  return { x, y, rot };
+}
+
+function OpponentCards({
+  player,
   position,
+  isDevMode,
 }: {
-  count: number;
+  player: SanitizedPlayer;
   position: 'left' | 'top' | 'right';
+  isDevMode: boolean;
 }) {
-  if (count <= 0) {
-    return <span className="text-[10px] text-white/40">—</span>;
+  if (player.cardCount <= 0) {
+    return null;
   }
   const isTop = position === 'top';
+
+  // Dev mode ONLY: server explicitly provides revealedHand for debugging
+  if (isDevMode && player.revealedHand && player.revealedHand.length > 0) {
+    return (
+      <div
+        data-testid={`dev-hand-${position}`}
+        aria-label={`Kartu ${player.nickname} (${player.cardCount})`}
+        className="flex flex-wrap gap-0.5 pt-0.5 max-w-[106px] sm:max-w-[172px]"
+      >
+        {player.revealedHand.map((card) => (
+          <PlayingCard
+            key={cardId(card)}
+            card={card}
+            size="xs"
+            className="!w-[22px] !h-[32px] !text-[8px] sm:!w-[26px] sm:!h-[38px] sm:!text-[9px]"
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid={`card-backs-${position}`}
-      aria-label={`Sisa ${count} kartu`}
+      aria-label={`Sisa ${player.cardCount} kartu`}
       className="flex items-center pt-0.5"
     >
-      {Array.from({ length: count }).map((_, i) => (
+      {Array.from({ length: player.cardCount }).map((_, i) => (
         <span
           key={i}
           aria-hidden="true"
@@ -65,13 +104,7 @@ function OpponentCardBacks({
             isTop
               ? 'w-[15px] h-[22px] sm:w-[20px] sm:h-[30px]'
               : 'w-[13px] h-[20px] sm:w-[17px] sm:h-[26px]'
-          } ${
-            i > 0
-              ? isTop
-                ? '-ml-[9px] sm:-ml-[11px]'
-                : '-ml-[9px] sm:-ml-[11px]'
-              : ''
-          }`}
+          } ${i > 0 ? '-ml-[9px] sm:-ml-[11px]' : ''}`}
         />
       ))}
     </div>
@@ -84,6 +117,7 @@ function OpponentSeat({
   isLobby,
   isHostViewer,
   isActive,
+  isDevMode,
   remainingSeconds,
   position,
   busy,
@@ -95,6 +129,7 @@ function OpponentSeat({
   isLobby: boolean;
   isHostViewer: boolean;
   isActive: boolean;
+  isDevMode: boolean;
   remainingSeconds: number | null;
   position: 'left' | 'top' | 'right';
   busy: boolean;
@@ -105,7 +140,7 @@ function OpponentSeat({
     return (
       <div
         data-testid={`seat-empty-${position}`}
-        className="rounded-xl px-2.5 py-2 border border-dashed border-white/25 bg-black/20 text-center max-w-[116px] sm:max-w-[152px]"
+        className="rounded-xl px-2.5 py-2 border border-dashed border-white/25 bg-black/20 text-center max-w-[116px] sm:max-w-[152px] shrink-0"
       >
         <p className="text-[11px] sm:text-xs font-semibold text-white/55">Kursi {seatNumber}</p>
         <p className="text-[10px] text-white/35">Kosong</p>
@@ -113,10 +148,17 @@ function OpponentSeat({
     );
   }
 
+  const rankBadge =
+    !isLobby && player.finishRank
+      ? RANK_LABELS[player.finishRank - 1] ?? `Juara ${player.finishRank}`
+      : null;
+
   return (
     <div
       data-testid={`opponent-${position}`}
-      className={`rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 border transition max-w-[112px] sm:max-w-[164px] shrink-0 ${
+      className={`rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 border transition shrink-0 ${
+        isDevMode && !isLobby ? 'max-w-[122px] sm:max-w-[196px]' : 'max-w-[112px] sm:max-w-[164px]'
+      } ${
         isActive
           ? 'bg-amber-500/20 border-[var(--accent-gold)] shadow-[0_0_16px_rgba(212,175,55,0.45)]'
           : 'bg-black/35 border-white/15'
@@ -140,17 +182,21 @@ function OpponentSeat({
           <span className="text-emerald-300 font-semibold">
             {player.isHost ? 'Host' : player.isBot ? 'Bot siap' : 'Siap'}
           </span>
+        ) : rankBadge ? (
+          <span className="px-1.5 py-0.5 rounded bg-[var(--accent-gold)] text-[#0c2118] text-[10px] font-extrabold">
+            {rankBadge}
+          </span>
         ) : hideCount ? (
           <span className="text-[10px] text-white/40">—</span>
         ) : (
-          <OpponentCardBacks count={player.cardCount} position={position} />
+          <OpponentCards player={player} position={position} isDevMode={isDevMode} />
         )}
 
         <div className="flex items-center gap-2 w-full">
-          {!isLobby && player.hasPassed ? (
+          {!isLobby && !rankBadge && player.hasPassed ? (
             <span className="text-[10px] text-amber-300 font-semibold">Pass</span>
           ) : !player.isConnected ? (
-            <span className="text-[10px] text-red-300 font-semibold">Putus</span>
+            <span className="text-[10px] text-red-300 font-semibold">Keluar</span>
           ) : null}
           {isLobby && isHostViewer && (
             <button
@@ -178,6 +224,7 @@ export function GameTable({
   onKick,
   onFillBots,
   onStart,
+  onRematchReady,
   onPlay,
   onPass,
   onLeave,
@@ -188,10 +235,12 @@ export function GameTable({
 
   const me = state.players.find((p) => p.id === state.myPlayerId);
   const isHost = Boolean(me?.isHost);
+  const isDevMode = state.appMode === 'dev';
   const isLobby = state.status === 'lobby';
   const isIntro = state.status === 'starting' || introPhase !== 'done';
   const playerCount = state.players.length;
   const canStart = isHost && playerCount === MAX_PLAYERS && !busy;
+  const iFinished = state.status === 'playing' && state.myFinishRank !== null;
 
   const myHand = useMemo(
     () => (sortMode === 'rank' ? sortCardsByRank(state.myHand) : sortCardsBySuit(state.myHand)),
@@ -210,7 +259,7 @@ export function GameTable({
   }, [myHand, validSelectedIds]);
 
   const isMyTurn =
-    state.status === 'playing' && !isIntro && state.currentTurnSeat === state.mySeatIndex;
+    state.status === 'playing' && !isIntro && !iFinished && state.currentTurnSeat === state.mySeatIndex;
   const targetCombo = useMemo(
     () => (!state.isFreeTurn && state.lastPlay ? evaluateCombo(state.lastPlay.cards) : null),
     [state.isFreeTurn, state.lastPlay],
@@ -235,7 +284,7 @@ export function GameTable({
   const canPlay = isMyTurn && Boolean(preview?.ok) && !busy;
 
   const toggleCard = (card: Card) => {
-    if (isIntro) return;
+    if (isIntro || iFinished) return;
     const id = cardId(card);
     setSelectedIds((prev) => {
       const owned = new Set(state.myHand.map(cardId));
@@ -280,19 +329,60 @@ export function GameTable({
 
   const hideOpponentCounts = state.status === 'starting' || introPhase === 'countdown' || introPhase === 'shuffle';
 
+  // Full-table flying deal waves (rendered outside oval overflow-hidden so cards actually fly to all 4 seats!)
+  const dealWaves = [0, 1, 2, 3];
+
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col justify-between px-2 py-2 sm:px-4 sm:py-3">
+    <div className="relative h-[100dvh] w-full overflow-hidden flex flex-col justify-between px-2 py-2 sm:px-4 sm:py-3">
+      {/* FULL-TABLE DEAL ANIMATION OVERLAY (not clipped by center oval!) */}
+      {!isLobby && introPhase === 'deal' && (
+        <div
+          data-testid="deal-fly-layer"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center"
+        >
+          {dealWaves.map((w) => (
+            <div key={w} className="contents">
+              <div
+                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-top"
+                style={{ animationDelay: `${w * 320}ms` }}
+              />
+              <div
+                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-left"
+                style={{ animationDelay: `${w * 320 + 80}ms` }}
+              />
+              <div
+                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-right"
+                style={{ animationDelay: `${w * 320 + 160}ms` }}
+              />
+              <div
+                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-bottom"
+                style={{ animationDelay: `${w * 320 + 240}ms` }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Compact Top Bar */}
-      <header className="flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className="flex items-center justify-between gap-2 shrink-0 z-10">
+        <div className="flex items-center gap-1.5 min-w-0">
           <span
             data-testid="room-code"
             className="px-2 py-0.5 rounded-md bg-black/35 border border-[var(--accent-gold)]/35 text-[11px] sm:text-xs font-extrabold tracking-wider text-[var(--accent-gold)]"
           >
             {state.roomCode}
           </span>
+          {isDevMode && (
+            <span
+              data-testid="dev-mode-badge"
+              className="px-1.5 py-0.5 rounded bg-amber-500/90 text-[#0c2118] text-[9px] sm:text-[10px] font-extrabold uppercase"
+            >
+              DEV
+            </span>
+          )}
           <span className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
-            {isLobby ? `${playerCount}/${MAX_PLAYERS} pemain` : `Ronde ${state.roundNumber}`}
+            {isLobby ? `${playerCount}/${MAX_PLAYERS}` : `R${state.roundNumber}`}
           </span>
         </div>
 
@@ -302,6 +392,7 @@ export function GameTable({
           isLobby={isLobby}
           isHostViewer={isHost}
           isActive={!isLobby && !isIntro && state.currentTurnSeat === topPlayer?.seatIndex}
+          isDevMode={isDevMode}
           remainingSeconds={remainingSeconds}
           position="top"
           busy={busy}
@@ -319,13 +410,14 @@ export function GameTable({
       </header>
 
       {/* Felt Table Center Area */}
-      <main className="flex-1 min-h-0 flex items-center justify-between gap-1.5 sm:gap-3 my-1.5">
+      <main className="flex-1 min-h-0 flex items-center justify-between gap-1.5 sm:gap-3 my-1.5 z-10">
         <OpponentSeat
           player={leftPlayer}
           seatNumber={seatIndexFor(1) + 1}
           isLobby={isLobby}
           isHostViewer={isHost}
           isActive={!isLobby && !isIntro && state.currentTurnSeat === leftPlayer?.seatIndex}
+          isDevMode={isDevMode}
           remainingSeconds={remainingSeconds}
           position="left"
           busy={busy}
@@ -335,7 +427,7 @@ export function GameTable({
 
         <section
           aria-label="Area tengah meja"
-          className="flex-1 min-w-0 h-full max-h-[270px] sm:max-h-[320px] casino-table-surface rounded-[28px] sm:rounded-[48px] flex flex-col items-center justify-center gap-1 px-2.5 py-2 text-center relative overflow-hidden"
+          className="flex-1 min-w-0 h-full max-h-[280px] sm:max-h-[340px] casino-table-surface rounded-[28px] sm:rounded-[48px] flex flex-col items-center justify-center gap-1 px-2.5 py-2 text-center relative overflow-hidden"
         >
           {/* 1) WAITING / LOBBY LANGSUNG DI MEJA HIJAU */}
           {isLobby && (
@@ -390,7 +482,7 @@ export function GameTable({
 
               {isHost ? (
                 <div className="flex flex-col items-center gap-1.5 w-full max-w-[230px]">
-                  {playerCount < MAX_PLAYERS && (
+                  {isDevMode && playerCount < MAX_PLAYERS && (
                     <button
                       type="button"
                       disabled={busy}
@@ -452,76 +544,95 @@ export function GameTable({
             </div>
           )}
 
-          {/* 4) ANIMASI BAGI KARTU (DEAL) */}
+          {/* 4) CENTER DECK DURING DEAL */}
           {!isLobby && introPhase === 'deal' && (
             <div data-testid="deal-overlay" className="flex flex-col items-center justify-center gap-2">
-              <div className="relative w-14 h-[76px] sm:w-16 sm:h-[90px] flex items-center justify-center">
-                <div className="absolute w-11 h-[62px] sm:w-12 sm:h-[70px] rounded-md card-back" />
-                <div className="absolute w-11 h-[62px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-top" />
-                <div
-                  className="absolute w-11 h-[62px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-left"
-                  style={{ animationDelay: '100ms' }}
-                />
-                <div
-                  className="absolute w-11 h-[62px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-right"
-                  style={{ animationDelay: '200ms' }}
-                />
-              </div>
+              <div className="w-12 h-[68px] sm:w-14 sm:h-[82px] rounded-lg card-back" />
               <p className="text-xs sm:text-sm font-bold text-[var(--accent-gold)]">
                 Membagikan 13 kartu...
               </p>
             </div>
           )}
 
-          {/* 5) ACTIVE PLAY CENTER */}
+          {/* 5) ACTIVE PLAY CENTER: PERSISTENT SCATTERED PILE + GLOWING LATEST PLAY */}
           {!isLobby && introPhase === 'done' && (
             <>
-              {state.lastPlay ? (
-                (() => {
-                  const offset = (state.lastPlay.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
-                  const dirAnim =
-                    offset === 0
-                      ? 'anim-play-from-bottom'
-                      : offset === 1
-                        ? 'anim-play-from-left'
-                        : offset === 2
-                          ? 'anim-play-from-top'
-                          : 'anim-play-from-right';
-                  const playKey = `${state.roundNumber}-${state.lastPlay.seatIndex}-${state.lastPlay.cards.map(cardId).join(',')}`;
-                  return (
-                    <div
-                      key={playKey}
-                      data-testid="table-last-play"
-                      className={`flex flex-col items-center gap-1.5 sm:gap-2 ${dirAnim}`}
-                    >
-                      {state.lastPlay.wasBomb && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider bg-red-600 text-white shadow anim-bomb-impact">
-                          BOMB!
-                        </span>
-                      )}
-                      <div
-                        className={`flex items-center justify-center ${
-                          state.lastPlay.wasBomb ? 'anim-bomb-impact' : ''
-                        }`}
-                      >
-                        {state.lastPlay.cards.map((card, i) => (
-                          <PlayingCard
-                            key={cardId(card)}
-                            card={card}
-                            size="table"
-                            className={i > 0 ? '-ml-4 sm:-ml-5' : ''}
-                          />
-                        ))}
+              {state.tablePile.length > 0 ? (
+                <div className="flex flex-col items-center justify-center gap-1.5 w-full">
+                  <div
+                    data-testid="table-pile"
+                    className="relative flex items-center justify-center min-h-[96px] sm:min-h-[120px] w-full"
+                  >
+                    {state.tablePile.map((play, idx) => {
+                      const isLatest = idx === state.tablePile.length - 1;
+                      const playKey = `${state.roundNumber}-${idx}-${play.seatIndex}-${play.cards.map(cardId).join(',')}`;
+                      const offset = (play.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
+                      const dirAnim = isLatest
+                        ? offset === 0
+                          ? 'anim-play-from-bottom'
+                          : offset === 1
+                            ? 'anim-play-from-left'
+                            : offset === 2
+                              ? 'anim-play-from-top'
+                              : 'anim-play-from-right'
+                        : '';
+                      const sc = scatterForPlay(idx, playKey);
+
+                      return (
+                        <div
+                          key={playKey}
+                          data-testid={isLatest ? 'table-last-play' : 'table-older-play'}
+                          className={`absolute flex items-center justify-center ${
+                            isLatest ? `z-20 ${dirAnim}` : 'opacity-75 brightness-90'
+                          }`}
+                          style={
+                            isLatest
+                              ? { zIndex: 20 }
+                              : {
+                                  zIndex: idx + 1,
+                                  transform: `translate(${sc.x}px, ${sc.y}px) rotate(${sc.rot}deg)`,
+                                }
+                          }
+                        >
+                          <div
+                            className={`flex items-center justify-center rounded-lg ${
+                              isLatest && play.wasBomb ? 'anim-bomb-impact' : ''
+                            }`}
+                          >
+                            {play.cards.map((card, ci) => (
+                              <PlayingCard
+                                key={cardId(card)}
+                                card={card}
+                                size="table"
+                                className={`${ci > 0 ? '-ml-4 sm:-ml-5' : ''} ${
+                                  isLatest ? 'border-2 anim-latest-glow' : ''
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {state.lastPlay && (
+                    <div className="z-30 flex flex-col items-center gap-0.5 mt-0.5">
+                      <div className="flex items-center gap-1.5">
+                        {state.lastPlay.wasBomb && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-red-600 text-white shadow">
+                            BOMB!
+                          </span>
+                        )}
+                        <p className="text-[11px] sm:text-xs font-extrabold text-[var(--accent-gold)]">
+                          {state.lastPlay.comboLabel}
+                        </p>
                       </div>
-                      <p className="text-[11px] sm:text-xs font-bold text-[var(--accent-gold)]">
-                        {state.lastPlay.comboLabel}
-                      </p>
                       <p className="text-[10px] sm:text-xs text-[var(--text-muted)]">
                         oleh {state.lastPlay.playerNickname}
                       </p>
                     </div>
-                  );
-                })()
+                  )}
+                </div>
               ) : (
                 <div className="space-y-1 px-2">
                   <p className="text-xs sm:text-sm font-bold text-[var(--accent-gold)]">
@@ -538,7 +649,7 @@ export function GameTable({
               )}
 
               {state.lastActionText && (
-                <p className="mt-1 sm:mt-2 px-2.5 py-0.5 rounded-full bg-black/35 text-[10px] sm:text-[11px] text-[var(--text-muted)] max-w-[92%] truncate [@media(max-height:460px)]:hidden">
+                <p className="z-30 mt-0.5 px-2.5 py-0.5 rounded-full bg-black/35 text-[10px] sm:text-[11px] text-[var(--text-muted)] max-w-[92%] truncate [@media(max-height:460px)]:hidden">
                   {state.lastActionText}
                 </p>
               )}
@@ -552,6 +663,7 @@ export function GameTable({
           isLobby={isLobby}
           isHostViewer={isHost}
           isActive={!isLobby && !isIntro && state.currentTurnSeat === rightPlayer?.seatIndex}
+          isDevMode={isDevMode}
           remainingSeconds={remainingSeconds}
           position="right"
           busy={busy}
@@ -561,7 +673,7 @@ export function GameTable({
       </main>
 
       {/* Bottom Player Area */}
-      <footer className="shrink-0 flex flex-col gap-1.5 sm:gap-2 pb-1">
+      <footer className="shrink-0 flex flex-col gap-1.5 sm:gap-2 pb-1 z-10">
         {isLobby || introPhase === 'countdown' || introPhase === 'shuffle' ? (
           <div className="w-full max-w-md mx-auto py-3 px-4 rounded-2xl bg-black/30 border border-[var(--accent-gold)]/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -582,6 +694,27 @@ export function GameTable({
                   ? 'Bersiap...'
                   : 'Mengocok...'}
             </span>
+          </div>
+        ) : iFinished ? (
+          <div
+            data-testid="spectate-bar"
+            className="w-full max-w-md mx-auto py-3 px-4 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/50 flex items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-[var(--accent-gold)]">
+                Kamu {RANK_LABELS[(state.myFinishRank ?? 1) - 1] ?? `Juara ${state.myFinishRank}`}!
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Menunggu pemain lain menghabiskan kartunya...
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void onLeave()}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 transition shrink-0"
+            >
+              Keluar
+            </button>
           </div>
         ) : (
           <>
@@ -649,7 +782,7 @@ export function GameTable({
                     className={`${i > 0 ? '-ml-[24px] sm:-ml-[26px] md:-ml-[20px]' : ''} ${
                       introPhase === 'deal' ? 'anim-card-deal-in' : ''
                     }`}
-                    style={introPhase === 'deal' ? { animationDelay: `${i * 55}ms` } : undefined}
+                    style={introPhase === 'deal' ? { animationDelay: `${i * 110}ms` } : undefined}
                   >
                     <PlayingCard
                       card={card}
@@ -690,6 +823,7 @@ export function GameTable({
           state={state}
           busy={busy}
           onRematch={onStart}
+          onReady={onRematchReady}
           onLeave={onLeave}
         />
       )}

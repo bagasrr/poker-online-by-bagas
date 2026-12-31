@@ -1,3 +1,4 @@
+import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import type { RoomState } from '@/lib/games/capsa-banting/types';
 import {
@@ -53,6 +54,9 @@ export async function POST(request: Request): Promise<Response> {
         isFreeTurn: false,
         passedSeats: [],
         lastPlay: null,
+        tablePile: [],
+        finishOrder: [],
+        rematchReadyIds: [],
         winnerId: null,
         winnerSeat: null,
         previousRoundPlayerIds: [],
@@ -75,7 +79,7 @@ export async function POST(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal membuat kode ruangan baru. Silakan coba lagi.' }, 500);
     }
 
-    const state = sanitizeRoomForPlayer(created, identity.id);
+    const state = sanitizeRoomForPlayer(created, identity.id, Date.now(), getAppMode());
     return jsonNoStore(
       {
         roomCode: created.roomCode,
