@@ -93,12 +93,11 @@ Kombinasi baru harus memiliki **jumlah kartu yang sama** dengan kombinasi terakh
 | **5** | **Four of a Kind + 1 Kicker** | 4 kartu bernilai sama + 1 kartu bebas | Kalahkan Straight, Flush, Full House. Sesama Four of a Kind dibandingkan berdasarkan **nilai 4 kartu kembarnya**. |
 | **5** | **Straight Flush** *(termasuk Royal Flush)* | 5 kartu berurutan dengan kembang sama | Kombinasi 5-kartu terkuat. Sesama Straight Flush dibandingkan berdasarkan kembang tertinggi lalu nilai tertinggi. |
 
-### 4.5 Aturan Bomb (Aktif — Instant Win Ronde Jika Tidak Terbalas)
-- **Four of a Kind (+1 Kicker)** dan **Straight Flush** berstatus **Bomb**.
-- Keduanya boleh dikeluarkan untuk **memotong (mengalahkan) kartu `2` tunggal** (*Single `2♦`, `2♣`, `2♥`, atau `2♠`*) yang sedang ada di meja.
-- Begitu Bomb memotong Single `2`, `passedSeats` di-reset sehingga **semua pemain aktif lain di meja** berhak membalas (*Bomb Defuse*) dengan Bomb yang lebih kuat (misal Four of a Kind lebih tinggi atau Straight Flush).
-- Jika **semua pemain lain memilih Pass** tanpa ada balasan Bomb yang lebih kuat, **ronde langsung berakhir seketika** dan **pelempar Bomb terakhir langsung menjadi Juara 1 (Pemenang Ronde)** serta berhak jalan duluan di ronde berikutnya jika komposisi 4 pemain tetap sama.
-- Jika Four of a Kind / Straight Flush dimainkan secara normal sebagai kombinasi 5-kartu biasa (bukan memotong Single `2`), putaran tetap mengikuti aturan *Free Turn* biasa.
+### 4.5 Aturan Bomb (Standar Global Big Two)
+- **Four of a Kind (+1 Kicker)** berstatus **Bomb** dan dapat memotong **Single `2`** (`2♦`, `2♣`, `2♥`, `2♠`) serta mengalahkan kombinasi 5-kartu di bawahnya (*Straight, Flush, Full House*).
+- **Straight Flush (termasuk Royal Flush)** berstatus **Bomb Terkuat** dan dapat memotong **Single `2`** maupun **Pair `2`**, serta mengalahkan *Four of a Kind* dan semua kombinasi 5-kartu lainnya.
+- Begitu Bomb memotong kartu `2`, `passedSeats` di-reset agar **semua pemain aktif lain di meja** berhak membalas (*Bomb Defuse*) dengan Bomb lebih kuat.
+- Jika semua pemain lain **Pass**, putaran selesai seperti aturan global (*Free Turn* untuk pelempar Bomb, permainan tetap lanjut sampai kartu habis).
 
 ### 4.6 Siklus Giliran, Pass, Free Turn & Timer
 - Giliran berputar searah jarum jam (Seat 0 → 1 → 2 → 3 → 0).

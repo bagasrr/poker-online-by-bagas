@@ -5,6 +5,7 @@ import { type Card, formatRank, isRedSuit, suitSymbol } from '@/lib/games/capsa-
 interface PlayingCardProps {
   card: Card;
   selected?: boolean;
+  recommended?: boolean;
   disabled?: boolean;
   size?: 'xs' | 'sm' | 'hand' | 'table';
   onClick?: () => void;
@@ -22,6 +23,7 @@ const SIZE_CLASSES: Record<NonNullable<PlayingCardProps['size']>, string> = {
 export function PlayingCard({
   card,
   selected = false,
+  recommended = false,
   disabled = false,
   size = 'hand',
   onClick,
@@ -33,13 +35,20 @@ export function PlayingCard({
   const colorClass = red ? 'text-[var(--card-red)]' : 'text-[var(--card-black)]';
 
   const interactive = Boolean(onClick) && !disabled;
+  const lifted = selected || recommended;
   const tagClass = `
     relative select-none shrink-0 flex flex-col justify-between
     bg-[var(--card-bg)] border border-[var(--card-border)] shadow-md
     transition-transform duration-150 ease-out
     ${SIZE_CLASSES[size]}
     ${colorClass}
-    ${selected ? '-translate-y-4 ring-2 ring-[var(--accent-gold)] shadow-xl' : ''}
+    ${
+      recommended
+        ? '-translate-y-4 ring-2 ring-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.7)]'
+        : selected
+          ? '-translate-y-4 ring-2 ring-[var(--accent-gold)] shadow-xl'
+          : ''
+    }
     ${interactive ? 'cursor-pointer active:scale-95 md:hover:-translate-y-2' : 'cursor-default'}
     ${className}
   `;
@@ -50,8 +59,10 @@ export function PlayingCard({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        aria-pressed={selected}
-        aria-label={`Kartu ${rank}${suit}`}
+        aria-pressed={lifted}
+        data-recommended={recommended ? 'true' : undefined}
+        data-selected={selected ? 'true' : undefined}
+        aria-label={`Kartu ${rank}${suit}${recommended ? ' (Saran)' : ''}`}
         className={tagClass}
       >
         <span className="flex flex-col items-start leading-none pl-1 pt-0.5 font-extrabold">

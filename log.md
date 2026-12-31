@@ -357,5 +357,11 @@
   - Mulai sekarang **dilarang push ke `master` / deploy Vercel sebelum konfirmasi user**.
 - **Implementasi:** `src/lib/games/capsa-banting/engine.ts`, `__tests__/engine.test.ts` (+3 test skenario Bomb instant-win, Bomb Defuse, dan 5-kartu biasa non-Bomb), `src/app/page.tsx`, `docs/PRD.md`.
 
+### 5. Revisi Aturan Bomb Global & Fitur Rekomendasi Kartu Otomatis (Phase 2AF.7)
+- **Keputusan User:**
+  - Mengubah aturan Bomb kembali ke **Standar Global Big Two Penuh**: **Four of a Kind (+1)** memotong **Single `2`**, **Straight Flush** memotong **Single `2`** dan **Pair `2`**, dan bila semua Pass lanjut **Free Turn** (bukan instant win ronde).
+  - Menambahkan **Rekomendasi Kartu Otomatis** di semua giliran pemain (membalas meja, pembuka `3♦`, maupun *Free Turn*): kartu rekomendasi otomatis ter-highlight naik seperti selected (dengan ring hijau emerald & badge `Saran: ...`), dan **seketika langsung turun** bila pemain memilih kartu lain atau membatalkan, plus tombol kecil **`Saran`** untuk memanggil ulang.
+- **Implementasi:** `combos.ts` (`canBeat` Pair 2 oleh Straight Flush), `engine.ts` (Global Free Turn + `cutTwo`), `bot.ts` (export pure `recommendMove`), `PlayingCard.tsx` (`recommended` highlight), `GameTable.tsx` (auto-lift sekali per giliran + instant drop saat klik kartu lain + tombol `Saran`), `engine.test.ts`, `page.tsx`, `docs/PRD.md`.
+
 
 

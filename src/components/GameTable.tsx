@@ -10,6 +10,7 @@ import {
   playYourTurnSfx,
   setSoundMuted,
 } from '@/lib/audio/sfx';
+import { recommendMove } from '@/lib/games/capsa-banting/bot';
 import { canBeat, evaluateCombo } from '@/lib/games/capsa-banting/combos';
 import {
   type Card,
@@ -381,6 +382,7 @@ export function GameTable({
 }: GameTableProps) {
   const [sortMode, setSortMode] = useState<'rank' | 'suit'>('rank');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isRecommendationActive, setIsRecommendationActive] = useState(false);
   const [muted, setMuted] = useState(false);
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const [emoteCooldown, setEmoteCooldown] = useState(false);
@@ -392,6 +394,7 @@ export function GameTable({
 
   const prevIsMyTurnRef = useRef(false);
   const lastPlayedKeyRef = useRef<string | null>(null);
+  const lastRecommendedTurnRef = useRef<string | null>(null);
   const lastEmoteIdsRef = useRef<Set<string>>(new Set());
   const alertedLowSeatsRef = useRef<Set<string>>(new Set());
   const stickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -517,6 +520,38 @@ export function GameTable({
     [state.isFreeTurn, state.lastPlay],
   );
 
+  const recommendedIds = useMemo(() => {
+    if (!isMyTurn || state.myHand.length === 0) return [];
+    const move = recommendMove(state.myHand, targetCombo, state.mustIncludeThreeDiamond);
+    return move.type === 'play' ? move.cards.map(cardId) : [];
+  }, [isMyTurn, state.mustIncludeThreeDiamond, state.myHand, targetCombo]);
+
+  // Auto-lift recommended cards ONCE each time player's turn starts
+  const turnRecommendKey = isMyTurn
+    ? `${state.roundNumber}-${state.tablePile.length}-${state.currentTurnSeat}-${state.isFreeTurn ? 'F' : 'R'}`
+    : null;
+
+  useEffect(() => {
+    if (!turnRecommendKey) {
+      lastRecommendedTurnRef.current = null;
+      setIsRecommendationActive((active) => {
+        if (active) setSelectedIds([]);
+        return false;
+      });
+      return;
+    }
+    if (lastRecommendedTurnRef.current === turnRecommendKey) return;
+    lastRecommendedTurnRef.current = turnRecommendKey;
+
+    if (recommendedIds.length > 0) {
+      setSelectedIds(recommendedIds);
+      setIsRecommendationActive(true);
+    } else {
+      setSelectedIds([]);
+      setIsRecommendationActive(false);
+    }
+  }, [recommendedIds, turnRecommendKey]);
+
   const preview = useMemo(() => {
     if (selectedCards.length === 0) return null;
     const combo = evaluateCombo(selectedCards);
@@ -538,6 +573,13 @@ export function GameTable({
   const toggleCard = (card: Card) => {
     if (isIntro || iFinished) return;
     const id = cardId(card);
+    // If auto-recommendation is active and player clicks ANY card, immediately drop the recommendation:
+    // clicking another card selects ONLY that card; clicking a recommended card clears selection.
+    if (isRecommendationActive) {
+      setIsRecommendationActive(false);
+      setSelectedIds((prev) => (prev.includes(id) ? [] : [id]));
+      return;
+    }
     setSelectedIds((prev) => {
       const owned = new Set(state.myHand.map(cardId));
       const clean = prev.filter((x) => owned.has(x));
@@ -547,16 +589,28 @@ export function GameTable({
     });
   };
 
+  const applyRecommendation = () => {
+    if (recommendedIds.length === 0) return;
+    setSelectedIds(recommendedIds);
+    setIsRecommendationActive(true);
+  };
+
   const handlePlay = async () => {
     if (!canPlay) return;
     const ok = await onPlay(selectedCards);
-    if (ok) setSelectedIds([]);
+    if (ok) {
+      setSelectedIds([]);
+      setIsRecommendationActive(false);
+    }
   };
 
   const handlePass = async () => {
     if (!canPass) return;
     const ok = await onPass();
-    if (ok) setSelectedIds([]);
+    if (ok) {
+      setSelectedIds([]);
+      setIsRecommendationActive(false);
+    }
   };
 
   const handleSendEmote = async (emoteId: EmoteId) => {
@@ -1200,22 +1254,42 @@ export function GameTable({
                       ? `Giliranmu${remainingSeconds !== null ? ` • ${remainingSeconds}d` : ''}`
                       : 'Menunggu Giliran'}
                 </span>
-                {preview && !isIntro && (
+                {preview && !isIntro ? (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold truncate max-w-[155px] sm:max-w-none ${
+                    data-testid="combo-preview"
+                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold truncate max-w-[165px] sm:max-w-none ${
                       preview.ok
                         ? preview.isBomb
                           ? 'bg-red-600/90 text-white'
-                          : 'bg-emerald-600/80 text-white'
+                          : isRecommendationActive
+                            ? 'bg-emerald-500/90 text-[#052014] border border-emerald-200/70'
+                            : 'bg-emerald-600/80 text-white'
                         : 'bg-amber-900/80 text-amber-200 border border-amber-400/35'
                     }`}
                   >
-                    {preview.label}
+                    {isRecommendationActive ? `Saran: ${preview.label}` : preview.label}
                   </span>
-                )}
+                ) : isMyTurn && !isIntro && recommendedIds.length === 0 ? (
+                  <span
+                    data-testid="pass-hint"
+                    className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-black/45 text-amber-200 border border-amber-400/30 truncate max-w-[165px] sm:max-w-none"
+                  >
+                    Tidak ada kartu lebih kuat • Pass
+                  </span>
+                ) : null}
               </div>
 
               <div className="flex items-center gap-1">
+                {isMyTurn && !isIntro && recommendedIds.length > 0 && !isRecommendationActive && (
+                  <button
+                    type="button"
+                    data-testid="hint-btn"
+                    onClick={applyRecommendation}
+                    className="px-2 py-1 rounded-md text-[10px] sm:text-xs font-bold bg-emerald-600/80 hover:bg-emerald-500 text-white border border-emerald-300/40 transition"
+                  >
+                    Saran
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSortMode((m) => (m === 'rank' ? 'suit' : 'rank'))}
@@ -1226,7 +1300,10 @@ export function GameTable({
                 {validSelectedIds.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setSelectedIds([])}
+                    onClick={() => {
+                      setSelectedIds([]);
+                      setIsRecommendationActive(false);
+                    }}
                     className="px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-black/35 hover:bg-black/50 border border-white/15 transition"
                   >
                     Batal
@@ -1242,6 +1319,7 @@ export function GameTable({
             >
               {myHand.map((card, i) => {
                 const id = cardId(card);
+                const isChosen = validSelectedIds.includes(id);
                 return (
                   <div
                     key={id}
@@ -1253,7 +1331,8 @@ export function GameTable({
                     <PlayingCard
                       card={card}
                       size="hand"
-                      selected={validSelectedIds.includes(id)}
+                      selected={isChosen && !isRecommendationActive}
+                      recommended={isChosen && isRecommendationActive}
                       onClick={() => toggleCard(card)}
                     />
                   </div>

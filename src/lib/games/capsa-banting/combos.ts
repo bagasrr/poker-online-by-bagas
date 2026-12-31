@@ -216,8 +216,13 @@ export function evaluateCombo(rawCards: readonly Card[]): EvaluatedCombo | null 
 export function canBeat(next: EvaluatedCombo, target: EvaluatedCombo | null): boolean {
   if (!target) return true;
 
-  // Bomb rule: Four of a Kind (+1) or Straight Flush can cut a single 2
+  // Global Big Two Bomb rules:
+  // - Four of a Kind (+1) cuts Single 2
+  // - Straight Flush (incl. Royal Flush) cuts Single 2 and Pair 2
   if (target.type === 'single' && target.cards[0]!.rank === 15 && next.isBomb) {
+    return true;
+  }
+  if (target.type === 'pair' && target.cards[0]!.rank === 15 && next.type === 'straight-flush') {
     return true;
   }
 

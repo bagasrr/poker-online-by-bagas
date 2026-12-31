@@ -435,7 +435,7 @@ function HomeContent() {
               <div className="rounded-xl bg-black/20 border border-white/10 p-3 text-xs text-[var(--text-muted)] space-y-1">
                 <p className="font-semibold text-[var(--text-primary)]">Aturan Singkat Big Two:</p>
                 <p>• Urutan nilai: 3 terlemah sampai 2 terkuat. Kembang: ♦ &lt; ♣ &lt; ♥ &lt; ♠.</p>
-                <p>• Ronde pertama dibuka pemegang 3♦. Bomb (Four of a Kind / Straight Flush) bisa memotong kartu 2 tunggal — jika tidak ada Bomb balasan lebih kuat, pelempar Bomb langsung menang ronde!</p>
+                <p>• Ronde pertama dibuka pemegang 3♦. Aturan Bomb Global: Four of a Kind potong Single 2, dan Straight Flush potong Single 2 maupun Pair 2.</p>
               </div>
             </div>
 

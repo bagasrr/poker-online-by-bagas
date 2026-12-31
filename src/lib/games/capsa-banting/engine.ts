@@ -197,16 +197,15 @@ export function applyPlay(
     };
   }
 
-  const cutSingleTwo =
+  const cutTwo =
     targetCombo !== null &&
-    targetCombo.type === 'single' &&
-    targetCombo.cards[0]!.rank === 15 &&
-    combo.isBomb;
+    ((targetCombo.type === 'single' && targetCombo.cards[0]!.rank === 15 && combo.isBomb) ||
+      (targetCombo.type === 'pair' && targetCombo.cards[0]!.rank === 15 && combo.type === 'straight-flush'));
   const defusedBomb =
     !room.isFreeTurn &&
     Boolean(room.lastPlay?.wasBomb) &&
     combo.isBomb;
-  const wasBomb = cutSingleTwo || defusedBomb;
+  const wasBomb = cutTwo || defusedBomb;
 
   const playedIds = new Set(combo.cards.map(cardId));
   const remainingHand = player.hand.filter((c) => !playedIds.has(cardId(c)));
@@ -373,39 +372,7 @@ export function applyPass(room: RoomState, seatIndex: number, now: number): Engi
   );
 
   if (!nextResponder) {
-    // Undefused Bomb (after cutting Single 2 or counter-Bombing): round ends immediately and Bomb thrower wins!
-    if (room.lastPlay.wasBomb && owner) {
-      const othersFinished = room.finishOrder.filter((id) => id !== owner.id);
-      const othersStillPlaying = [...room.players]
-        .filter((p) => p.id !== owner.id && !othersFinished.includes(p.id))
-        .sort((a, b) => a.hand.length - b.hand.length || a.seatIndex - b.seatIndex)
-        .map((p) => p.id);
-      const finalFinishOrder = [owner.id, ...othersFinished, ...othersStillPlaying];
-
-      return {
-        ok: true,
-        room: {
-          ...room,
-          status: 'finished',
-          version: room.version + 1,
-          currentTurnSeat: null,
-          turnExpiresAt: null,
-          mustIncludeThreeDiamond: false,
-          isFreeTurn: false,
-          passedSeats: [],
-          finishOrder: finalFinishOrder,
-          rematchReadyIds: [],
-          winnerId: owner.id,
-          winnerSeat: owner.seatIndex,
-          previousWinnerId: owner.id,
-          previousRoundPlayerIds: room.players.map((p) => p.id),
-          lastActionText: `BOMB tidak terbalas! ${owner.nickname} langsung memenangkan ronde ini!`,
-          updatedAt: now,
-        },
-      };
-    }
-
-    // Normal trick ends -> Free Turn! If owner still has cards, they lead.
+    // Global Big Two: trick ends -> Free Turn! (Even after a Bomb, table clears and Bomb thrower leads.)
     // If owner already finished their hand, pass Free Turn clockwise to the next active player.
     const freeLeadSeat = ownerStillPlaying
       ? ownerSeat

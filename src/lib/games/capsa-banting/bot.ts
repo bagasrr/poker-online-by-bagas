@@ -109,32 +109,38 @@ function pickWeakest(combos: readonly EvaluatedCombo[]): EvaluatedCombo | null {
   return best;
 }
 
-export function chooseBotMove(room: RoomState, seatIndex: number): BotMove {
-  const player = room.players.find((p) => p.seatIndex === seatIndex);
-  if (!player || player.hand.length === 0) return { type: 'pass' };
+/**
+ * Pure move recommender shared by Bot AI (server) and Player Card Hints (client).
+ * Always returns a 100% legal move (or pass) according to Big Two Global rules.
+ */
+export function recommendMove(
+  hand: readonly Card[],
+  target: EvaluatedCombo | null,
+  mustIncludeThreeDiamond: boolean,
+): BotMove {
+  if (hand.length === 0) return { type: 'pass' };
 
-  const required = room.mustIncludeThreeDiamond ? THREE_DIAMOND : null;
-  const target = room.isFreeTurn ? null : room.lastPlay?.combo ?? null;
-  const rankCounts = groupByRank(player.hand);
+  const required = mustIncludeThreeDiamond ? THREE_DIAMOND : null;
+  const rankCounts = groupByRank(hand);
 
   // Free turn or opening 3♦: shed larger combos first (5-card -> Tris -> Pair -> Single)
   if (!target) {
     // 1. Try weakest non-bomb 5-card combo (save Bombs to counter 2s when possible)
-    const fiveCard = listCandidateCombos(player.hand, 5, required);
+    const fiveCard = listCandidateCombos(hand, 5, required);
     const nonBombFive = pickWeakest(fiveCard.filter((c) => !c.isBomb));
     if (nonBombFive) {
       return { type: 'play', cards: nonBombFive.cards };
     }
 
     // 2. Try weakest Tris (avoid wasting Tris of 2s unless no other move)
-    const trisList = listCandidateCombos(player.hand, 3, required);
+    const trisList = listCandidateCombos(hand, 3, required);
     const nonTwoTris = pickWeakest(trisList.filter((c) => c.cards[0]!.rank < 15));
     if (nonTwoTris) {
       return { type: 'play', cards: nonTwoTris.cards };
     }
 
     // 3. Try weakest Pair (prefer not breaking a Tris/Quad, avoid wasting Pair 2s if smaller single exists)
-    const pairList = listCandidateCombos(player.hand, 2, required);
+    const pairList = listCandidateCombos(hand, 2, required);
     const cleanPair = pickWeakest(
       pairList.filter(
         (c) => (rankCounts.get(c.cards[0]!.rank)?.length ?? 0) === 2 && c.cards[0]!.rank < 15,
@@ -148,12 +154,12 @@ export function chooseBotMove(room: RoomState, seatIndex: number): BotMove {
     if (required) {
       return { type: 'play', cards: [required] };
     }
-    const sorted = sortCardsByRank(player.hand);
+    const sorted = sortCardsByRank(hand);
     const loneSingle = sorted.find((c) => (rankCounts.get(c.rank)?.length ?? 0) === 1);
     return { type: 'play', cards: [loneSingle ?? sorted[0]!] };
   }
 
-  const sameCountCandidates = listCandidateCombos(player.hand, target.cardCount, required).filter((c) =>
+  const sameCountCandidates = listCandidateCombos(hand, target.cardCount, required).filter((c) =>
     canBeat(c, target),
   );
 
@@ -173,9 +179,9 @@ export function chooseBotMove(room: RoomState, seatIndex: number): BotMove {
     return { type: 'play', cards: chosen.cards };
   }
 
-  // If facing a single 2, bot may drop a Bomb (Four of a Kind / Straight Flush)
-  if (target.type === 'single' && target.cards[0]!.rank === 15) {
-    const bombs = listCandidateCombos(player.hand, 5, null).filter((c) => c.isBomb && canBeat(c, target));
+  // Global Big Two Bomb check: Single 2 (Four of a Kind / Straight Flush) or Pair 2 (Straight Flush)
+  if ((target.type === 'single' || target.type === 'pair') && target.cards[0]!.rank === 15) {
+    const bombs = listCandidateCombos(hand, 5, null).filter((c) => c.isBomb && canBeat(c, target));
     const weakestBomb = pickWeakest(bombs);
     if (weakestBomb) {
       return { type: 'play', cards: weakestBomb.cards };
@@ -183,4 +189,12 @@ export function chooseBotMove(room: RoomState, seatIndex: number): BotMove {
   }
 
   return { type: 'pass' };
+}
+
+export function chooseBotMove(room: RoomState, seatIndex: number): BotMove {
+  const player = room.players.find((p) => p.seatIndex === seatIndex);
+  if (!player || player.hand.length === 0) return { type: 'pass' };
+
+  const target = room.isFreeTurn ? null : room.lastPlay?.combo ?? null;
+  return recommendMove(player.hand, target, room.mustIncludeThreeDiamond);
 }

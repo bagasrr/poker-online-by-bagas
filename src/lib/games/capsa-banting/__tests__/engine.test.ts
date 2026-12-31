@@ -176,8 +176,9 @@ describe('Capsa Banting combos & Bomb rules', () => {
     expect(straightFlush.label).toContain('Royal Flush');
   });
 
-  it('allows Bomb (Four of a Kind & Straight Flush) to beat a single 2', () => {
+  it('follows Global Big Two Bomb rules: Four of a Kind cuts Single 2, Straight Flush cuts Single 2 and Pair 2', () => {
     const single2S = evaluateCombo([makeCard(15, 'S')])!;
+    const pair2 = evaluateCombo([makeCard(15, 'D'), makeCard(15, 'S')])!;
     const fullHouse = evaluateCombo([
       makeCard(14, 'D'),
       makeCard(14, 'C'),
@@ -202,7 +203,9 @@ describe('Capsa Banting combos & Bomb rules', () => {
 
     expect(canBeat(fullHouse, single2S)).toBe(false);
     expect(canBeat(quad5, single2S)).toBe(true);
+    expect(canBeat(quad5, pair2)).toBe(false);
     expect(canBeat(sf, single2S)).toBe(true);
+    expect(canBeat(sf, pair2)).toBe(true);
     expect(canBeat(sf, quad5)).toBe(true);
   });
 });
@@ -534,7 +537,7 @@ describe('Capsa Banting engine state machine', () => {
     }
   });
 
-  it('ends the round immediately when a Bomb cuts Single 2 and nobody defuses with a stronger Bomb', () => {
+  it('grants Free Turn (global standard) when a Bomb cuts Single 2 and nobody defuses', () => {
     const started = startAndFinishIntro(makeLobbyRoom(), 2000);
     const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
 
@@ -579,22 +582,21 @@ describe('Capsa Banting engine state machine', () => {
     expect(s1.room.lastPlay?.wasBomb).toBe(true);
     expect(s1.room.status).toBe('playing');
 
-    // Seat 2, Seat 3, and Seat 0 all Pass -> round ends immediately and Seat 1 wins!
+    // Seat 2, Seat 3, and Seat 0 all Pass -> Free Turn to Seat 1 (game continues!)
     const p2 = applyPass(s1.room, 2, afterDeal + 200);
     if (!p2.ok) throw new Error(p2.error);
     const p3 = applyPass(p2.room, 3, afterDeal + 300);
     if (!p3.ok) throw new Error(p3.error);
-    expect(p3.room.status).toBe('playing');
-
     const p0 = applyPass(p3.room, 0, afterDeal + 400);
     if (!p0.ok) throw new Error(p0.error);
-    expect(p0.room.status).toBe('finished');
-    expect(p0.room.winnerId).toBe('p1');
-    expect(p0.room.previousWinnerId).toBe('p1');
-    expect(p0.room.finishOrder[0]).toBe('p1');
+
+    expect(p0.room.status).toBe('playing');
+    expect(p0.room.isFreeTurn).toBe(true);
+    expect(p0.room.currentTurnSeat).toBe(1);
+    expect(p0.room.tablePile).toEqual([]);
   });
 
-  it('allows any player at the table to defuse a Bomb with a stronger Bomb and win if undefused', () => {
+  it('allows Straight Flush to bomb Pair 2 and grants Free Turn if undefused', () => {
     const started = startAndFinishIntro(makeLobbyRoom(), 2000);
     const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
 
@@ -607,20 +609,9 @@ describe('Capsa Banting engine state machine', () => {
       lastPlay: null,
       tablePile: [],
       players: [
-        { ...started.players[0]!, hand: [makeCard(15, 'H'), makeCard(4, 'D')] },
+        { ...started.players[0]!, hand: [makeCard(15, 'D'), makeCard(15, 'H'), makeCard(4, 'D')] },
         {
           ...started.players[1]!,
-          hand: [
-            makeCard(7, 'D'),
-            makeCard(7, 'C'),
-            makeCard(7, 'H'),
-            makeCard(7, 'S'),
-            makeCard(3, 'C'),
-            makeCard(9, 'D'),
-          ],
-        },
-        {
-          ...started.players[2]!,
           hand: [
             makeCard(4, 'S'),
             makeCard(5, 'S'),
@@ -630,42 +621,34 @@ describe('Capsa Banting engine state machine', () => {
             makeCard(10, 'D'),
           ],
         },
+        { ...started.players[2]!, hand: [makeCard(5, 'H'), makeCard(8, 'H')] },
         { ...started.players[3]!, hand: [makeCard(11, 'C'), makeCard(12, 'D')] },
       ],
     };
 
-    const s0 = applyPlay(custom, 0, [makeCard(15, 'H')], afterDeal);
+    const s0 = applyPlay(custom, 0, [makeCard(15, 'D'), makeCard(15, 'H')], afterDeal);
     if (!s0.ok) throw new Error(s0.error);
+
+    // Seat 1 bombs Pair 2 with Straight Flush!
     const s1 = applyPlay(
       s0.room,
       1,
-      [makeCard(7, 'D'), makeCard(7, 'C'), makeCard(7, 'H'), makeCard(7, 'S'), makeCard(3, 'C')],
+      [makeCard(4, 'S'), makeCard(5, 'S'), makeCard(6, 'S'), makeCard(7, 'S'), makeCard(8, 'S')],
       afterDeal + 100,
     );
     if (!s1.ok) throw new Error(s1.error);
+    expect(s1.room.lastPlay?.wasBomb).toBe(true);
 
-    // Seat 2 defuses with Straight Flush!
-    const s2 = applyPlay(
-      s1.room,
-      2,
-      [makeCard(4, 'S'), makeCard(5, 'S'), makeCard(6, 'S'), makeCard(7, 'S'), makeCard(8, 'S')],
-      afterDeal + 200,
-    );
-    if (!s2.ok) throw new Error(s2.error);
-    expect(s2.room.lastPlay?.wasBomb).toBe(true);
-    expect(s2.room.lastActionText).toContain('BOMB DEFUSE');
-
-    // Seats 3, 0, 1 all Pass -> Seat 2 (defuser) immediately wins the round!
-    const p3 = applyPass(s2.room, 3, afterDeal + 300);
+    const p2 = applyPass(s1.room, 2, afterDeal + 200);
+    if (!p2.ok) throw new Error(p2.error);
+    const p3 = applyPass(p2.room, 3, afterDeal + 300);
     if (!p3.ok) throw new Error(p3.error);
     const p0 = applyPass(p3.room, 0, afterDeal + 400);
     if (!p0.ok) throw new Error(p0.error);
-    const p1 = applyPass(p0.room, 1, afterDeal + 500);
-    if (!p1.ok) throw new Error(p1.error);
 
-    expect(p1.room.status).toBe('finished');
-    expect(p1.room.winnerId).toBe('p2');
-    expect(p1.room.finishOrder[0]).toBe('p2');
+    expect(p0.room.status).toBe('playing');
+    expect(p0.room.isFreeTurn).toBe(true);
+    expect(p0.room.currentTurnSeat).toBe(1);
   });
 
   it('does NOT end the round early when Four of a Kind beats a 5-card Flush (not cutting Single 2)', () => {
