@@ -197,11 +197,16 @@ export function applyPlay(
     };
   }
 
-  const wasBomb =
+  const cutSingleTwo =
     targetCombo !== null &&
     targetCombo.type === 'single' &&
     targetCombo.cards[0]!.rank === 15 &&
     combo.isBomb;
+  const defusedBomb =
+    !room.isFreeTurn &&
+    Boolean(room.lastPlay?.wasBomb) &&
+    combo.isBomb;
+  const wasBomb = cutSingleTwo || defusedBomb;
 
   const playedIds = new Set(combo.cards.map(cardId));
   const remainingHand = player.hand.filter((c) => !playedIds.has(cardId(c)));
@@ -262,11 +267,16 @@ export function applyPlay(
     };
   }
 
-  // Keep passedSeats locked for the entire trick: a player who passed once is skipped until Free Turn / new trick!
-  const passedSet = new Set(room.passedSeats);
+  // Keep passedSeats locked for the entire trick, EXCEPT when a Bomb cuts Single 2 (or defuses a Bomb):
+  // reset passedSeats so every active player at the table gets a fair chance to defuse with a stronger Bomb.
+  const passedSet = wasBomb ? new Set<number>() : new Set(room.passedSeats);
   const nextActiveCandidate = findNextSeatWithCards(updatedPlayers, seatIndex, passedSet);
   const rankLabel = justFinished ? ` dan finis Juara ${finishOrder.indexOf(player.id) + 1}!` : '.';
-  const actionPrefix = wasBomb ? `BOMB! ${player.nickname} memotong dengan` : `${player.nickname} mengeluarkan`;
+  const actionPrefix = defusedBomb
+    ? `BOMB DEFUSE! ${player.nickname} membalas dengan`
+    : wasBomb
+      ? `BOMB! ${player.nickname} memotong 2 dengan`
+      : `${player.nickname} mengeluarkan`;
 
   // If every other active player has already passed during this trick, grant immediate Free Turn!
   if (nextActiveCandidate === null) {
@@ -363,7 +373,39 @@ export function applyPass(room: RoomState, seatIndex: number, now: number): Engi
   );
 
   if (!nextResponder) {
-    // Trick ends! If owner still has cards, they get Free Turn.
+    // Undefused Bomb (after cutting Single 2 or counter-Bombing): round ends immediately and Bomb thrower wins!
+    if (room.lastPlay.wasBomb && owner) {
+      const othersFinished = room.finishOrder.filter((id) => id !== owner.id);
+      const othersStillPlaying = [...room.players]
+        .filter((p) => p.id !== owner.id && !othersFinished.includes(p.id))
+        .sort((a, b) => a.hand.length - b.hand.length || a.seatIndex - b.seatIndex)
+        .map((p) => p.id);
+      const finalFinishOrder = [owner.id, ...othersFinished, ...othersStillPlaying];
+
+      return {
+        ok: true,
+        room: {
+          ...room,
+          status: 'finished',
+          version: room.version + 1,
+          currentTurnSeat: null,
+          turnExpiresAt: null,
+          mustIncludeThreeDiamond: false,
+          isFreeTurn: false,
+          passedSeats: [],
+          finishOrder: finalFinishOrder,
+          rematchReadyIds: [],
+          winnerId: owner.id,
+          winnerSeat: owner.seatIndex,
+          previousWinnerId: owner.id,
+          previousRoundPlayerIds: room.players.map((p) => p.id),
+          lastActionText: `BOMB tidak terbalas! ${owner.nickname} langsung memenangkan ronde ini!`,
+          updatedAt: now,
+        },
+      };
+    }
+
+    // Normal trick ends -> Free Turn! If owner still has cards, they lead.
     // If owner already finished their hand, pass Free Turn clockwise to the next active player.
     const freeLeadSeat = ownerStillPlaying
       ? ownerSeat

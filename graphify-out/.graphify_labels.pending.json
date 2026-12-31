@@ -8,14 +8,10 @@
   "6": "compilerOptions",
   "7": "Traceability Log (`poker-online`)",
   "8": "lifecycle.ts",
-  "9": "Master Backlog (`poker-online`)",
+  "9": "SanitizedRoomState",
   "10": "Global AI Agent Instructions (`poker-online`)",
-  "11": "Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)",
   "12": "20261231041509_grant_service_role_rooms.sql",
   "13": "layout.tsx",
-  "14": "SanitizedRoomState",
-  "15": "3. Laporan Penyelesaian Phase 1G",
   "16": "20261228000001_create_rooms.sql",
-  "17": "postcss.config.mjs",
-  "18": "Phase 2 — Roadmap 3 Gelombang (Big Two UX, Voice Chat, Akun Opsional & Cloud Winrate)"
+  "17": "postcss.config.mjs"
 }

@@ -148,6 +148,7 @@
 - [x] **2AF.3** Tambah toggle **Privat | Publik** di Beranda & Lobby meja serta seksi **"Ruangan Publik Aktif"** (auto-refresh 10d + tombol Gabung 1-klik) di `src/app/page.tsx`
 - [x] **2AF.4** Tambah unit test `lifecycle.test.ts`, verifikasi (`test` 29/29, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile `360px`), `graphify update .`, commit, push `master`, dan deploy Vercel produksi
 - [x] **2AF.5** Aktifkan tombol **`+ Tambah Bot`** di semua mode termasuk `prod` (menambah tepat 1 Bot acak per klik dengan nama & avatar unik, kartu Bot tetap tertutup di `prod`), verifikasi & deploy produksi Vercel
+- [x] **2AF.6** Tambah aturan **Bomb vs Single 2 langsung akhiri ronde**: saat Bomb memotong Single `2`, semua pemain lain diberi kesempatan *Bomb Defuse* (reset `passedSeats`); jika semua Pass tanpa Bomb lebih kuat, ronde langsung selesai & pelempar Bomb menang (Juara 1) + unit test regresi (commit lokal; menunggu konfirmasi user sebelum push ke `master`)
 
 ### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
 - [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence

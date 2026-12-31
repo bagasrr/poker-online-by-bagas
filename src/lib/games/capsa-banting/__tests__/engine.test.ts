@@ -533,4 +533,208 @@ describe('Capsa Banting engine state machine', () => {
       expect(p.revealedHand).toHaveLength(13);
     }
   });
+
+  it('ends the round immediately when a Bomb cuts Single 2 and nobody defuses with a stronger Bomb', () => {
+    const started = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
+
+    const custom: RoomState = {
+      ...started,
+      currentTurnSeat: 0,
+      mustIncludeThreeDiamond: false,
+      isFreeTurn: true,
+      passedSeats: [],
+      lastPlay: null,
+      tablePile: [],
+      players: [
+        { ...started.players[0]!, hand: [makeCard(15, 'S'), makeCard(4, 'D'), makeCard(6, 'C')] },
+        {
+          ...started.players[1]!,
+          hand: [
+            makeCard(7, 'D'),
+            makeCard(7, 'C'),
+            makeCard(7, 'H'),
+            makeCard(7, 'S'),
+            makeCard(3, 'C'),
+            makeCard(9, 'D'),
+          ],
+        },
+        { ...started.players[2]!, hand: [makeCard(5, 'D'), makeCard(8, 'H'), makeCard(10, 'S')] },
+        { ...started.players[3]!, hand: [makeCard(6, 'H'), makeCard(11, 'C'), makeCard(12, 'D')] },
+      ],
+    };
+
+    // Seat 0 plays Single 2♠
+    const s0 = applyPlay(custom, 0, [makeCard(15, 'S')], afterDeal);
+    if (!s0.ok) throw new Error(s0.error);
+
+    // Seat 1 cuts Single 2♠ with Four of a Kind 7 (Bomb!)
+    const s1 = applyPlay(
+      s0.room,
+      1,
+      [makeCard(7, 'D'), makeCard(7, 'C'), makeCard(7, 'H'), makeCard(7, 'S'), makeCard(3, 'C')],
+      afterDeal + 100,
+    );
+    if (!s1.ok) throw new Error(s1.error);
+    expect(s1.room.lastPlay?.wasBomb).toBe(true);
+    expect(s1.room.status).toBe('playing');
+
+    // Seat 2, Seat 3, and Seat 0 all Pass -> round ends immediately and Seat 1 wins!
+    const p2 = applyPass(s1.room, 2, afterDeal + 200);
+    if (!p2.ok) throw new Error(p2.error);
+    const p3 = applyPass(p2.room, 3, afterDeal + 300);
+    if (!p3.ok) throw new Error(p3.error);
+    expect(p3.room.status).toBe('playing');
+
+    const p0 = applyPass(p3.room, 0, afterDeal + 400);
+    if (!p0.ok) throw new Error(p0.error);
+    expect(p0.room.status).toBe('finished');
+    expect(p0.room.winnerId).toBe('p1');
+    expect(p0.room.previousWinnerId).toBe('p1');
+    expect(p0.room.finishOrder[0]).toBe('p1');
+  });
+
+  it('allows any player at the table to defuse a Bomb with a stronger Bomb and win if undefused', () => {
+    const started = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
+
+    const custom: RoomState = {
+      ...started,
+      currentTurnSeat: 0,
+      mustIncludeThreeDiamond: false,
+      isFreeTurn: true,
+      passedSeats: [],
+      lastPlay: null,
+      tablePile: [],
+      players: [
+        { ...started.players[0]!, hand: [makeCard(15, 'H'), makeCard(4, 'D')] },
+        {
+          ...started.players[1]!,
+          hand: [
+            makeCard(7, 'D'),
+            makeCard(7, 'C'),
+            makeCard(7, 'H'),
+            makeCard(7, 'S'),
+            makeCard(3, 'C'),
+            makeCard(9, 'D'),
+          ],
+        },
+        {
+          ...started.players[2]!,
+          hand: [
+            makeCard(4, 'S'),
+            makeCard(5, 'S'),
+            makeCard(6, 'S'),
+            makeCard(7, 'S'),
+            makeCard(8, 'S'),
+            makeCard(10, 'D'),
+          ],
+        },
+        { ...started.players[3]!, hand: [makeCard(11, 'C'), makeCard(12, 'D')] },
+      ],
+    };
+
+    const s0 = applyPlay(custom, 0, [makeCard(15, 'H')], afterDeal);
+    if (!s0.ok) throw new Error(s0.error);
+    const s1 = applyPlay(
+      s0.room,
+      1,
+      [makeCard(7, 'D'), makeCard(7, 'C'), makeCard(7, 'H'), makeCard(7, 'S'), makeCard(3, 'C')],
+      afterDeal + 100,
+    );
+    if (!s1.ok) throw new Error(s1.error);
+
+    // Seat 2 defuses with Straight Flush!
+    const s2 = applyPlay(
+      s1.room,
+      2,
+      [makeCard(4, 'S'), makeCard(5, 'S'), makeCard(6, 'S'), makeCard(7, 'S'), makeCard(8, 'S')],
+      afterDeal + 200,
+    );
+    if (!s2.ok) throw new Error(s2.error);
+    expect(s2.room.lastPlay?.wasBomb).toBe(true);
+    expect(s2.room.lastActionText).toContain('BOMB DEFUSE');
+
+    // Seats 3, 0, 1 all Pass -> Seat 2 (defuser) immediately wins the round!
+    const p3 = applyPass(s2.room, 3, afterDeal + 300);
+    if (!p3.ok) throw new Error(p3.error);
+    const p0 = applyPass(p3.room, 0, afterDeal + 400);
+    if (!p0.ok) throw new Error(p0.error);
+    const p1 = applyPass(p0.room, 1, afterDeal + 500);
+    if (!p1.ok) throw new Error(p1.error);
+
+    expect(p1.room.status).toBe('finished');
+    expect(p1.room.winnerId).toBe('p2');
+    expect(p1.room.finishOrder[0]).toBe('p2');
+  });
+
+  it('does NOT end the round early when Four of a Kind beats a 5-card Flush (not cutting Single 2)', () => {
+    const started = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
+
+    const custom: RoomState = {
+      ...started,
+      currentTurnSeat: 0,
+      mustIncludeThreeDiamond: false,
+      isFreeTurn: true,
+      passedSeats: [],
+      lastPlay: null,
+      tablePile: [],
+      players: [
+        {
+          ...started.players[0]!,
+          hand: [
+            makeCard(3, 'D'),
+            makeCard(5, 'D'),
+            makeCard(8, 'D'),
+            makeCard(10, 'D'),
+            makeCard(13, 'D'),
+            makeCard(4, 'C'),
+          ],
+        },
+        {
+          ...started.players[1]!,
+          hand: [
+            makeCard(9, 'D'),
+            makeCard(9, 'C'),
+            makeCard(9, 'H'),
+            makeCard(9, 'S'),
+            makeCard(3, 'C'),
+            makeCard(6, 'H'),
+          ],
+        },
+        { ...started.players[2]!, hand: [makeCard(5, 'H'), makeCard(8, 'H')] },
+        { ...started.players[3]!, hand: [makeCard(11, 'C'), makeCard(12, 'D')] },
+      ],
+    };
+
+    const s0 = applyPlay(
+      custom,
+      0,
+      [makeCard(3, 'D'), makeCard(5, 'D'), makeCard(8, 'D'), makeCard(10, 'D'), makeCard(13, 'D')],
+      afterDeal,
+    );
+    if (!s0.ok) throw new Error(s0.error);
+
+    const s1 = applyPlay(
+      s0.room,
+      1,
+      [makeCard(9, 'D'), makeCard(9, 'C'), makeCard(9, 'H'), makeCard(9, 'S'), makeCard(3, 'C')],
+      afterDeal + 100,
+    );
+    if (!s1.ok) throw new Error(s1.error);
+    expect(s1.room.lastPlay?.wasBomb).toBe(false);
+
+    const p2 = applyPass(s1.room, 2, afterDeal + 200);
+    if (!p2.ok) throw new Error(p2.error);
+    const p3 = applyPass(p2.room, 3, afterDeal + 300);
+    if (!p3.ok) throw new Error(p3.error);
+    const p0 = applyPass(p3.room, 0, afterDeal + 400);
+    if (!p0.ok) throw new Error(p0.error);
+
+    // Normal Free Turn — game keeps playing!
+    expect(p0.room.status).toBe('playing');
+    expect(p0.room.isFreeTurn).toBe(true);
+    expect(p0.room.currentTurnSeat).toBe(1);
+  });
 });

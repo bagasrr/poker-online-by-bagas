@@ -350,5 +350,12 @@
 - `src/app/api/rooms/[code]/bots/route.ts`: membuka akses `POST /api/rooms/[code]/bots` untuk Host di semua mode (`prod`, `test`, `dev`), diubah menjadi menambahkan tepat **1 Bot acak per klik** (memilih nama acak dari 12 nama Bot & avatar acak unik yang belum dipakai). Kartu tangan Bot tetap 100% tertutup di mode `prod`/`test`.
 - `src/components/GameTable.tsx`: menampilkan tombol **`+ Tambah Bot`** untuk Host di lobby saat kursi `< 4/4` di semua mode.
 
+### 4. Aturan Baru Bomb vs Single 2 (Instant Win Ronde + Global Defuse)
+- **Keputusan User:**
+  - Hanya **Single `2`** yang di-Bomb memicu kondisi selesai ronde jika tidak di-defuse.
+  - **Semua pemain di meja** berhak ikut *Bomb Defuse* dengan Bomb lebih kuat (`passedSeats` di-reset saat Bomb / Bomb Defuse dimainkan); jika semua Pass, **ronde langsung berakhir** dan pelempar Bomb terakhir menjadi **Juara 1 (Pemenang Ronde)**.
+  - Mulai sekarang **dilarang push ke `master` / deploy Vercel sebelum konfirmasi user**.
+- **Implementasi:** `src/lib/games/capsa-banting/engine.ts`, `__tests__/engine.test.ts` (+3 test skenario Bomb instant-win, Bomb Defuse, dan 5-kartu biasa non-Bomb), `src/app/page.tsx`, `docs/PRD.md`.
+
 
 
