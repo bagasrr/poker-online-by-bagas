@@ -256,5 +256,22 @@
   - **Playwright (`APP_MODE=dev`):** mobile `360×800` & landscape `844×390` nol overflow, `opponent-top` rapi di bawah `<header>`, mute toggle berfungsi, dan stiker **`FULL HOUSE 2!`** terverifikasi di desktop `1280×800`.
   - `graphify update .`: `391 nodes, 910 edges, 14 communities`.
 
+---
+
+## 2026-12-31 — Bugfix Phase 1M (Stiker & Sound Kombinasi Muncul Ulang Saat Pass)
+
+### 1. Laporan Bug User
+- Pop-up stiker kombinasi (mis. `"FLUSH"`) dan efek suara ikut muncul ulang ketika pemain lain memilih **Pass**.
+- Perilaku yang diharapkan: stiker dan suara hanya muncul **sekali** saat kartu/kombinasi pertama kali dimainkan ke meja, tidak muncul ulang saat Pass, dan baru muncul lagi ketika ada lawan yang mengeluarkan kombinasi baru (mis. `"FULL HOUSE"`).
+
+### 2. Akar Masalah & Perbaikan
+- `src/components/GameTable.tsx`: `key` deduplikasi di `useEffect` stiker/suara sebelumnya menyertakan `state.version` (yang ikut naik saat pemain lain Pass meskipun `state.lastPlay` tidak berubah).
+- Diganti dengan `state.tablePile.length` (baik di `key` maupun dependency array) karena `tablePile` hanya bertambah saat ada kartu baru yang dimainkan ke meja, dan di-reset ke `[]` saat *Free Turn* / ronde baru. `lastPlayedKeyRef.current` juga di-reset saat `!state.lastPlay`.
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **21/21 passed** (`appMode` 2 + `bot` 5 + `engine` 14).
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - `graphify update .`: `396 nodes, 916 edges, 21 communities`.
+- Status: Selesai & terverifikasi.
+
 
 

@@ -119,6 +119,12 @@
 
 ---
 
+## Phase 1M — Bugfix Stiker & Sound Kombinasi Muncul Ulang Saat Pass
+- [x] **1M.1** Perbaiki deduplikasi trigger stiker & sound kombinasi di `src/components/GameTable.tsx` (ganti `state.version` dengan `state.tablePile.length` dan reset `lastPlayedKeyRef` saat `!state.lastPlay`) agar stiker & suara hanya muncul sekali per kartu baru yang dimainkan, tidak mengulang saat pemain lain Pass
+- [x] **1M.2** Verifikasi (`test`, `typecheck`, `lint`, `build`), `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

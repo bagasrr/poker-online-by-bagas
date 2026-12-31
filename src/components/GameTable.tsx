@@ -347,11 +347,13 @@ export function GameTable({
       if (state.status === 'lobby' || state.status === 'starting') {
         lastPlayedKeyRef.current = null;
         setSticker(null);
+      } else if (!state.lastPlay) {
+        lastPlayedKeyRef.current = null;
       }
       return;
     }
     const play = state.lastPlay;
-    const key = `${state.roundNumber}-${state.version}-${play.seatIndex}-${play.cards.map(cardId).join(',')}`;
+    const key = `${state.roundNumber}-${state.tablePile.length}-${play.seatIndex}-${play.cards.map(cardId).join(',')}`;
     if (lastPlayedKeyRef.current === key) return;
     lastPlayedKeyRef.current = key;
 
@@ -368,7 +370,7 @@ export function GameTable({
     });
     if (stickerTimerRef.current) clearTimeout(stickerTimerRef.current);
     stickerTimerRef.current = setTimeout(() => setSticker(null), 1650);
-  }, [isIntro, state.lastPlay, state.roundNumber, state.status, state.version]);
+  }, [isIntro, state.lastPlay, state.roundNumber, state.status, state.tablePile.length]);
 
   useEffect(() => {
     return () => {
