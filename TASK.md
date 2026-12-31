@@ -125,10 +125,18 @@
 
 ---
 
+## Phase 1N — Push GitHub, Migrasi Supabase Produksi & Deploy Vercel
+- [x] **1N.1** Tambah remote `origin` (`https://github.com/bagasrr/poker-online-by-bagas.git`) dan push branch aktif `master`
+- [x] **1N.2** Terapkan migrasi `public.rooms` (RLS aktif, 0 policy publik) + migrasi `grant_service_role_rooms` (`service_role` only, `anon`/`authenticated` di-revoke) ke project Supabase **Poker Online** (`hpnxuevtsqcwmkrzmmxb`, region `ap-southeast-1`) via `supabase db push`
+- [x] **1N.3** Link project Vercel `poker-online` (terhubung ke GitHub), set 4 env produksi (`APP_MODE=prod`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), dan deploy via `vercel --prod` (`https://poker-online-pi.vercel.app`)
+- [x] **1N.4** Smoke test live produksi (beranda `200`, `APP_MODE=prod` terkunci `403`, buat & gabung room persist di Supabase Postgres, bot terkunci `403`, pembersihan data smoke test)
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login
 - [ ] **2.3** Fitur migrasi/sinkronisasi statistik dari `localStorage` ke akun saat login pertama kali
 - [ ] **2.4** Theme Switcher (tambahan tema meja di luar Classic Casino Dark Green)
 - [ ] **2.5** Ekspansi Multi-Game (Capsa Susun / Texas Hold'em) & Bot AI opsional
-- [ ] **2.6** Deploy produksi ke Vercel + koneksi project Supabase (`supabase db push`)
+- [x] **2.6** Deploy produksi ke Vercel + koneksi project Supabase (`supabase db push`)

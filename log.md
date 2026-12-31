@@ -273,5 +273,32 @@
   - `graphify update .`: `396 nodes, 916 edges, 21 communities`.
 - Status: Selesai & terverifikasi.
 
+---
+
+## 2026-12-31 — Phase 1N: Push GitHub, Setup Supabase Produksi & Deploy Vercel
+
+### 1. Keputusan User
+- Push repository ke `https://github.com/bagasrr/poker-online-by-bagas.git` pada branch aktif `master`.
+- Sambungkan Supabase (Postgres + Realtime Broadcast) sebelum/bersamaan dengan deploy produksi Vercel agar multiplayer antar teman stabil di serverless.
+- Set `APP_MODE=prod` di Vercel (PvP murni, tanpa Bot, tanpa tombol toggle `DEV|TEST`).
+
+### 2. Implementasi & Temuan Produksi
+- **GitHub:** Remote `origin` ditambahkan dan branch `master` di-push (`ca8ec65`). `.gitignore` diperketat dengan `.vercel/` dan `supabase/.temp/`.
+- **Supabase (`Poker Online`, ref `hpnxuevtsqcwmkrzmmxb`, region `ap-southeast-1`):**
+  - Push migrasi `20261228000001_create_rooms.sql` (`public.rooms`, `rowsecurity = true`, `policy_count = 0`).
+  - Temuan smoke test awal: `POST /api/rooms` mengembalikan `permission denied for table rooms` karena default privileges tabel baru dari login role CLI tidak otomatis memberi grant ke `service_role`.
+  - Perbaikan: membuat dan menerapkan migrasi `supabase/migrations/20261231041509_grant_service_role_rooms.sql` (`revoke all ... from anon, authenticated;` + `grant select, insert, update, delete ... to service_role;`).
+- **Vercel (`bagas-ramadhan-rusnadis-projects/poker-online`):**
+  - Terhubung otomatis ke GitHub `bagasrr/poker-online-by-bagas`.
+  - 4 environment variable produksi (`APP_MODE=prod`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` sebagai Secret) diset langsung via CLI tanpa mencetak secret ke log/repo.
+  - Deploy produksi sukses (`vercel --prod`): **https://poker-online-pi.vercel.app**.
+
+### 3. Hasil Verifikasi Live Produksi
+- `GET https://poker-online-pi.vercel.app/` → `200 OK`
+- `GET /api/mode` → `{"mode":"prod","canToggle":false}` & `POST /api/mode` → `403` (terkunci `prod`)
+- `POST /api/rooms` → `201` (`appMode: "prod"`), `GET /api/rooms/<code>` → `200`, `POST /api/rooms/<code>/join` → `200` (2 pemain tersimpan di Supabase Postgres + Realtime Broadcast tanpa error di runtime log)
+- `POST /api/rooms/<code>/bots` → `403` (Bot nonaktif di `prod`)
+- Data room smoke test dibersihkan dari `public.rooms` (`remaining_rows: 0`).
+
 
 
