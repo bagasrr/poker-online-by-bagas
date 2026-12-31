@@ -103,6 +103,13 @@
 
 ---
 
+## Phase 1K — Bugfix Pass-Lock Putaran & Bot AI Kombinasi
+- [x] **1K.1** Perbaiki bug **pass-lock** di `src/lib/games/capsa-banting/engine.ts` (`applyPlay` wajib mempertahankan `passedSeats` selama putaran masih sama dan melewati pemain yang sudah Pass hingga semua Pass / *Free Turn*)
+- [x] **1K.2** Tingkatkan AI Bot di `src/lib/games/capsa-banting/bot.ts` agar saat *Free Turn* maupun pembuka `3♦` aktif mengeluarkan kombinasi (**5-kartu → Tris → Pair → Single**, serta tidak sembarang memecah Pair/Tris saat membalas Single)
+- [x] **1K.3** Tambahkan unit test regresi di `engine.test.ts` & `bot.test.ts` (`21/21 passed`), jalankan `typecheck`, `lint`, `build`, Playwright, `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

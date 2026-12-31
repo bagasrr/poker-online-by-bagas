@@ -314,6 +314,104 @@ describe('Capsa Banting engine state machine', () => {
     expect(a3.room.tablePile).toEqual([]);
   });
 
+  it('skips a player who already passed once for the rest of the trick until Free Turn', () => {
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
+    const scripted: RoomState = {
+      ...room,
+      currentTurnSeat: 0,
+      mustIncludeThreeDiamond: true,
+      isFreeTurn: true,
+      players: [
+        { ...room.players[0]!, hand: [THREE_DIAMOND, makeCard(9, 'S')] },
+        { ...room.players[1]!, hand: [makeCard(10, 'C'), makeCard(11, 'D')] },
+        { ...room.players[2]!, hand: [makeCard(4, 'C'), makeCard(12, 'H')] },
+        { ...room.players[3]!, hand: [makeCard(5, 'H'), makeCard(13, 'S')] },
+      ],
+    };
+
+    // Seat 0 opens 3♦ -> Seat 1 PASSES -> Seat 2 plays 4♣ -> Seat 3 plays 5♥
+    const p0 = applyPlay(scripted, 0, [THREE_DIAMOND], afterDeal);
+    if (!p0.ok) throw new Error('p0');
+    const p1Pass = applyPass(p0.room, 1, afterDeal + 100);
+    if (!p1Pass.ok) throw new Error('p1Pass');
+    const p2 = applyPlay(p1Pass.room, 2, [makeCard(4, 'C')], afterDeal + 200);
+    if (!p2.ok) throw new Error('p2');
+    // Seat 1 MUST still be locked out in passedSeats!
+    expect(p2.room.passedSeats).toEqual([1]);
+
+    const p3 = applyPlay(p2.room, 3, [makeCard(5, 'H')], afterDeal + 300);
+    if (!p3.ok) throw new Error('p3');
+    // Turn MUST skip Seat 1 and go straight to Seat 0!
+    expect(p3.room.currentTurnSeat).toBe(0);
+    expect(p3.room.passedSeats).toEqual([1]);
+
+    // Seat 0 passes -> MUST skip Seat 1 and go straight to Seat 2!
+    const p0Pass = applyPass(p3.room, 0, afterDeal + 400);
+    if (!p0Pass.ok) throw new Error('p0Pass');
+    expect(p0Pass.room.currentTurnSeat).toBe(2);
+
+    // Seat 2 passes -> all other players have passed -> Seat 3 gets Free Turn & passedSeats resets!
+    const p2Pass = applyPass(p0Pass.room, 2, afterDeal + 500);
+    if (!p2Pass.ok) throw new Error('p2Pass');
+    expect(p2Pass.room.currentTurnSeat).toBe(3);
+    expect(p2Pass.room.isFreeTurn).toBe(true);
+    expect(p2Pass.room.passedSeats).toEqual([]);
+    expect(p2Pass.room.tablePile).toEqual([]);
+  });
+
+  it('grants immediate Free Turn when everyone else already passed and active player plays again', () => {
+    const room = startAndFinishIntro(makeLobbyRoom(), 2000);
+    const afterDeal = 2000 + COUNTDOWN_MS + SHUFFLE_MS + DEAL_MS + 100;
+    const scripted: RoomState = {
+      ...room,
+      currentTurnSeat: 0,
+      mustIncludeThreeDiamond: false,
+      isFreeTurn: false,
+      passedSeats: [1, 2],
+      players: [
+        { ...room.players[0]!, hand: [makeCard(8, 'S'), makeCard(9, 'D')] },
+        { ...room.players[1]!, hand: [makeCard(10, 'C')] },
+        { ...room.players[2]!, hand: [makeCard(11, 'D')] },
+        { ...room.players[3]!, hand: [makeCard(7, 'H')] },
+      ],
+      lastPlay: {
+        playerId: 'p3',
+        playerNickname: 'Pemain 4',
+        seatIndex: 3,
+        comboType: 'single',
+        comboLabel: 'Single 7♥',
+        cards: [makeCard(7, 'H')],
+        wasBomb: false,
+        combo: evaluateCombo([makeCard(7, 'H')])!,
+      },
+      tablePile: [
+        {
+          playerId: 'p3',
+          playerNickname: 'Pemain 4',
+          seatIndex: 3,
+          comboType: 'single',
+          comboLabel: 'Single 7♥',
+          cards: [makeCard(7, 'H')],
+          wasBomb: false,
+          combo: evaluateCombo([makeCard(7, 'H')])!,
+        },
+      ],
+    };
+
+    // Seat 0 beats 7♥ with 8♠ -> Seat 1 & 2 already passed, turn goes to Seat 3
+    const p0 = applyPlay(scripted, 0, [makeCard(8, 'S')], afterDeal);
+    if (!p0.ok) throw new Error('p0');
+    expect(p0.room.currentTurnSeat).toBe(3);
+
+    // Seat 3 passes -> Seat 0 gets Free Turn immediately
+    const p3Pass = applyPass(p0.room, 3, afterDeal + 100);
+    if (!p3Pass.ok) throw new Error('p3Pass');
+    expect(p3Pass.room.currentTurnSeat).toBe(0);
+    expect(p3Pass.room.isFreeTurn).toBe(true);
+    expect(p3Pass.room.passedSeats).toEqual([]);
+  });
+
   it('handles timeout auto-play on opening move and auto-pass on normal turn', () => {
     const room = startAndFinishIntro(makeLobbyRoom(), 2000);
     const s0 = room.currentTurnSeat!;

@@ -261,9 +261,41 @@ export function applyPlay(
     };
   }
 
-  const nextSeat = findNextSeatWithCards(updatedPlayers, seatIndex) ?? seatIndex;
+  // Keep passedSeats locked for the entire trick: a player who passed once is skipped until Free Turn / new trick!
+  const passedSet = new Set(room.passedSeats);
+  const nextActiveCandidate = findNextSeatWithCards(updatedPlayers, seatIndex, passedSet);
   const rankLabel = justFinished ? ` dan finis Juara ${finishOrder.indexOf(player.id) + 1}!` : '.';
   const actionPrefix = wasBomb ? `BOMB! ${player.nickname} memotong dengan` : `${player.nickname} mengeluarkan`;
+
+  // If every other active player has already passed during this trick, grant immediate Free Turn!
+  if (nextActiveCandidate === null) {
+    const freeLeadSeat = justFinished
+      ? findNextSeatWithCards(updatedPlayers, seatIndex) ?? seatIndex
+      : seatIndex;
+    const leader = updatedPlayers.find((p) => p.seatIndex === freeLeadSeat);
+    return {
+      ok: true,
+      room: {
+        ...room,
+        version: room.version + 1,
+        players: updatedPlayers,
+        currentTurnSeat: freeLeadSeat,
+        turnExpiresAt: nextTurnExpiresAt(room.turnTimerSeconds, now),
+        mustIncludeThreeDiamond: false,
+        isFreeTurn: true,
+        passedSeats: [],
+        lastPlay: null,
+        tablePile: [],
+        finishOrder,
+        winnerId: finishOrder[0] ?? null,
+        winnerSeat: finishOrder[0]
+          ? updatedPlayers.find((p) => p.id === finishOrder[0])?.seatIndex ?? null
+          : null,
+        lastActionText: `${actionPrefix} ${combo.label}${rankLabel} Semua lain sudah Pass, ${leader?.nickname ?? 'pemain'} bebas jalan!`,
+        updatedAt: now,
+      },
+    };
+  }
 
   return {
     ok: true,
@@ -271,11 +303,11 @@ export function applyPlay(
       ...room,
       version: room.version + 1,
       players: updatedPlayers,
-      currentTurnSeat: nextSeat,
+      currentTurnSeat: nextActiveCandidate,
       turnExpiresAt: nextTurnExpiresAt(room.turnTimerSeconds, now),
       mustIncludeThreeDiamond: false,
       isFreeTurn: false,
-      passedSeats: [],
+      passedSeats: [...passedSet],
       lastPlay,
       tablePile,
       finishOrder,

@@ -129,4 +129,80 @@ describe('Capsa Banting bot AI', () => {
     const move = chooseBotMove(promoted.room, seat);
     expect(move.type).toBe('play');
   });
+
+  it('prefers playing combos on Free Turn and opening 3♦ instead of single cards', () => {
+    // Straight (3-4-5-6-7) preferred over single on Free Turn
+    const straightRoom = makeRoomWithHands([
+      [c(4, 'D')],
+      [c(3, 'D'), c(4, 'C'), c(5, 'H'), c(6, 'S'), c(7, 'D'), c(12, 'S')],
+      [c(6, 'C')],
+      [c(7, 'H')],
+    ]);
+    const straightMove = chooseBotMove(straightRoom, 1);
+    expect(straightMove.type).toBe('play');
+    if (straightMove.type === 'play') {
+      expect(evaluateCombo(straightMove.cards)?.type).toBe('straight');
+    }
+
+    // Opening with 3♦ prefers Pair 3 when holding 3♦ + 3♠
+    const openPairRoom = makeRoomWithHands([
+      [c(4, 'D')],
+      [THREE_DIAMOND, c(3, 'S'), c(10, 'H')],
+      [c(6, 'C')],
+      [c(7, 'H')],
+    ]);
+    openPairRoom.mustIncludeThreeDiamond = true;
+    const pairMove = chooseBotMove(openPairRoom, 1);
+    expect(pairMove.type).toBe('play');
+    if (pairMove.type === 'play') {
+      expect(evaluateCombo(pairMove.cards)?.type).toBe('pair');
+    }
+
+    // Prefers Full House (5-card) over Tris/Pair when holding Tris 6 + Pair 9
+    const fullHouseRoom = makeRoomWithHands([
+      [c(4, 'D')],
+      [c(6, 'D'), c(6, 'C'), c(6, 'H'), c(9, 'D'), c(9, 'S'), c(13, 'C')],
+      [c(7, 'H')],
+      [c(8, 'S')],
+    ]);
+    const fullHouseMove = chooseBotMove(fullHouseRoom, 1);
+    expect(fullHouseMove.type).toBe('play');
+    if (fullHouseMove.type === 'play') {
+      expect(evaluateCombo(fullHouseMove.cards)?.type).toBe('full-house');
+    }
+
+    // Prefers Tris over Single when no 5-card combo exists
+    const trisRoom = makeRoomWithHands([
+      [c(4, 'D')],
+      [c(6, 'D'), c(6, 'C'), c(6, 'H'), c(10, 'D'), c(13, 'C')],
+      [c(7, 'H')],
+      [c(8, 'S')],
+    ]);
+    const trisMove = chooseBotMove(trisRoom, 1);
+    expect(trisMove.type).toBe('play');
+    if (trisMove.type === 'play') {
+      expect(evaluateCombo(trisMove.cards)?.type).toBe('tris');
+    }
+
+    // Avoids breaking Pair 8 when answering Single 7♥ if lone 9♠ is available
+    const preservePairRoom = makeRoomWithHands([
+      [c(4, 'D')],
+      [c(8, 'C'), c(8, 'S'), c(9, 'S')],
+      [c(6, 'C')],
+      [c(7, 'D')],
+    ]);
+    const target7 = evaluateCombo([c(7, 'H')])!;
+    preservePairRoom.isFreeTurn = false;
+    preservePairRoom.lastPlay = {
+      playerId: 'p0',
+      playerNickname: 'Kamu',
+      seatIndex: 0,
+      comboType: 'single',
+      comboLabel: 'Single 7♥',
+      cards: target7.cards,
+      wasBomb: false,
+      combo: target7,
+    };
+    expect(chooseBotMove(preservePairRoom, 1)).toEqual({ type: 'play', cards: [c(9, 'S')] });
+  });
 });

@@ -212,5 +212,22 @@
   - **Playwright:** live toggle `DEV ↔ TEST` di lobby & tengah permainan (`:3000`) PASSED; mode `prod` (`:3001`) menyembunyikan toggle & menolak `POST /api/mode` dengan `403` PASSED.
   - `graphify update .`: `369 nodes, 855 edges, 18 communities`.
 
+---
+
+## 2026-12-31 — Phase 1K (Bugfix Pass-Lock Putaran & Upgrade Bot AI Kombinasi)
+
+### 1. Laporan Bug & Permintaan User
+- **Bug:** Setelah pemain memilih **Pass 1×** di sebuah putaran, giliran masih kembali ke pemain tersebut sebelum putaran berakhir (akibat `applyPlay` mengosongkan `passedSeats: []` dan `findNextSeatWithCards` tidak melewati pemain yang sudah Pass).
+- **Bot AI:** Bot punya kombinasi kartu tetapi selalu hanya mengeluarkan 1 kartu (*Single*) saat *Free Turn* atau pembuka `3♦`.
+
+### 2. Perbaikan Akar Masalah
+- `engine.ts` (`applyPlay`): mempertahankan `passedSeats` selama putaran aktif, melewati kursi di `passedSeats` saat memilih `nextSeat`, dan hanya membersihkan `passedSeats` ketika putaran selesai (*Free Turn* / akhir ronde).
+- `bot.ts` (`chooseBotMove`): memprioritaskan kombinasi saat memimpin putaran (`5-kartu` → `Tris` → `Pair` → `Single`, termasuk saat pembuka `3♦`) dan menjaga agar tidak memecah Pair/Tris saat membalas *Single* jika tersedia kartu tunggal lain.
+
+### 3. Hasil Verifikasi
+- `npm run test` (Vitest): **21/21 passed** (`engine` 14 + `bot` 5 + `appMode` 2).
+- `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+- **Playwright `APP_MODE=dev`** (`1280×800`): PASSED (deal flying, kartu lawan terbuka, `tablePile` + glow emas, full Juara 1–4 + **Ikut Lagi** / **Udahan**).
+
 
 

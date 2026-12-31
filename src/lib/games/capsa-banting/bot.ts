@@ -115,19 +115,59 @@ export function chooseBotMove(room: RoomState, seatIndex: number): BotMove {
 
   const required = room.mustIncludeThreeDiamond ? THREE_DIAMOND : null;
   const target = room.isFreeTurn ? null : room.lastPlay?.combo ?? null;
+  const rankCounts = groupByRank(player.hand);
 
-  // Free turn or opening 3♦: prefer smallest single (or pair/tris if holding 3♦ doesn't matter; single is always safe & brisk)
+  // Free turn or opening 3♦: shed larger combos first (5-card -> Tris -> Pair -> Single)
   if (!target) {
+    // 1. Try weakest non-bomb 5-card combo (save Bombs to counter 2s when possible)
+    const fiveCard = listCandidateCombos(player.hand, 5, required);
+    const nonBombFive = pickWeakest(fiveCard.filter((c) => !c.isBomb));
+    if (nonBombFive) {
+      return { type: 'play', cards: nonBombFive.cards };
+    }
+
+    // 2. Try weakest Tris (avoid wasting Tris of 2s unless no other move)
+    const trisList = listCandidateCombos(player.hand, 3, required);
+    const nonTwoTris = pickWeakest(trisList.filter((c) => c.cards[0]!.rank < 15));
+    if (nonTwoTris) {
+      return { type: 'play', cards: nonTwoTris.cards };
+    }
+
+    // 3. Try weakest Pair (prefer not breaking a Tris/Quad, avoid wasting Pair 2s if smaller single exists)
+    const pairList = listCandidateCombos(player.hand, 2, required);
+    const cleanPair = pickWeakest(
+      pairList.filter(
+        (c) => (rankCounts.get(c.cards[0]!.rank)?.length ?? 0) === 2 && c.cards[0]!.rank < 15,
+      ),
+    );
+    if (cleanPair) {
+      return { type: 'play', cards: cleanPair.cards };
+    }
+
+    // 4. Fallback to opening 3♦ or lowest lone single (then lowest card overall)
     if (required) {
       return { type: 'play', cards: [required] };
     }
-    const lowest = sortCardsByRank(player.hand)[0]!;
-    return { type: 'play', cards: [lowest] };
+    const sorted = sortCardsByRank(player.hand);
+    const loneSingle = sorted.find((c) => (rankCounts.get(c.rank)?.length ?? 0) === 1);
+    return { type: 'play', cards: [loneSingle ?? sorted[0]!] };
   }
 
   const sameCountCandidates = listCandidateCombos(player.hand, target.cardCount, required).filter((c) =>
     canBeat(c, target),
   );
+
+  // When answering a Single, prefer not breaking a Pair/Tris/Quad if a beating lone single exists
+  if (target.cardCount === 1) {
+    const loneBeaters = sameCountCandidates.filter(
+      (c) => (rankCounts.get(c.cards[0]!.rank)?.length ?? 0) === 1,
+    );
+    const pickedLone = pickWeakest(loneBeaters);
+    if (pickedLone) {
+      return { type: 'play', cards: pickedLone.cards };
+    }
+  }
+
   const chosen = pickWeakest(sameCountCandidates);
   if (chosen) {
     return { type: 'play', cards: chosen.cards };
