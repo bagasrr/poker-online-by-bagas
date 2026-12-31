@@ -41,6 +41,7 @@ interface UseRoomReturn {
   joinRoom: (nickname: string) => Promise<boolean>;
   updateTimer: (seconds: TurnTimerOption) => Promise<void>;
   kickPlayer: (targetPlayerId: string) => Promise<void>;
+  fillBots: () => Promise<void>;
   startGame: () => Promise<void>;
   playCards: (cards: Card[]) => Promise<boolean>;
   passTurn: () => Promise<boolean>;
@@ -63,6 +64,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
   const versionRef = useRef<number>(0);
   const clockOffsetRef = useRef<number>(0);
   const timeoutTriggeredForRef = useRef<string | null>(null);
+  const botTriggeredForRef = useRef<string | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showNotice = useCallback((msg: string) => {
@@ -257,6 +259,41 @@ export function useRoom(rawCode: string): UseRoomReturn {
     return () => clearInterval(interval);
   }, [applyNewState, roomCode, state]);
 
+  // Trigger server-authoritative Bot turn after a natural ~900ms pause
+  useEffect(() => {
+    if (!state || state.status !== 'playing' || introPhase !== 'done' || state.currentTurnSeat === null) {
+      botTriggeredForRef.current = null;
+      return;
+    }
+    const active = state.players.find((p) => p.seatIndex === state.currentTurnSeat);
+    if (!active?.isBot || !tokenRef.current) return;
+
+    const botKey = `${state.roomCode}:${state.roundNumber}:${state.version}`;
+    if (botTriggeredForRef.current === botKey) return;
+
+    const timer = setTimeout(() => {
+      if (!tokenRef.current || botTriggeredForRef.current === botKey) return;
+      botTriggeredForRef.current = botKey;
+      void fetch(`/api/rooms/${roomCode}/action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-player-token': tokenRef.current,
+        },
+        body: JSON.stringify({ type: 'bot-step' }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { state?: SanitizedRoomState } | null) => {
+          if (data?.state) applyNewState(data.state);
+        })
+        .catch(() => {
+          // Will resync on next event
+        });
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [applyNewState, introPhase, roomCode, state]);
+
   const joinRoom = useCallback(
     async (nickname: string): Promise<boolean> => {
       setBusy(true);
@@ -353,6 +390,10 @@ export function useRoom(rawCode: string): UseRoomReturn {
     [callAuthed, roomCode],
   );
 
+  const fillBots = useCallback(async () => {
+    await callAuthed(`/api/rooms/${roomCode}/bots`, 'POST');
+  }, [callAuthed, roomCode]);
+
   const startGame = useCallback(async () => {
     await callAuthed(`/api/rooms/${roomCode}/start`, 'POST');
   }, [callAuthed, roomCode]);
@@ -397,6 +438,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     joinRoom,
     updateTimer,
     kickPlayer,
+    fillBots,
     startGame,
     playCards,
     passTurn,

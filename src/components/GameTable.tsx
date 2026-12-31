@@ -26,6 +26,7 @@ interface GameTableProps {
   busy: boolean;
   onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
   onKick: (playerId: string) => Promise<void>;
+  onFillBots: () => Promise<void>;
   onStart: () => Promise<void>;
   onPlay: (cards: Card[]) => Promise<boolean>;
   onPass: () => Promise<boolean>;
@@ -38,6 +39,44 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string; shortLabel: string
   { value: 30, label: '30d', shortLabel: '30d' },
   { value: null, label: 'Tanpa Batas', shortLabel: 'Bebas' },
 ];
+
+function OpponentCardBacks({
+  count,
+  position,
+}: {
+  count: number;
+  position: 'left' | 'top' | 'right';
+}) {
+  if (count <= 0) {
+    return <span className="text-[10px] text-white/40">—</span>;
+  }
+  const isTop = position === 'top';
+  return (
+    <div
+      data-testid={`card-backs-${position}`}
+      aria-label={`Sisa ${count} kartu`}
+      className="flex items-center pt-0.5"
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className={`shrink-0 rounded-[3px] card-back ${
+            isTop
+              ? 'w-[15px] h-[22px] sm:w-[20px] sm:h-[30px]'
+              : 'w-[13px] h-[20px] sm:w-[17px] sm:h-[26px]'
+          } ${
+            i > 0
+              ? isTop
+                ? '-ml-[9px] sm:-ml-[11px]'
+                : '-ml-[9px] sm:-ml-[11px]'
+              : ''
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
 
 function OpponentSeat({
   player,
@@ -77,48 +116,53 @@ function OpponentSeat({
   return (
     <div
       data-testid={`opponent-${position}`}
-      className={`rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 border transition max-w-[128px] sm:max-w-[164px] ${
+      className={`rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 border transition max-w-[112px] sm:max-w-[164px] shrink-0 ${
         isActive
           ? 'bg-amber-500/20 border-[var(--accent-gold)] shadow-[0_0_16px_rgba(212,175,55,0.45)]'
           : 'bg-black/35 border-white/15'
       }`}
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1 min-w-0">
         <span
           className="w-2 h-2 rounded-full shrink-0"
           style={{ backgroundColor: player.isConnected ? '#2ea96b' : '#dc4c4c' }}
         />
-        <p className="text-xs sm:text-sm font-bold truncate">{player.nickname}</p>
-      </div>
-      <div className="flex flex-col items-start gap-0.5 mt-0.5 text-[10px] sm:text-xs text-[var(--text-muted)]">
-        <div className="flex items-center justify-between gap-2 w-full">
-          {isLobby ? (
-            <span className="text-emerald-300 font-semibold">
-              {player.isHost ? 'Host' : 'Siap'}
-            </span>
-          ) : (
-            <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
-              {hideCount ? '—' : `${player.cardCount} kartu`}
-            </span>
-          )}
-          {!isLobby && isActive && remainingSeconds !== null ? (
-            <span className="font-bold text-[var(--accent-gold)]">{remainingSeconds}d</span>
-          ) : !isLobby && player.hasPassed ? (
-            <span className="text-amber-300 font-semibold">Pass</span>
-          ) : !player.isConnected ? (
-            <span className="text-red-300 font-semibold">Putus</span>
-          ) : null}
-        </div>
-        {isLobby && isHostViewer && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onKick(player.id)}
-            className="text-[10px] font-semibold text-red-200 hover:text-red-100 underline disabled:opacity-50"
-          >
-            Keluarkan
-          </button>
+        <p className="text-[11px] sm:text-sm font-bold truncate">{player.nickname}</p>
+        {isActive && remainingSeconds !== null && !isLobby && (
+          <span className="ml-auto text-[10px] sm:text-xs font-bold text-[var(--accent-gold)] shrink-0">
+            {remainingSeconds}d
+          </span>
         )}
+      </div>
+
+      <div className="flex flex-col items-start gap-0.5 mt-0.5 text-[10px] sm:text-xs text-[var(--text-muted)]">
+        {isLobby ? (
+          <span className="text-emerald-300 font-semibold">
+            {player.isHost ? 'Host' : player.isBot ? 'Bot siap' : 'Siap'}
+          </span>
+        ) : hideCount ? (
+          <span className="text-[10px] text-white/40">—</span>
+        ) : (
+          <OpponentCardBacks count={player.cardCount} position={position} />
+        )}
+
+        <div className="flex items-center gap-2 w-full">
+          {!isLobby && player.hasPassed ? (
+            <span className="text-[10px] text-amber-300 font-semibold">Pass</span>
+          ) : !player.isConnected ? (
+            <span className="text-[10px] text-red-300 font-semibold">Putus</span>
+          ) : null}
+          {isLobby && isHostViewer && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void onKick(player.id)}
+              className="text-[10px] font-semibold text-red-200 hover:text-red-100 underline disabled:opacity-50"
+            >
+              Keluarkan
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -132,6 +176,7 @@ export function GameTable({
   busy,
   onUpdateTimer,
   onKick,
+  onFillBots,
   onStart,
   onPlay,
   onPass,
@@ -344,16 +389,28 @@ export function GameTable({
               </div>
 
               {isHost ? (
-                <button
-                  type="button"
-                  disabled={!canStart}
-                  onClick={() => void onStart()}
-                  className="w-full max-w-[230px] px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
-                >
-                  {playerCount < MAX_PLAYERS
-                    ? `Menunggu Pemain (${playerCount}/${MAX_PLAYERS})`
-                    : 'Mulai Permainan'}
-                </button>
+                <div className="flex flex-col items-center gap-1.5 w-full max-w-[230px]">
+                  {playerCount < MAX_PLAYERS && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onFillBots()}
+                      className="w-full px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-emerald-600/80 hover:bg-emerald-500 text-white border border-emerald-300/35 disabled:opacity-45 transition"
+                    >
+                      + Isi Bot ({MAX_PLAYERS - playerCount} kursi)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canStart}
+                    onClick={() => void onStart()}
+                    className="w-full px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
+                  >
+                    {playerCount < MAX_PLAYERS
+                      ? `Menunggu Pemain (${playerCount}/${MAX_PLAYERS})`
+                      : 'Mulai Permainan'}
+                  </button>
+                </div>
               ) : (
                 <p className="text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] px-3 py-1.5 rounded-lg bg-black/25 border border-white/10">
                   {playerCount < MAX_PLAYERS
@@ -420,29 +477,51 @@ export function GameTable({
           {!isLobby && introPhase === 'done' && (
             <>
               {state.lastPlay ? (
-                <div className="flex flex-col items-center gap-1.5 sm:gap-2">
-                  {state.lastPlay.wasBomb && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider bg-red-600 text-white shadow">
-                      BOMB!
-                    </span>
-                  )}
-                  <div className="flex items-center justify-center">
-                    {state.lastPlay.cards.map((card, i) => (
-                      <PlayingCard
-                        key={cardId(card)}
-                        card={card}
-                        size="table"
-                        className={i > 0 ? '-ml-4 sm:-ml-5' : ''}
-                      />
-                    ))}
-                  </div>
-                  <p className="text-[11px] sm:text-xs font-bold text-[var(--accent-gold)]">
-                    {state.lastPlay.comboLabel}
-                  </p>
-                  <p className="text-[10px] sm:text-xs text-[var(--text-muted)]">
-                    oleh {state.lastPlay.playerNickname}
-                  </p>
-                </div>
+                (() => {
+                  const offset = (state.lastPlay.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
+                  const dirAnim =
+                    offset === 0
+                      ? 'anim-play-from-bottom'
+                      : offset === 1
+                        ? 'anim-play-from-left'
+                        : offset === 2
+                          ? 'anim-play-from-top'
+                          : 'anim-play-from-right';
+                  const playKey = `${state.roundNumber}-${state.lastPlay.seatIndex}-${state.lastPlay.cards.map(cardId).join(',')}`;
+                  return (
+                    <div
+                      key={playKey}
+                      data-testid="table-last-play"
+                      className={`flex flex-col items-center gap-1.5 sm:gap-2 ${dirAnim}`}
+                    >
+                      {state.lastPlay.wasBomb && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider bg-red-600 text-white shadow anim-bomb-impact">
+                          BOMB!
+                        </span>
+                      )}
+                      <div
+                        className={`flex items-center justify-center ${
+                          state.lastPlay.wasBomb ? 'anim-bomb-impact' : ''
+                        }`}
+                      >
+                        {state.lastPlay.cards.map((card, i) => (
+                          <PlayingCard
+                            key={cardId(card)}
+                            card={card}
+                            size="table"
+                            className={i > 0 ? '-ml-4 sm:-ml-5' : ''}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-[11px] sm:text-xs font-bold text-[var(--accent-gold)]">
+                        {state.lastPlay.comboLabel}
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-[var(--text-muted)]">
+                        oleh {state.lastPlay.playerNickname}
+                      </p>
+                    </div>
+                  );
+                })()
               ) : (
                 <div className="space-y-1 px-2">
                   <p className="text-xs sm:text-sm font-bold text-[var(--accent-gold)]">

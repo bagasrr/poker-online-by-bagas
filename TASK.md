@@ -72,6 +72,17 @@
 
 ---
 
+## Phase 1H — Bot Testing, Animasi Lempar Kartu ke Meja & Kartu Belakang Lawan
+- [x] **1H.1** Perbarui kontrak `docs/contracts/api-and-realtime.md`: tambah `isBot?: boolean` pada `SanitizedPlayer`/`PlayerSeatState`, endpoint `POST /api/rooms/[code]/bots` (Host mengisi kursi kosong dengan Bot saat lobby), serta aksi `{ type: 'bot-step' }` pada `POST /api/rooms/[code]/action`
+- [x] **1H.2** Implementasi modul AI sederhana server-side `src/lib/games/capsa-banting/bot.ts` (`chooseBotMove`: pembuka wajib `3♦`, Free Turn, balas Single/Pair/Tris/5-kartu terendah yang sah, Bomb vs `2`, atau Pass; aman di serverless Vercel) + unit test Vitest (`bot.test.ts`)
+- [x] **1H.3** Implementasi `POST /api/rooms/[code]/bots` & dukungan `{ type: 'bot-step' }` di `POST /api/rooms/[code]/action` (idempotent via optimistic concurrency `version`) + trigger otomatis berjeda ~`900ms` di `useRoom.ts`
+- [x] **1H.4** Tambahkan tombol **"+ Isi Bot"** di tengah meja hijau (khusus Host saat `status === 'lobby'` dan pemain `< 4`; Bot tetap bisa dikeluarkan dengan tombol `Keluarkan`)
+- [x] **1H.5** Ganti teks jumlah kartu lawan (`"13 kartu"`) dengan **barisan/kipas punggung kartu kasino (`.card-back`)** sesuai sisa kartu asli lawan (responsif nol overflow di `360px`–`1280px`, tetap punya `aria-label` aksesibilitas)
+- [x] **1H.6** Tambahkan animasi CSS GPU-accelerated **lempar/taruh kartu ke tengah meja** sesuai arah kursi pengirim (`from-bottom`, `from-left`, `from-top`, `from-right`) + efek dampak khusus saat **Bomb** (`prefers-reduced-motion` aman)
+- [x] **1H.7** Verifikasi menyeluruh (`test` 16/16, `typecheck`, `lint`, `build`, **Playwright 1 pemain + 3 Bot** mobile `360×800` & desktop `1280×800` + inspeksi visual screenshot), `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

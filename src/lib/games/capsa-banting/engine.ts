@@ -373,6 +373,7 @@ export function sanitizeRoomForPlayer(
         nickname: p.nickname,
         seatIndex: p.seatIndex,
         isHost: p.isHost,
+        ...(p.isBot ? { isBot: true } : {}),
         isConnected: p.isConnected,
         cardCount: hideHandsForIntro ? 0 : p.hand.length,
         hasPassed: passedSet.has(p.seatIndex),

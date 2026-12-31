@@ -127,7 +127,7 @@ Kombinasi baru harus memiliki **jumlah kartu yang sama** dengan kombinasi terakh
 ### 5.2 Meja Hijau saat Menunggu (Waiting Table — 4 Pemain)
 1. Begitu masuk ruangan, semua pemain langsung duduk di **meja hijau** (tidak ada halaman lobby terpisah di luar meja).
 2. 4 slot kursi meja mengelilingi felt hijau (Kiri, Atas, Kanan, Bawah/Kamu), lengkap dengan status Host, koneksi, dan tombol **Keluarkan** bagi Host.
-3. Area tengah meja menampilkan **Kode Ruangan**, tombol **Salin Kode** & **Salin Link Undangan**, pengaturan **Turn Timer** (`20 detik`, `30 detik`, `Tanpa Batas`), serta tombol **Mulai Permainan** (aktif begitu **4 pemain** bergabung).
+3. Area tengah meja menampilkan **Kode Ruangan**, tombol **Salin Kode** & **Salin Link Undangan**, pengaturan **Turn Timer** (`20 detik`, `30 detik`, `Tanpa Batas`), tombol **"+ Isi Bot"** (Host saat kursi `< 4`, memudahkan pengujian 1 tab atau main saat kurang orang), serta tombol **Mulai Permainan** (aktif begitu **4 pemain** bergabung).
 
 ### 5.3 Alur Mulai, Countdown, Kocok & Bagi Kartu
 1. Saat Host menekan **Mulai Permainan** atau **Main Lagi**:

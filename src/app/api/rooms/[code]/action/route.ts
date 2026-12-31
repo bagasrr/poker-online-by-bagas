@@ -1,10 +1,11 @@
+import { chooseBotMove } from '@/lib/games/capsa-banting/bot';
 import {
   applyPass,
   applyPlay,
   applyTimeout,
   sanitizeRoomForPlayer,
 } from '@/lib/games/capsa-banting/engine';
-import { isValidCard } from '@/lib/games/capsa-banting/types';
+import { getIntroPhase, isValidCard } from '@/lib/games/capsa-banting/types';
 import { jsonNoStore, mutateRoom } from '@/lib/rooms/store';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +79,26 @@ export async function POST(
         const res = applyTimeout(room, now);
         if (!res.ok) return { ok: false, status: 400, error: res.error };
         return { ok: true, room: res.room, changed: res.room.version !== room.version };
+      }
+
+      if (actionType === 'bot-step') {
+        if (room.status !== 'playing' || room.currentTurnSeat === null) {
+          return { ok: true, room, changed: false };
+        }
+        if (getIntroPhase(room.countdownEndsAt, now) !== 'done') {
+          return { ok: true, room, changed: false };
+        }
+        const active = room.players.find((p) => p.seatIndex === room.currentTurnSeat);
+        if (!active?.isBot) {
+          return { ok: true, room, changed: false };
+        }
+        const move = chooseBotMove(room, active.seatIndex);
+        const res =
+          move.type === 'play'
+            ? applyPlay(room, active.seatIndex, move.cards, now)
+            : applyPass(room, active.seatIndex, now);
+        if (!res.ok) return { ok: false, status: 400, error: res.error };
+        return { ok: true, room: res.room };
       }
 
       if (actionType === 'pass') {

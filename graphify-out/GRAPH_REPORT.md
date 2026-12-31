@@ -1,17 +1,17 @@
-# Graph Report - poker-online  (2026-12-28)
+# Graph Report - poker-online  (2026-12-31)
 
 ## Corpus Check
-- 36 files · ~20,926 words
+- 39 files · ~23,587 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 315 nodes · 668 edges · 13 communities (10 shown, 3 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.93)
+- 334 nodes · 747 edges · 13 communities (10 shown, 3 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 28 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7c99b3b0`
+- Built from commit: `bd358af2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -25,22 +25,22 @@
 - compilerOptions
 - Master Backlog (`poker-online`)
 - Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)
+- eslint.config.mjs
 - next
-- Global AI Agent Instructions (`poker-online`)
 - 20261228000001_create_rooms.sql
 - postcss.config.mjs
 
 ## God Nodes (most connected - your core abstractions)
-1. `sanitizeRoomForPlayer()` - 18 edges
-2. `compilerOptions` - 17 edges
-3. `jsonNoStore()` - 15 edges
-4. `mutateRoom()` - 15 edges
-5. `GameTable()` - 13 edges
-6. `Card` - 13 edges
-7. `evaluateCombo()` - 13 edges
-8. `useRoom()` - 12 edges
-9. `applyPlay()` - 12 edges
-10. `SanitizedRoomState` - 12 edges
+1. `sanitizeRoomForPlayer()` - 21 edges
+2. `jsonNoStore()` - 17 edges
+3. `mutateRoom()` - 17 edges
+4. `compilerOptions` - 17 edges
+5. `evaluateCombo()` - 16 edges
+6. `Card` - 15 edges
+7. `sortCardsByRank()` - 14 edges
+8. `GameTable()` - 13 edges
+9. `useRoom()` - 12 edges
+10. `applyPlay()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Phase 1D — Frontend Theme Tokens, Local Storage, Home & Lobby` --references--> `useRoom()`  [INFERRED]
@@ -61,27 +61,27 @@
 
 ### Community 0 - "types.ts"
 Cohesion: 0.09
-Nodes (47): dynamic, POST(), canBeat(), compareStrength(), detectStraight(), evaluateCombo(), getRankCounts(), StraightInfo (+39 more)
+Nodes (52): vitest, dynamic, POST(), BotMove, chooseBotMove(), groupByRank(), listCandidateCombos(), pickWeakest() (+44 more)
 
 ### Community 1 - "store.ts"
-Cohesion: 0.11
-Nodes (41): dynamic, GET(), dynamic, POST(), dynamic, POST(), dynamic, GET() (+33 more)
+Cohesion: 0.10
+Nodes (44): BOT_NAMES, dynamic, POST(), dynamic, GET(), dynamic, POST(), dynamic (+36 more)
 
 ### Community 2 - "localStats.ts"
-Cohesion: 0.17
-Nodes (24): nextConfig, next, HomeContent(), HomePage(), TIMER_OPTIONS, RoomPage(), useRoom(), GameType (+16 more)
+Cohesion: 0.13
+Nodes (32): nextConfig, next, react, HomeContent(), HomePage(), TIMER_OPTIONS, RoomPage(), GameTableProps (+24 more)
 
 ### Community 3 - "Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)"
 Cohesion: 0.07
 Nodes (29): 10. Kriteria Keberhasilan MVP (Acceptance Criteria), 1.1 Masalah, 1.2 Tujuan Produk, 1. Latar Belakang & Tujuan Produk, 2. Target Pengguna, 3.1 Fase 1 — MVP (Capsa Banting / Big Two), 3.2 Fase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game, 3. Ruang Lingkup & Pembagian Fase (+21 more)
 
 ### Community 4 - "GameTable.tsx"
-Cohesion: 0.20
-Nodes (19): Repository Structure, react, GameTable(), GameTableProps, OpponentSeat(), TIMER_OPTIONS, PlayingCard(), PlayingCardProps (+11 more)
+Cohesion: 0.12
+Nodes (25): Completion Report, Domain-Specific Card Game Rules (Mandatory), General Operating Rules, Global AI Agent Instructions (`poker-online`), Project Architecture, Repository Structure, 1. Permintaan User, 2026-12-28 — Usulan Revisi Phase 1G (Waiting di Meja Hijau, Countdown, Shuffle & Bagi Kartu) (+17 more)
 
 ### Community 5 - "package.json"
-Cohesion: 0.05
-Nodes (44): compat, __dirname, eslintConfig, __filename, dependencies, next@^15.5.31, react@^19.3.1, react-dom@^19.3.1 (+36 more)
+Cohesion: 0.07
+Nodes (37): dependencies, next@^15.5.31, react@^19.3.1, react-dom@^19.3.1, @supabase/supabase-js@2.103.0, devDependencies, eslint@^9, eslint-config-next@^15.5.31 (+29 more)
 
 ### Community 6 - "compilerOptions"
 Cohesion: 0.10
@@ -95,9 +95,9 @@ Nodes (28): 1. Keputusan User (Putaran 3), 1. Keputusan User (Putaran 4), 1. Kla
 Cohesion: 0.17
 Nodes (11): 1. Keamanan & Privasi Anti-Cheat, 2. Daftar Endpoint REST (Next.js Route Handlers), 3. Tipe Data Utama, 4. Event Realtime Broadcast, 5. Skema `localStorage`, `Card`, `Suit`, `Rank`, Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting), `SanitizedRoomState` (+3 more)
 
-### Community 13 - "Global AI Agent Instructions (`poker-online`)"
-Cohesion: 0.33
-Nodes (5): Completion Report, Domain-Specific Card Game Rules (Mandatory), General Operating Rules, Global AI Agent Instructions (`poker-online`), Project Architecture
+### Community 9 - "eslint.config.mjs"
+Cohesion: 0.25
+Nodes (4): compat, __dirname, eslintConfig, __filename
 
 ## Knowledge Gaps
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -105,17 +105,17 @@ Nodes (5): Completion Report, Domain-Specific Card Game Rules (Mandatory), Gener
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SanitizedRoomState` connect `GameTable.tsx` to `Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)`, `types.ts`, `Master Backlog (`poker-online`)`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+- **Why does `vitest` connect `types.ts` to `eslint.config.mjs`, `package.json`?**
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `sanitizeRoomForPlayer()` (e.g. with `3. Laporan Penyelesaian Phase 1G` and `Phase 1B — Pure Game Engine Capsa Banting (`src/lib/games/capsa-banting/`)`) actually correct?**
+  _`sanitizeRoomForPlayer()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `types.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.09350649350649351 - nodes in this community are weakly interconnected._
-- **Why does `2. Rencana & Usulan Perubahan Kontrak` connect `Master Backlog (`poker-online`)` to `GameTable.tsx`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+  _Cohesion score 0.09134615384615384 - nodes in this community are weakly interconnected._
+- **Why does `Traceability Log (`poker-online`)` connect `Master Backlog (`poker-online`)` to `GameTable.tsx`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
 - **Should `store.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10775510204081633 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `GameTable.tsx` to `localStats.ts`, `package.json`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
-- **Should `Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)` be split into smaller, more focused modules?**
-  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
-- **Should `package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.05142857142857143 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1013277428371768 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `localStats.ts` to `GameTable.tsx`, `package.json`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Should `localStats.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.13086770981507823 - nodes in this community are weakly interconnected._

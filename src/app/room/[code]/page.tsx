@@ -123,6 +123,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         busy={room.busy}
         onUpdateTimer={room.updateTimer}
         onKick={room.kickPlayer}
+        onFillBots={room.fillBots}
         onStart={room.startGame}
         onPlay={room.playCards}
         onPass={room.passTurn}

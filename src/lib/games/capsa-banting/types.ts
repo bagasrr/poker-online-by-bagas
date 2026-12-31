@@ -62,6 +62,7 @@ export interface PlayerSeatState {
   nickname: string;
   seatIndex: number;
   isHost: boolean;
+  isBot?: boolean;
   isConnected: boolean;
   hand: Card[];
 }
@@ -96,6 +97,7 @@ export interface SanitizedPlayer {
   nickname: string;
   seatIndex: number;
   isHost: boolean;
+  isBot?: boolean;
   isConnected: boolean;
   cardCount: number;
   hasPassed: boolean;

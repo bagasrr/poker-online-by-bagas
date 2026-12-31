@@ -219,6 +219,86 @@ body {
   animation: deal-fly-right 0.55s ease-out forwards;
 }
 
+/* Throw / slide played cards onto the center felt table */
+@keyframes play-from-bottom {
+  0% {
+    transform: translate3d(0, 110px, 0) scale(0.82) rotate(-4deg);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes play-from-top {
+  0% {
+    transform: translate3d(0, -100px, 0) scale(0.82) rotate(4deg);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes play-from-left {
+  0% {
+    transform: translate3d(-130px, 0, 0) scale(0.82) rotate(-10deg);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes play-from-right {
+  0% {
+    transform: translate3d(130px, 0, 0) scale(0.82) rotate(10deg);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes bomb-impact {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.16) rotate(-2deg);
+  }
+  70% {
+    transform: scale(0.96) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.anim-play-from-bottom {
+  animation: play-from-bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-play-from-top {
+  animation: play-from-top 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-play-from-left {
+  animation: play-from-left 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-play-from-right {
+  animation: play-from-right 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-bomb-impact {
+  animation: bomb-impact 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-countdown-pop,
   .anim-shuffle-left,
@@ -227,7 +307,12 @@ body {
   .anim-card-deal-in,
   .anim-deal-fly-top,
   .anim-deal-fly-left,
-  .anim-deal-fly-right {
+  .anim-deal-fly-right,
+  .anim-play-from-bottom,
+  .anim-play-from-top,
+  .anim-play-from-left,
+  .anim-play-from-right,
+  .anim-bomb-impact {
     animation: none;
   }
 }

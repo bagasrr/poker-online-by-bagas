@@ -100,5 +100,37 @@
   - **Playwright 4-Player E2E (`56ZHPW`):** **ALL PHASE 1G CHECKS PASSED** (waiting di meja hijau tanpa overflow di 4 viewport, countdown + anti-cheat hidden hand, shuffle, deal 13 kartu, pembuka `3♦`, reload reconnect, ronde 1 selesai, rematch countdown + pemenang sebelumnya jalan duluan).
   - `graphify update .`: `315 nodes, 668 edges, 13 communities`.
 
+---
+
+## 2026-12-31 — Usulan Revisi Phase 1H (Bot Testing, Animasi Taruh Kartu & Punggung Kartu Lawan)
+
+### 1. Permintaan User
+- Menambahkan **Bot** supaya tidak perlu membuka 4 tab/browser terpisah saat testing.
+- Menambahkan **animasi penyerahan/lempar kartu ke tengah meja** saat kartu dikeluarkan.
+- Mengganti teks angka sisa kartu lawan dengan **tampilan belakang kartu (card back)** seperti di meja asli.
+
+### 2. Rencana & Usulan Perubahan Kontrak
+- **Perubahan Kontrak (`docs/contracts/api-and-realtime.md`):**
+  - Menambah field opsional `isBot?: boolean` pada `PlayerSeatState` & `SanitizedPlayer`.
+  - Menambah endpoint `POST /api/rooms/[code]/bots` (Host mengisi kursi kosong dengan Bot di fase lobby; tanpa perubahan skema DB `public.rooms`).
+  - Menambah tipe aksi `{ type: 'bot-step' }` pada `POST /api/rooms/[code]/action` agar giliran Bot dieksekusi server-authoritative secara aman di serverless Vercel (idempotent via optimistic concurrency `version`).
+- **UI & Animasi:**
+  - Tombol **"+ Isi Bot"** di tengah meja hijau saat lobby (khusus Host, `playerCount < 4`); Bot bisa dikeluarkan via tombol `Keluarkan` yang sudah ada.
+  - Kipas punggung kartu (`.card-back`) real-time di tiap kursi lawan menggantikan label angka `"X kartu"` (responsif `360px`–`1280px`, tetap aksesibel lewat `aria-label`).
+  - Animasi CSS lempar kartu ke tengah meja sesuai arah kursi pengirim (bawah/kiri/atas/kanan) + efek impact khusus saat Bomb.
+- **Status:** Disetujui user ("gas"). Selesai diimplementasikan & terverifikasi (ronde bersama Bot tetap dihitung di statistik `localStorage` lokal).
+
+### 3. Laporan Penyelesaian Phase 1H
+- **Implementasi:**
+  - Bot AI server-side (`src/lib/games/capsa-banting/bot.ts`) + endpoint `POST /api/rooms/[code]/bots` + aksi `{ type: 'bot-step' }` di `POST /api/rooms/[code]/action` (aman di serverless Vercel, idempotent via optimistic concurrency `version`).
+  - Tombol **"+ Isi Bot (X kursi)"** di tengah meja hijau (`GameTable.tsx`) khusus Host saat menunggu (`playerCount < 4`), dan trigger giliran Bot otomatis berjeda ~`900ms` di `useRoom.ts`.
+  - Tampilan sisa kartu lawan diganti dengan kipas punggung kartu kasino (`.card-back`) sesuai sisa kartu asli (`aria-label="Sisa X kartu"`), nol overflow di `360×800` & `1280×800`.
+  - Animasi lempar/taruh kartu ke tengah meja sesuai arah kursi pengirim (`anim-play-from-bottom/left/top/right`) + efek `anim-bomb-impact` saat Bomb (`prefers-reduced-motion` aman).
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **16/16 passed** (`engine.test.ts` 12 + `bot.test.ts` 4).
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright 1 Pemain + 3 Bot** (`WJSWE4` `360×800`, `59GQ68` `1280×800`): **ALL PHASE 1H CHECKS PASSED** (isi 3 Bot 1 klik, 13 punggung kartu lawan tampil tanpa teks `"13 kartu"`, nol overflow, animasi lempar kartu aktif, Bot jalan otomatis).
+  - `graphify update .`: `334 nodes, 747 edges, 13 communities`.
+
 
 
