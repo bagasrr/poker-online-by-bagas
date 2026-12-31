@@ -346,5 +346,9 @@
   - `graphify update .`: `473 nodes, 1182 edges, 16 communities`.
 - Status: Selesai, terverifikasi, siap push & deploy produksi Vercel.
 
+### 3. Tambahan Permintaan User (`+ Tambah Bot` di Produksi — 1 Bot Acak per Klik)
+- `src/app/api/rooms/[code]/bots/route.ts`: membuka akses `POST /api/rooms/[code]/bots` untuk Host di semua mode (`prod`, `test`, `dev`), diubah menjadi menambahkan tepat **1 Bot acak per klik** (memilih nama acak dari 12 nama Bot & avatar acak unik yang belum dipakai). Kartu tangan Bot tetap 100% tertutup di mode `prod`/`test`.
+- `src/components/GameTable.tsx`: menampilkan tombol **`+ Tambah Bot`** untuk Host di lobby saat kursi `< 4/4` di semua mode.
+
 
 

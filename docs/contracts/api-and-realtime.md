@@ -173,3 +173,7 @@ export interface SanitizedRoomState {
   - **Aturan AFK (90 detik):**
     - Di lobby: pemain AFK dikeluarkan otomatis; jika tidak ada pemain manusia aktif tersisa, ruangan langsung dihapus; jika Host AFK, hak Host pindah ke pemain aktif yang masuk paling awal setelahnya (`joinedAt`).
     - Saat bermain: permainan tetap berjalan (auto-skip saat waktu habis, plus fallback 8 detik bila mode "Tanpa Batas"); saat ronde berikutnya dimulai (`POST /api/rooms/[code]/start`), pemain AFK otomatis dikeluarkan dan ruangan kembali ke lobby jika `< 4` pemain.
+- **Tambah 1 Bot Acak di Semua Mode (`POST /api/rooms/[code]/bots`):**
+  - Tersedia untuk Host di lobby pada semua mode (`prod`, `test`, `dev`).
+  - Setiap klik menambahkan tepat **1 Bot acak** (nama & avatar unik yang belum dipakai di ruangan) ke kursi kosong pertama hingga 4/4 pemain.
+  - Pada mode `prod` dan `test`, kartu tangan Bot tetap 100% tertutup (hanya tampil bagian belakang kartu) hingga ronde selesai.

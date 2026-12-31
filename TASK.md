@@ -147,6 +147,7 @@
 - [x] **2AF.2** Tambah endpoint `GET /api/rooms` (daftar ruangan publik aktif tanpa bocor kartu/token), field `isPublic` (default Privat) di `POST /api/rooms` & `PATCH /api/rooms/[code]/settings`, serta `{ type: 'ping' }` + `{ type: 'disconnect' }` di `action` & `useRoom.ts`
 - [x] **2AF.3** Tambah toggle **Privat | Publik** di Beranda & Lobby meja serta seksi **"Ruangan Publik Aktif"** (auto-refresh 10d + tombol Gabung 1-klik) di `src/app/page.tsx`
 - [x] **2AF.4** Tambah unit test `lifecycle.test.ts`, verifikasi (`test` 29/29, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile `360px`), `graphify update .`, commit, push `master`, dan deploy Vercel produksi
+- [x] **2AF.5** Aktifkan tombol **`+ Tambah Bot`** di semua mode termasuk `prod` (menambah tepat 1 Bot acak per klik dengan nama & avatar unik, kartu Bot tetap tertutup di `prod`), verifikasi & deploy produksi Vercel
 
 ### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
 - [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence

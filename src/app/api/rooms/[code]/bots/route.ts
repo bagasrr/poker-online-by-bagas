@@ -1,12 +1,26 @@
+import { randomInt } from 'node:crypto';
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS, type PlayerSeatState } from '@/lib/games/capsa-banting/types';
 import { createPlayerIdentity, jsonNoStore, mutateRoom } from '@/lib/rooms/store';
-import { defaultAvatarForSeat } from '@/lib/social/catalog';
+import { AVATAR_IDS } from '@/lib/social/catalog';
 
 export const dynamic = 'force-dynamic';
 
-const BOT_NAMES = ['Bot Budi', 'Bot Citra', 'Bot Deni', 'Bot Sari'];
+const BOT_NAMES = [
+  'Bot Budi',
+  'Bot Citra',
+  'Bot Deni',
+  'Bot Sari',
+  'Bot Raka',
+  'Bot Naya',
+  'Bot Dimas',
+  'Bot Kiki',
+  'Bot Tono',
+  'Bot Mira',
+  'Bot Galih',
+  'Bot Wulan',
+];
 
 export async function POST(
   request: Request,
@@ -14,13 +28,6 @@ export async function POST(
 ): Promise<Response> {
   try {
     const appMode = getAppMode();
-    if (appMode !== 'dev') {
-      return jsonNoStore(
-        { error: 'Bot hanya tersedia pada mode pengembangan. Undang teman untuk bermain bersama.' },
-        403,
-      );
-    }
-
     const { code } = await context.params;
     const token = request.headers.get('x-player-token')?.trim() ?? '';
     if (!token) {
@@ -43,42 +50,57 @@ export async function POST(
       }
 
       myId = me.id;
-      const missing = MAX_PLAYERS - room.players.length;
-      if (missing <= 0) {
-        return { ok: true, room, changed: false };
+      if (room.players.length >= MAX_PLAYERS) {
+        return { ok: false, status: 409, error: 'Ruangan sudah penuh (4/4 pemain).' };
       }
 
       const usedSeats = new Set(room.players.map((p) => p.seatIndex));
+      let seatIndex = 0;
+      while (usedSeats.has(seatIndex) && seatIndex < MAX_PLAYERS) seatIndex += 1;
+
       const usedNames = new Set(room.players.map((p) => p.nickname));
-      const added: PlayerSeatState[] = [];
+      const availableNames = BOT_NAMES.filter((n) => !usedNames.has(n));
+      const botName =
+        availableNames.length > 0
+          ? availableNames[randomInt(availableNames.length)]!
+          : `Bot ${seatIndex + 1}`;
 
-      for (let seat = 0; seat < MAX_PLAYERS; seat += 1) {
-        if (usedSeats.has(seat)) continue;
-        const identity = createPlayerIdentity();
-        const botName =
-          BOT_NAMES.find((n) => !usedNames.has(n)) ?? `Bot ${seat + 1}`;
-        usedNames.add(botName);
-        added.push({
-          id: identity.id,
-          token: `bot:${identity.token}`,
-          nickname: botName,
-          avatar: defaultAvatarForSeat(seat),
-          seatIndex: seat,
-          isHost: false,
-          isBot: true,
-          isConnected: true,
-          hand: [],
-        });
-      }
+      const usedAvatars = new Set(room.players.map((p) => p.avatar).filter(Boolean));
+      const availableAvatars = AVATAR_IDS.filter((id) => !usedAvatars.has(id));
+      const avatarPool = availableAvatars.length > 0 ? availableAvatars : AVATAR_IDS;
+      const botAvatar = avatarPool[randomInt(avatarPool.length)]!;
 
-      const players = [...room.players, ...added].sort((a, b) => a.seatIndex - b.seatIndex);
+      const identity = createPlayerIdentity();
+      const newBot: PlayerSeatState = {
+        id: identity.id,
+        token: `bot:${identity.token}`,
+        nickname: botName,
+        avatar: botAvatar,
+        seatIndex,
+        isHost: false,
+        isBot: true,
+        isConnected: true,
+        joinedAt: now,
+        lastSeenAt: now,
+        hand: [],
+      };
+
+      const players = [
+        ...room.players.map((p) =>
+          p.id === me.id
+            ? { ...p, isConnected: true, lastSeenAt: now, disconnectedAt: undefined }
+            : p,
+        ),
+        newBot,
+      ].sort((a, b) => a.seatIndex - b.seatIndex);
+
       return {
         ok: true,
         room: {
           ...room,
           version: room.version + 1,
           players,
-          lastActionText: `${added.length} Bot ditambahkan. Meja siap dimulai (${players.length}/${MAX_PLAYERS}).`,
+          lastActionText: `${botName} bergabung ke meja (${players.length}/${MAX_PLAYERS}).`,
           updatedAt: now,
         },
       };

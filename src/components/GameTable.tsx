@@ -659,8 +659,8 @@ export function GameTable({
             onSwitched={(next) => {
               onNotify(
                 next === 'dev'
-                  ? 'Mode Dev aktif: Bot & intip kartu tersedia.'
-                  : 'Mode Test aktif: aturan PvP penuh seperti produksi.',
+                  ? 'Mode Dev aktif: kartu lawan/Bot terlihat.'
+                  : 'Mode Test aktif: kartu lawan/Bot tertutup seperti produksi.',
               );
               onModeChanged?.();
             }}
@@ -904,14 +904,15 @@ export function GameTable({
 
               {isHost ? (
                 <div className="flex flex-col items-center gap-1.5 w-full max-w-[230px]">
-                  {isDevMode && playerCount < MAX_PLAYERS && (
+                  {playerCount < MAX_PLAYERS && (
                     <button
                       type="button"
+                      data-testid="add-bot-btn"
                       disabled={busy}
                       onClick={() => void onFillBots()}
                       className="w-full px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-emerald-600/80 hover:bg-emerald-500 text-white border border-emerald-300/35 disabled:opacity-45 transition"
                     >
-                      + Isi Bot ({MAX_PLAYERS - playerCount} kursi)
+                      + Tambah Bot
                     </button>
                   )}
                   <button
