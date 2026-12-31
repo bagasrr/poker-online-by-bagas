@@ -133,10 +133,25 @@
 
 ---
 
-## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
-- [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
-- [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login
-- [ ] **2.3** Fitur migrasi/sinkronisasi statistik dari `localStorage` ke akun saat login pertama kali
+## Phase 2 — Roadmap 3 Gelombang (Big Two UX, Voice Chat, Akun Opsional & Cloud Winrate)
+
+### Phase 2A — Gelombang 1: Rebrand Big Two, Layout Meja Adaptif, Avatar & Stiker Reaksi
+- [x] **2A.1** Rebrand seluruh wording user-facing dari *"Capsa Banting"* menjadi **`Big Two`** (`layout.tsx`, `page.tsx`, `room/[code]/page.tsx`, `GameTable.tsx`, `RoundResultModal.tsx`, `docs/`)
+- [x] **2A.2** Tambah katalog 8 avatar SVG lucu (Kucing Oren, Kucing Tuxedo, Kucing Kece, Shiba, Panda, Rubah, Burung Hantu, Robot) di `src/lib/social/catalog.ts` + `src/components/PlayerAvatar.tsx`, simpan di `localStorage` dan sertakan di `SanitizedRoomState`
+- [x] **2A.3** Desain ulang layout meja adaptif di `GameTable.tsx` (Desktop & Landscape: rel samping kiri-kanan ala Texas Hold'em dengan zona atas lega; HP Portrait: 3 avatar kompak sejajar + oval hijau selebar layar) + Top Stage khusus Banner Combo (`FLUSH!`, `FULL HOUSE!`, `BOMB!`) & Countdown
+- [x] **2A.4** Tambah Stiker Reaksi Tengil real-time (`POST /api/rooms/[code]/emote` + Broadcast `room_emote` / SSE + popover 6 stiker + gelembung di avatar + SFX), alarm merah **`1 KARTU!`**, dan mahkota pemegang kendali meja (`👑`)
+- [x] **2A.5** Verifikasi (`test` 24/24, `typecheck`, `lint`, `build`, Playwright Desktop `1280×800`, HP Portrait `360×800`, Landscape `844×390`), `graphify update .`, commit, push `master`, dan deploy produksi Vercel
+
+### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
+- [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence
+- [ ] **2B.2** Kontrol Voice di meja: tombol Gabung Voice (izin mic), Mute/Unmute, ring hijau menyala saat bicara, dan mute per-pemain
+
+### Phase 2C — Gelombang 3: Akun Opsional (Email OTP + Google OAuth Ber-Flag Env), Custom Avatar & Cloud Winrate
+- [ ] **2C.1** Integrasi Supabase Auth (`@supabase/ssr`) opsional dengan feature flag env (`NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED` & `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`)
+- [ ] **2C.2** Migrasi tabel `public.profiles` + `public.player_stats` (RLS ketat) + bucket Supabase Storage `avatars` untuk upload foto profil custom
+- [ ] **2C.3** Pencatatan winrate server-side untuk akun login + fitur migrasi satu kali dari `localStorage` ke akun saat pertama kali login
+
+### Backlog Lanjutan
 - [ ] **2.4** Theme Switcher (tambahan tema meja di luar Classic Casino Dark Green)
-- [ ] **2.5** Ekspansi Multi-Game (Capsa Susun / Texas Hold'em) & Bot AI opsional
+- [ ] **2.5** Ekspansi Multi-Game (Capsa Susun / Texas Hold'em)
 - [x] **2.6** Deploy produksi ke Vercel + koneksi project Supabase (`supabase db push`)

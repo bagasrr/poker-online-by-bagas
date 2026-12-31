@@ -1,3 +1,4 @@
+import { defaultAvatarForSeat, sanitizeAvatarId } from '@/lib/social/catalog';
 import { canBeat, evaluateCombo } from './combos';
 import { dealFourHands } from './deck';
 import {
@@ -485,6 +486,8 @@ export function sanitizeRoomForPlayer(
         return {
           id: p.id,
           nickname: p.nickname,
+          avatar: p.avatar ? sanitizeAvatarId(p.avatar) : defaultAvatarForSeat(p.seatIndex),
+          ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
           seatIndex: p.seatIndex,
           isHost: p.isHost,
           ...(p.isBot ? { isBot: true } : {}),

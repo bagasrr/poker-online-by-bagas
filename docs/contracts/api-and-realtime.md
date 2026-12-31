@@ -140,3 +140,18 @@ export interface SanitizedRoomState {
   "playerToken": "..."
 }
 ```
+
+---
+
+## 6. Pembaruan Fase 2A (Gelombang 1 — Big Two, Avatar & Stiker Reaksi)
+
+- **Wording UI:** Game mode `gameType: 'capsa-banting'` ditampilkan ke pengguna sebagai **`Big Two`** (kode internal tetap `'capsa-banting'` untuk menjaga kompatibilitas data `localStorage` dan tabel `public.rooms`).
+- **Avatar Pemain:**
+  - `POST /api/rooms` dan `POST /api/rooms/[code]/join` menerima field opsional `avatar?: AvatarId` (`cat-orange | cat-tuxedo | cat-cool | shiba | panda | fox | owl | robot`; default `cat-orange`).
+  - Setiap pemain di `SanitizedRoomState.players` memuat `avatar: AvatarId` dan opsional `avatarUrl?: string | null` (siap untuk custom avatar saat login di Gelombang 3).
+  - `LocalStatsV1` (`poker_online_stats_v1`) ikut menyimpan `avatar: AvatarId`.
+- **Stiker Reaksi Real-Time (`POST /api/rooms/[code]/emote`):**
+  - Header: `x-player-token`
+  - Body: `{ "emoteId": "ngakak" | "bomb" | "lama" | "gacor" | "ampun" | "santai" }`
+  - Cooldown anti-spam `1400ms` per pemain (`429` jika terlalu cepat).
+  - Stateless (tanpa penulisan ke Postgres): mendorong event Broadcast `room_emote` dengan payload `{ id, seatIndex, nickname, emoteId, sentAt }` via Supabase Realtime Broadcast (`httpSend`) dan SSE lokal (`/api/rooms/[code]/events`).

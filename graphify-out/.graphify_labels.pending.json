@@ -1,23 +1,17 @@
 {
   "0": "types.ts",
   "1": "store.ts",
-  "2": "localStats.ts",
+  "2": "catalog.ts",
   "3": "Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)",
   "4": "GameTable.tsx",
   "5": "package.json",
   "6": "compilerOptions",
   "7": "Traceability Log (`poker-online`)",
   "8": "Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)",
-  "9": "Master Backlog (`poker-online`)",
+  "9": "useRoom.ts",
   "10": "Global AI Agent Instructions (`poker-online`)",
-  "11": "next",
-  "12": "2026-12-28 — Riset Awal, Diskusi Arsitektur & Draft PRD v1",
-  "13": "SanitizedPlayer",
-  "14": "SanitizedRoomState",
+  "11": "store.ts",
+  "12": "20261231041509_grant_service_role_rooms.sql",
   "16": "20261228000001_create_rooms.sql",
-  "17": "postcss.config.mjs",
-  "19": "2026-12-28 — Penyesuaian Stack Full Ekosistem Vercel (Next.js + Supabase) & Mulai Eksekusi MVP",
-  "20": "2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)",
-  "21": "2026-12-31 — Usulan Revisi Phase 1L (Turn Spotlight, Stiker Combo, Sound Effect & Fix Mobile Header DEV)",
-  "23": "SanitizedRoomState"
+  "17": "postcss.config.mjs"
 }

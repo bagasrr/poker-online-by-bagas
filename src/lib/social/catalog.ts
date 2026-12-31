@@ -1,0 +1,91 @@
+export const AVATAR_IDS = [
+  'cat-orange',
+  'cat-tuxedo',
+  'cat-cool',
+  'shiba',
+  'panda',
+  'fox',
+  'owl',
+  'robot',
+] as const;
+
+export type AvatarId = (typeof AVATAR_IDS)[number];
+
+export interface AvatarMeta {
+  id: AvatarId;
+  label: string;
+  bg: string;
+  ring: string;
+}
+
+export const AVATAR_LIST: readonly AvatarMeta[] = [
+  { id: 'cat-orange', label: 'Kucing Oren', bg: '#f59e0b', ring: '#fde68a' },
+  { id: 'cat-tuxedo', label: 'Kucing Tuxedo', bg: '#334155', ring: '#cbd5e1' },
+  { id: 'cat-cool', label: 'Kucing Kece', bg: '#7c3aed', ring: '#ddd6fe' },
+  { id: 'shiba', label: 'Shiba', bg: '#ea580c', ring: '#fed7aa' },
+  { id: 'panda', label: 'Panda', bg: '#0f766e', ring: '#99f6e4' },
+  { id: 'fox', label: 'Rubah', bg: '#dc2626', ring: '#fecaca' },
+  { id: 'owl', label: 'Burung Hantu', bg: '#4f46e5', ring: '#c7d2fe' },
+  { id: 'robot', label: 'Robot', bg: '#0284c7', ring: '#bae6fd' },
+];
+
+export const DEFAULT_AVATAR_ID: AvatarId = 'cat-orange';
+
+const AVATAR_SET = new Set<string>(AVATAR_IDS);
+
+export function sanitizeAvatarId(raw: unknown): AvatarId {
+  if (typeof raw === 'string' && AVATAR_SET.has(raw)) {
+    return raw as AvatarId;
+  }
+  return DEFAULT_AVATAR_ID;
+}
+
+export function defaultAvatarForSeat(seatIndex: number): AvatarId {
+  const pool: AvatarId[] = ['cat-tuxedo', 'shiba', 'panda', 'cat-cool'];
+  return pool[Math.abs(seatIndex) % pool.length] ?? DEFAULT_AVATAR_ID;
+}
+
+export const EMOTE_IDS = [
+  'ngakak',
+  'bomb',
+  'lama',
+  'gacor',
+  'ampun',
+  'santai',
+] as const;
+
+export type EmoteId = (typeof EMOTE_IDS)[number];
+
+export interface EmoteMeta {
+  id: EmoteId;
+  emoji: string;
+  text: string;
+  tone: string;
+}
+
+export const EMOTE_LIST: readonly EmoteMeta[] = [
+  { id: 'ngakak', emoji: '😹', text: 'Hahaha!', tone: 'bg-amber-400 text-[#1b0e02] border-amber-200' },
+  { id: 'bomb', emoji: '😈', text: 'Awas Bomb!', tone: 'bg-rose-600 text-white border-rose-200' },
+  { id: 'lama', emoji: '⏰', text: 'Cepetan woy!', tone: 'bg-orange-500 text-white border-orange-200' },
+  { id: 'gacor', emoji: '🔥', text: 'Gacor!', tone: 'bg-emerald-500 text-[#052014] border-emerald-200' },
+  { id: 'ampun', emoji: '😭', text: 'Ampun Bos', tone: 'bg-sky-500 text-white border-sky-200' },
+  { id: 'santai', emoji: '🥶', text: 'Santai aja', tone: 'bg-indigo-500 text-white border-indigo-200' },
+];
+
+const EMOTE_MAP = new Map<string, EmoteMeta>(EMOTE_LIST.map((e) => [e.id, e]));
+
+export function isValidEmoteId(raw: unknown): raw is EmoteId {
+  return typeof raw === 'string' && EMOTE_MAP.has(raw);
+}
+
+export function getEmoteMeta(id: string): EmoteMeta | null {
+  return EMOTE_MAP.get(id) ?? null;
+}
+
+export interface RoomEmoteEvent {
+  id: string;
+  seatIndex: number;
+  nickname: string;
+  emoteId: EmoteId;
+  sentAt: number;
+}

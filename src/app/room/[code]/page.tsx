@@ -3,17 +3,21 @@
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GameTable } from '@/components/GameTable';
+import { AvatarPicker } from '@/components/PlayerAvatar';
 import { useRoom } from '@/hooks/useRoom';
-import { getSavedNickname } from '@/lib/storage/localStats';
+import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
+import { getSavedAvatar, getSavedNickname, saveAvatar } from '@/lib/storage/localStats';
 
 export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
   const router = useRouter();
   const room = useRoom(code);
   const [nickname, setNickname] = useState('');
+  const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
 
   useEffect(() => {
     setNickname(getSavedNickname());
+    setAvatar(getSavedAvatar());
   }, []);
 
   const handleLeave = async () => {
@@ -26,7 +30,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
       <main className="min-h-[100dvh] flex items-center justify-center p-4">
         <div className="panel-card rounded-2xl px-6 py-5 text-center space-y-2">
           <p className="text-sm font-semibold text-[var(--accent-gold)]">Memuat ruangan...</p>
-          <p className="text-xs text-[var(--text-muted)]">Menyiapkan meja Capsa Banting untukmu.</p>
+          <p className="text-xs text-[var(--text-muted)]">Menyiapkan meja Big Two untukmu.</p>
         </div>
       </main>
     );
@@ -39,7 +43,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         <div className="w-full max-w-md panel-card rounded-2xl p-6 space-y-5 shadow-2xl">
           <div className="text-center space-y-1">
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
-              Undangan Meja Capsa Banting
+              Undangan Meja Big Two
             </p>
             <h1 className="text-3xl font-extrabold tracking-widest">
               {code.toUpperCase()}
@@ -61,7 +65,8 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                void room.joinRoom(nickname);
+                saveAvatar(avatar);
+                void room.joinRoom(nickname, avatar);
               }}
               className="space-y-3"
             >
@@ -76,6 +81,13 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
                 onChange={(e) => setNickname(e.target.value.slice(0, 18))}
                 placeholder="Contoh: Raka"
                 className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-base"
+              />
+              <AvatarPicker
+                value={avatar}
+                onChange={(next) => {
+                  setAvatar(next);
+                  saveAvatar(next);
+                }}
               />
               <button
                 type="submit"
@@ -120,6 +132,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         remainingSeconds={room.remainingSeconds}
         introPhase={room.introPhase}
         countdownSeconds={room.countdownSeconds}
+        activeEmotes={room.activeEmotes}
         busy={room.busy}
         onUpdateTimer={room.updateTimer}
         onKick={room.kickPlayer}
@@ -128,6 +141,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         onRematchReady={room.markRematchReady}
         onPlay={room.playCards}
         onPass={room.passTurn}
+        onSendEmote={room.sendEmote}
         onLeave={handleLeave}
         onNotify={room.showNotice}
         onModeChanged={() => void room.refresh()}

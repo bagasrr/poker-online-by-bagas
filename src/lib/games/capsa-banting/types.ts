@@ -1,3 +1,5 @@
+import type { AvatarId } from '@/lib/social/catalog';
+
 export type GameType = 'capsa-banting';
 
 export type Suit = 'D' | 'C' | 'H' | 'S';
@@ -61,6 +63,8 @@ export interface PlayerSeatState {
   id: string;
   token: string;
   nickname: string;
+  avatar?: AvatarId;
+  avatarUrl?: string | null;
   seatIndex: number;
   isHost: boolean;
   isBot?: boolean;
@@ -99,6 +103,8 @@ export interface RoomState {
 export interface SanitizedPlayer {
   id: string;
   nickname: string;
+  avatar: AvatarId;
+  avatarUrl?: string | null;
   seatIndex: number;
   isHost: boolean;
   isBot?: boolean;

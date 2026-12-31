@@ -1,5 +1,5 @@
 import { isValidRoomCode, normalizeRoomCode } from '@/lib/rooms/store';
-import { subscribeLocalRoom } from '@/lib/supabase/server';
+import { subscribeLocalEmotes, subscribeLocalRoom } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +30,16 @@ export async function GET(
         }
       });
 
+      const unsubscribeEmotes = subscribeLocalEmotes(code, (emote) => {
+        try {
+          controller.enqueue(
+            encoder.encode(`event: room_emote\ndata: ${JSON.stringify(emote)}\n\n`),
+          );
+        } catch {
+          // Stream closed
+        }
+      });
+
       const keepAlive = setInterval(() => {
         try {
           controller.enqueue(encoder.encode(': ping\n\n'));
@@ -41,6 +51,7 @@ export async function GET(
       cleanup = () => {
         clearInterval(keepAlive);
         unsubscribe();
+        unsubscribeEmotes();
         try {
           controller.close();
         } catch {

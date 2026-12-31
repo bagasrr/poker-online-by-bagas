@@ -300,5 +300,30 @@
 - `POST /api/rooms/<code>/bots` → `403` (Bot nonaktif di `prod`)
 - Data room smoke test dibersihkan dari `public.rooms` (`remaining_rows: 0`).
 
+---
+
+## 2026-12-31 — Rencana & Implementasi Phase 2A (Gelombang 1: Big Two, Layout Adaptif, Avatar & Stiker Reaksi)
+
+### 1. Keputusan User (Roadmap 3 Gelombang)
+- **Urutan:** Bertahap Gelombang 1 → 2 → 3 (setiap gelombang selesai langsung diuji & deploy ke Vercel).
+- **Wording:** Ganti semua label user-facing `"Capsa Banting"` → **`Big Two`**.
+- **Layout meja:** **Adaptif** — Desktop & Landscape: rel samping kiri-kanan ala Texas Hold'em dengan zona atas 100% lega untuk Banner Combo (`FLUSH!`, `FULL HOUSE!`, `BOMB!`) & Countdown; HP Portrait: 3 avatar kompak sejajar di atas banner agar oval hijau selebar layar.
+- **Gelombang 3 (Login Opsional):** Email OTP + Google OAuth dengan **feature flag di env** agar OTP bisa dinonaktifkan sewaktu-waktu jika kuota gratis terbatas dan fallback mulus ke Google OAuth.
+
+### 2. Implementasi Gelombang 1
+- `src/lib/social/catalog.ts` & `__tests__/catalog.test.ts`: 8 avatar preset (3 kucing lucu + 5 hewan/robot) + 6 stiker reaksi tengil + sanitizer & validator.
+- `src/components/PlayerAvatar.tsx`: ilustrasi SVG crisp ringan + dukungan `avatarUrl` untuk Gelombang 3 + `AvatarPicker`.
+- `src/app/api/rooms/[code]/emote/route.ts`, `src/lib/supabase/server.ts`, `src/app/api/rooms/[code]/events/route.ts`, `src/hooks/useRoom.ts`: stiker reaksi real-time stateless via Supabase Realtime Broadcast (`room_emote`) + SSE lokal dengan cooldown 1,4 detik.
+- `src/components/GameTable.tsx` & `PlayingCard.tsx`: layout adaptif Texas Hold'em + Top Stage Banner + gelembung stiker reaksi + alarm merah **`1 KARTU!`** (+ `playLowCardAlertSfx`) + mahkota kendali meja (`👑`) + penyesuaian tinggi khusus landscape `844×390`.
+- **Hasil Verifikasi Gelombang 1:**
+  - `npm run test` (Vitest): **24/24 passed** (`appMode` 2 + `catalog` 3 + `bot` 5 + `engine` 14).
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright (`APP_MODE=dev`):**
+    - Desktop `1280×800`: wording **Big Two** bersih, 8 avatar tampil, rel samping kiri-kanan rapi, Banner Combo **`STRAIGHT A-5!`** di Top Stage bebas tumpukan kartu, emote `😹 Hahaha!` tampil.
+    - Mobile Portrait `360×800`: 3 avatar kompak sejajar di atas, lebar oval hijau penuh `344px`, nol overflow.
+    - Mobile Landscape `844×390`: rel samping rapi + kartu tangan & oval bersih tanpa tumpang tindih.
+  - `graphify update .`: `449 nodes, 1091 edges, 15 communities`.
+- Status: Selesai, terverifikasi, siap push & deploy produksi Vercel.
+
 
 

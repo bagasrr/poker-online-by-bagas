@@ -3,12 +3,16 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ModeToggle } from '@/components/ModeToggle';
+import { AvatarPicker } from '@/components/PlayerAvatar';
 import type { TurnTimerOption } from '@/lib/games/capsa-banting/types';
+import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import {
   type GameStats,
   getGameStats,
+  getSavedAvatar,
   getSavedNickname,
   resetGameStats,
+  saveAvatar,
   saveNickname,
   saveRoomSession,
 } from '@/lib/storage/localStats';
@@ -24,6 +28,7 @@ function HomeContent() {
   const searchParams = useSearchParams();
 
   const [nickname, setNickname] = useState('');
+  const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
   const [roomCode, setRoomCode] = useState('');
   const [turnTimer, setTurnTimer] = useState<TurnTimerOption>(20);
   const [stats, setStats] = useState<GameStats>({
@@ -40,6 +45,7 @@ function HomeContent() {
 
   useEffect(() => {
     setNickname(getSavedNickname());
+    setAvatar(getSavedAvatar());
     setStats(getGameStats('capsa-banting'));
     const codeFromUrl = searchParams.get('room');
     if (codeFromUrl) {
@@ -51,6 +57,11 @@ function HomeContent() {
     const trimmed = val.slice(0, 18);
     setNickname(trimmed);
     setError(null);
+  };
+
+  const handleAvatarChange = (next: AvatarId) => {
+    setAvatar(next);
+    saveAvatar(next);
   };
 
   const handleCreateRoom = async () => {
@@ -67,6 +78,7 @@ function HomeContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nickname: clean,
+          avatar,
           gameType: 'capsa-banting',
           turnTimerSeconds: turnTimer,
         }),
@@ -83,6 +95,7 @@ function HomeContent() {
       }
 
       saveNickname(clean);
+      saveAvatar(avatar);
       saveRoomSession(data.roomCode, {
         playerId: data.playerId,
         playerToken: data.playerToken,
@@ -114,7 +127,7 @@ function HomeContent() {
       const res = await fetch(`/api/rooms/${cleanCode}/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nickname: cleanNick }),
+        body: JSON.stringify({ nickname: cleanNick, avatar }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -127,6 +140,7 @@ function HomeContent() {
       }
 
       saveNickname(cleanNick);
+      saveAvatar(avatar);
       saveRoomSession(cleanCode, {
         playerId: data.playerId,
         playerToken: data.playerToken,
@@ -157,10 +171,10 @@ function HomeContent() {
             <ModeToggle />
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Meja <span className="text-[var(--accent-gold)]">Kartu</span> Online
+            Meja <span className="text-[var(--accent-gold)]">Big Two</span> Online
           </h1>
           <p className="text-sm sm:text-base text-[var(--text-muted)] max-w-xl mx-auto">
-            Buat ruangan privat, bagikan kode 6 karakter, dan langsung main Capsa Banting dari HP maupun laptop.
+            Buat ruangan privat, bagikan kode 6 karakter, dan langsung main Big Two bareng teman dari HP maupun laptop.
           </p>
         </header>
 
@@ -179,14 +193,15 @@ function HomeContent() {
               placeholder="Contoh: Bagas"
               className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-base placeholder:text-white/35"
             />
+            <AvatarPicker value={avatar} onChange={handleAvatarChange} />
             <p className="text-xs text-[var(--text-muted)]">
-              Disimpan otomatis di perangkat ini supaya tidak perlu ketik ulang.
+              Nama &amp; avatar disimpan otomatis di perangkat ini.
             </p>
           </div>
 
           <div className="md:col-span-2 panel-card rounded-2xl p-5 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Statistik Capsa Banting</p>
+              <p className="text-sm font-semibold">Statistik Big Two</p>
               {!confirmReset ? (
                 <button
                   type="button"
@@ -264,7 +279,7 @@ function HomeContent() {
                 <div className="grid grid-cols-1 gap-2">
                   <div className="rounded-xl border border-[var(--accent-gold)] bg-[var(--accent-gold-soft)] px-3.5 py-2.5 flex items-center justify-between">
                     <div>
-                      <p className="font-bold text-sm text-[var(--accent-gold)]">Capsa Banting (Big Two)</p>
+                      <p className="font-bold text-sm text-[var(--accent-gold)]">Big Two</p>
                       <p className="text-[11px] text-[var(--text-muted)]">4 pemain • 13 kartu</p>
                     </div>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-gold)] text-[#0c2118]">
@@ -346,7 +361,7 @@ function HomeContent() {
                 />
               </div>
               <div className="rounded-xl bg-black/20 border border-white/10 p-3 text-xs text-[var(--text-muted)] space-y-1">
-                <p className="font-semibold text-[var(--text-primary)]">Aturan Singkat Capsa Banting:</p>
+                <p className="font-semibold text-[var(--text-primary)]">Aturan Singkat Big Two:</p>
                 <p>• Urutan nilai: 3 terlemah sampai 2 terkuat. Kembang: ♦ &lt; ♣ &lt; ♥ &lt; ♠.</p>
                 <p>• Ronde pertama dibuka pemegang 3♦. Bomb (Four of a Kind / Straight Flush) bisa memotong kartu 2 tunggal.</p>
               </div>

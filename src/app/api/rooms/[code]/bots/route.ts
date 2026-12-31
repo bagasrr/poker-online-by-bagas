@@ -2,6 +2,7 @@ import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS, type PlayerSeatState } from '@/lib/games/capsa-banting/types';
 import { createPlayerIdentity, jsonNoStore, mutateRoom } from '@/lib/rooms/store';
+import { defaultAvatarForSeat } from '@/lib/social/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +62,7 @@ export async function POST(
           id: identity.id,
           token: `bot:${identity.token}`,
           nickname: botName,
+          avatar: defaultAvatarForSeat(seat),
           seatIndex: seat,
           isHost: false,
           isBot: true,

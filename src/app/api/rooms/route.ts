@@ -1,6 +1,7 @@
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import type { RoomState } from '@/lib/games/capsa-banting/types';
+import { sanitizeAvatarId } from '@/lib/social/catalog';
 import {
   createPlayerIdentity,
   createRoom,
@@ -23,6 +24,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const gameType = validateGameType(body.gameType);
     const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
+    const avatar = sanitizeAvatarId(body.avatar);
     const identity = createPlayerIdentity();
     const now = Date.now();
 
@@ -41,6 +43,7 @@ export async function POST(request: Request): Promise<Response> {
             id: identity.id,
             token: identity.token,
             nickname: nickCheck.nickname,
+            avatar,
             seatIndex: 0,
             isHost: true,
             isConnected: true,

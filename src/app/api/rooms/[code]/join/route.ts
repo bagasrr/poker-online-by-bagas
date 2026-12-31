@@ -1,6 +1,7 @@
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
+import { sanitizeAvatarId } from '@/lib/social/catalog';
 import {
   createPlayerIdentity,
   jsonNoStore,
@@ -74,6 +75,7 @@ export async function POST(
       while (usedSeats.has(seatIndex) && seatIndex < MAX_PLAYERS) seatIndex += 1;
 
       const identity = createPlayerIdentity();
+      const avatar = sanitizeAvatarId(body.avatar);
       resolvedId = identity.id;
       resolvedToken = identity.token;
 
@@ -83,6 +85,7 @@ export async function POST(
           id: identity.id,
           token: identity.token,
           nickname: nickCheck.nickname,
+          avatar,
           seatIndex,
           isHost: false,
           isConnected: true,

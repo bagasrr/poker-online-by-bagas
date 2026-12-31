@@ -2,6 +2,7 @@
 
 import { MAX_PLAYERS, type SanitizedRoomState } from '@/lib/games/capsa-banting/types';
 import { getGameStats } from '@/lib/storage/localStats';
+import { PlayerAvatar } from './PlayerAvatar';
 import { PlayingCard } from './PlayingCard';
 
 interface RoundResultModalProps {
@@ -105,6 +106,12 @@ export function RoundResultModal({
                     >
                       {badgeText}
                     </span>
+                    <PlayerAvatar
+                      avatar={player.avatar}
+                      avatarUrl={player.avatarUrl}
+                      alt={player.nickname}
+                      size="xs"
+                    />
                     <p className="font-semibold text-sm truncate">
                       {player.nickname}
                       {player.id === state.myPlayerId ? ' (Kamu)' : ''}

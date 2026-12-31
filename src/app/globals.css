@@ -420,6 +420,33 @@ body {
   animation: timer-urgent 0.75s ease-in-out infinite;
 }
 
+@keyframes emote-bubble-pop {
+  0% {
+    transform: scale(0.5) translate3d(0, 8px, 0);
+    opacity: 0;
+  }
+  16% {
+    transform: scale(1.08) translate3d(0, -2px, 0);
+    opacity: 1;
+  }
+  28% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  84% {
+    transform: scale(1) translate3d(0, -2px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.9) translate3d(0, -10px, 0);
+    opacity: 0;
+  }
+}
+
+.anim-emote-pop {
+  animation: emote-bubble-pop 2.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-countdown-pop,
   .anim-shuffle-left,
@@ -438,7 +465,8 @@ body {
   .anim-latest-glow,
   .anim-sticker-pop,
   .anim-turn-pulse,
-  .anim-timer-urgent {
+  .anim-timer-urgent,
+  .anim-emote-pop {
     animation: none;
   }
 }

@@ -157,3 +157,19 @@ export function playComboSfx(comboType: ComboType, comboLabel: string, wasBomb: 
 
   speakCallout(toSpokenLabel(comboType, comboLabel, wasBomb));
 }
+
+export function playEmoteSfx(): void {
+  if (isSoundMuted()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  playTone(ctx, 660, 0, 0.08, 'sine', 0.09);
+  playTone(ctx, 990, 0.06, 0.12, 'triangle', 0.1);
+}
+
+export function playLowCardAlertSfx(): void {
+  if (isSoundMuted()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  playTone(ctx, 880, 0, 0.1, 'square', 0.06);
+  playTone(ctx, 880, 0.14, 0.12, 'square', 0.06);
+}

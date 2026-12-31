@@ -1,4 +1,5 @@
 import type { GameType } from '@/lib/games/capsa-banting/types';
+import { type AvatarId, DEFAULT_AVATAR_ID, sanitizeAvatarId } from '@/lib/social/catalog';
 
 export interface GameStats {
   gamesPlayed: number;
@@ -12,6 +13,7 @@ export interface GameStats {
 export interface LocalStatsV1 {
   version: 1;
   nickname: string;
+  avatar: AvatarId;
   theme: 'classic-green';
   byGame: Partial<Record<GameType, GameStats>>;
   recordedRounds: string[];
@@ -40,6 +42,7 @@ function defaultStore(): LocalStatsV1 {
   return {
     version: 1,
     nickname: '',
+    avatar: DEFAULT_AVATAR_ID,
     theme: 'classic-green',
     byGame: {
       'capsa-banting': emptyGameStats(),
@@ -58,6 +61,7 @@ export function loadLocalStats(): LocalStatsV1 {
     return {
       version: 1,
       nickname: typeof parsed.nickname === 'string' ? parsed.nickname : '',
+      avatar: sanitizeAvatarId(parsed.avatar),
       theme: 'classic-green',
       byGame: {
         'capsa-banting': {
@@ -90,6 +94,15 @@ export function getSavedNickname(): string {
 export function saveNickname(nickname: string): void {
   const current = loadLocalStats();
   saveLocalStats({ ...current, nickname: nickname.trim().slice(0, 18) });
+}
+
+export function getSavedAvatar(): AvatarId {
+  return loadLocalStats().avatar;
+}
+
+export function saveAvatar(avatar: AvatarId): void {
+  const current = loadLocalStats();
+  saveLocalStats({ ...current, avatar: sanitizeAvatarId(avatar) });
 }
 
 export function getGameStats(gameType: GameType = 'capsa-banting'): GameStats {

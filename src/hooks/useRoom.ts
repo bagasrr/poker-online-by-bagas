@@ -10,9 +10,17 @@ import {
   getIntroPhase,
 } from '@/lib/games/capsa-banting/types';
 import {
+  type AvatarId,
+  type EmoteId,
+  type RoomEmoteEvent,
+  isValidEmoteId,
+} from '@/lib/social/catalog';
+import {
   clearRoomSession,
+  getSavedAvatar,
   loadRoomSession,
   recordRoundResult,
+  saveAvatar,
   saveNickname,
   saveRoomSession,
 } from '@/lib/storage/localStats';
@@ -36,10 +44,11 @@ interface UseRoomReturn {
   remainingSeconds: number | null;
   introPhase: IntroPhase;
   countdownSeconds: number | null;
+  activeEmotes: Record<number, RoomEmoteEvent>;
   clearError: () => void;
   showNotice: (msg: string) => void;
   refresh: () => Promise<void>;
-  joinRoom: (nickname: string) => Promise<boolean>;
+  joinRoom: (nickname: string, avatar?: AvatarId) => Promise<boolean>;
   updateTimer: (seconds: TurnTimerOption) => Promise<void>;
   kickPlayer: (targetPlayerId: string) => Promise<void>;
   fillBots: () => Promise<void>;
@@ -47,6 +56,7 @@ interface UseRoomReturn {
   markRematchReady: () => Promise<void>;
   playCards: (cards: Card[]) => Promise<boolean>;
   passTurn: () => Promise<boolean>;
+  sendEmote: (emoteId: EmoteId) => Promise<boolean>;
   leaveRoom: () => Promise<void>;
 }
 
@@ -61,6 +71,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [introPhase, setIntroPhase] = useState<IntroPhase>('done');
   const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
+  const [activeEmotes, setActiveEmotes] = useState<Record<number, RoomEmoteEvent>>({});
 
   const tokenRef = useRef<string | null>(null);
   const versionRef = useRef<number>(0);
@@ -68,6 +79,39 @@ export function useRoom(rawCode: string): UseRoomReturn {
   const timeoutTriggeredForRef = useRef<string | null>(null);
   const botTriggeredForRef = useRef<string | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const emoteTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+
+  const pushEmote = useCallback((raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return;
+    const candidate = raw as Partial<RoomEmoteEvent>;
+    if (
+      typeof candidate.id !== 'string' ||
+      typeof candidate.seatIndex !== 'number' ||
+      !isValidEmoteId(candidate.emoteId)
+    ) {
+      return;
+    }
+    const event: RoomEmoteEvent = {
+      id: candidate.id,
+      seatIndex: candidate.seatIndex,
+      nickname: typeof candidate.nickname === 'string' ? candidate.nickname : 'Pemain',
+      emoteId: candidate.emoteId,
+      sentAt: typeof candidate.sentAt === 'number' ? candidate.sentAt : Date.now(),
+    };
+    setActiveEmotes((prev) => ({ ...prev, [event.seatIndex]: event }));
+    const existing = emoteTimersRef.current.get(event.seatIndex);
+    if (existing) clearTimeout(existing);
+    const timer = setTimeout(() => {
+      setActiveEmotes((prev) => {
+        if (prev[event.seatIndex]?.id !== event.id) return prev;
+        const next = { ...prev };
+        delete next[event.seatIndex];
+        return next;
+      });
+      emoteTimersRef.current.delete(event.seatIndex);
+    }, 2600);
+    emoteTimersRef.current.set(event.seatIndex, timer);
+  }, []);
 
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
@@ -167,6 +211,9 @@ export function useRoom(rawCode: string): UseRoomReturn {
             void fetchSnapshot();
           }
         })
+        .on('broadcast', { event: 'room_emote' }, (payload) => {
+          pushEmote(payload?.payload);
+        })
         .subscribe();
 
       return () => {
@@ -189,12 +236,27 @@ export function useRoom(rawCode: string): UseRoomReturn {
         void fetchSnapshot();
       }
     });
+    source.addEventListener('room_emote', (event) => {
+      try {
+        pushEmote(JSON.parse((event as MessageEvent).data));
+      } catch {
+        // Ignore malformed emote payload
+      }
+    });
 
     return () => {
       active = false;
       source.close();
     };
-  }, [fetchSnapshot, roomCode]);
+  }, [fetchSnapshot, pushEmote, roomCode]);
+
+  useEffect(() => {
+    const timers = emoteTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
 
   // Intro phase timeline (countdown -> shuffle -> deal) + active turn countdown & timeout trigger
   useEffect(() => {
@@ -302,16 +364,18 @@ export function useRoom(rawCode: string): UseRoomReturn {
   }, [applyNewState, introPhase, roomCode, state]);
 
   const joinRoom = useCallback(
-    async (nickname: string): Promise<boolean> => {
+    async (nickname: string, avatar?: AvatarId): Promise<boolean> => {
       setBusy(true);
       setError(null);
       try {
         const existing = loadRoomSession(roomCode);
+        const chosenAvatar = avatar ?? getSavedAvatar();
         const res = await fetch(`/api/rooms/${roomCode}/join`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nickname,
+            avatar: chosenAvatar,
             playerToken: existing?.playerToken,
           }),
         });
@@ -327,6 +391,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
         }
 
         saveNickname(nickname);
+        saveAvatar(chosenAvatar);
         saveRoomSession(roomCode, {
           playerId: data.playerId,
           playerToken: data.playerToken,
@@ -419,6 +484,33 @@ export function useRoom(rawCode: string): UseRoomReturn {
     [callAuthed, roomCode],
   );
 
+  const sendEmote = useCallback(
+    async (emoteId: EmoteId): Promise<boolean> => {
+      if (!tokenRef.current) return false;
+      try {
+        const res = await fetch(`/api/rooms/${roomCode}/emote`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-player-token': tokenRef.current,
+          },
+          body: JSON.stringify({ emoteId }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          event?: RoomEmoteEvent;
+        };
+        if (!res.ok) return false;
+        // Optimistic immediate display for sender (deduped cleanly by event.id if broadcast also arrives)
+        if (data.event) pushEmote(data.event);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [pushEmote, roomCode],
+  );
+
   const leaveRoom = useCallback(async () => {
     if (tokenRef.current) {
       await fetch(`/api/rooms/${roomCode}/action`, {
@@ -444,6 +536,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     remainingSeconds,
     introPhase,
     countdownSeconds,
+    activeEmotes,
     clearError: () => setError(null),
     showNotice,
     refresh: fetchSnapshot,
@@ -455,6 +548,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     markRematchReady,
     playCards,
     passTurn,
+    sendEmote,
     leaveRoom,
   };
 }

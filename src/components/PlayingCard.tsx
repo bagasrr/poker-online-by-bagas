@@ -14,8 +14,9 @@ interface PlayingCardProps {
 const SIZE_CLASSES: Record<NonNullable<PlayingCardProps['size']>, string> = {
   xs: 'w-[30px] h-[44px] text-[10px] rounded-[5px]',
   sm: 'w-[40px] h-[58px] text-xs rounded-md',
-  table: 'w-[48px] h-[70px] sm:w-[62px] sm:h-[90px] text-sm rounded-lg',
-  hand: 'w-[48px] h-[74px] sm:w-[66px] sm:h-[98px] md:w-[78px] md:h-[114px] text-sm sm:text-base rounded-lg',
+  table:
+    'w-[48px] h-[70px] sm:w-[62px] sm:h-[90px] [@media(max-height:460px)]:w-[44px] [@media(max-height:460px)]:h-[62px] [@media(max-height:460px)]:text-xs text-sm rounded-lg',
+  hand: 'w-[48px] h-[74px] sm:w-[66px] sm:h-[98px] md:w-[78px] md:h-[114px] [@media(max-height:460px)]:w-[48px] [@media(max-height:460px)]:h-[66px] [@media(max-height:460px)]:text-xs text-sm sm:text-base rounded-lg',
 };
 
 export function PlayingCard({

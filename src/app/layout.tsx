@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Poker Online — Capsa Banting Bersama Teman',
+  title: 'Poker Online — Big Two Bersama Teman',
   description:
-    'Main Capsa Banting (Big Two) real-time bareng teman cukup dengan kode ruangan. Tanpa login, nyaman di HP dan laptop.',
+    'Main Big Two real-time bareng teman cukup dengan kode ruangan. Tanpa login, nyaman di HP dan laptop.',
 };
 
 export const viewport: Viewport = {
