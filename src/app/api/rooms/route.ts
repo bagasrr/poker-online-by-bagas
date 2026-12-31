@@ -7,12 +7,23 @@ import {
   createRoom,
   generateRoomCode,
   jsonNoStore,
+  listPublicRooms,
   validateGameType,
   validateNickname,
   validateTurnTimer,
 } from '@/lib/rooms/store';
 
 export const dynamic = 'force-dynamic';
+
+export async function GET(): Promise<Response> {
+  try {
+    const rooms = await listPublicRooms();
+    return jsonNoStore({ rooms });
+  } catch (err) {
+    console.error('[GET /api/rooms]', err);
+    return jsonNoStore({ error: 'Gagal memuat daftar ruangan aktif.' }, 500);
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -24,6 +35,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const gameType = validateGameType(body.gameType);
     const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
+    const isPublic = body.isPublic === true;
     const avatar = sanitizeAvatarId(body.avatar);
     const identity = createPlayerIdentity();
     const now = Date.now();
@@ -34,6 +46,7 @@ export async function POST(request: Request): Promise<Response> {
       const draft: RoomState = {
         roomCode,
         gameType,
+        isPublic,
         status: 'lobby',
         version: 1,
         turnTimerSeconds,
@@ -47,6 +60,8 @@ export async function POST(request: Request): Promise<Response> {
             seatIndex: 0,
             isHost: true,
             isConnected: true,
+            joinedAt: now,
+            lastSeenAt: now,
             hand: [],
           },
         ],

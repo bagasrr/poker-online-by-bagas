@@ -155,3 +155,21 @@ export interface SanitizedRoomState {
   - Body: `{ "emoteId": "ngakak" | "bomb" | "lama" | "gacor" | "ampun" | "santai" }`
   - Cooldown anti-spam `1400ms` per pemain (`429` jika terlalu cepat).
   - Stateless (tanpa penulisan ke Postgres): mendorong event Broadcast `room_emote` dengan payload `{ id, seatIndex, nickname, emoteId, sentAt }` via Supabase Realtime Broadcast (`httpSend`) dan SSE lokal (`/api/rooms/[code]/events`).
+
+---
+
+## 7. Pembaruan Fase 2A-Fix (Daftar Ruangan Publik & Auto-Inactive AFK)
+
+- **Daftar Ruangan Publik Aktif (`GET /api/rooms`):**
+  - Mengembalikan `{ rooms: PublicRoomSummary[] }` berisi **hanya** ruangan aktif (`isPublic === true`, `status === 'lobby'`, `playerCount < 4`) yang telah dibersihkan dari ruangan AFK/ditinggalkan.
+  - Tidak pernah memuat `hand`, `token`, atau `state` internal.
+- **Visibilitas Ruangan (`isPublic: boolean`, default `false` / Privat):**
+  - `POST /api/rooms` menerima `isPublic?: boolean` (default `false` = Privat; opsional diubah ke `true` = Publik).
+  - `PATCH /api/rooms/[code]/settings` mendukung pembaruan `turnTimerSeconds` dan/atau `isPublic` selama di lobby.
+  - `SanitizedRoomState` memuat `isPublic: boolean`.
+- **Heartbeat, Tutup Tab & Penanganan AFK (`POST /api/rooms/[code]/action`):**
+  - `{ type: 'ping' }`: memperbarui `lastSeenAt` pemain setiap 25 detik secara senyap (tanpa menaikkan `version` / broadcast kecuali pemain sebelumnya terputus).
+  - `{ type: 'disconnect' }`: dikirim via `keepalive` pada event `pagehide` (tutup tab) dengan masa tenggang 18 detik (aman untuk F5 refresh).
+  - **Aturan AFK (90 detik):**
+    - Di lobby: pemain AFK dikeluarkan otomatis; jika tidak ada pemain manusia aktif tersisa, ruangan langsung dihapus; jika Host AFK, hak Host pindah ke pemain aktif yang masuk paling awal setelahnya (`joinedAt`).
+    - Saat bermain: permainan tetap berjalan (auto-skip saat waktu habis, plus fallback 8 detik bila mode "Tanpa Batas"); saat ronde berikutnya dimulai (`POST /api/rooms/[code]/start`), pemain AFK otomatis dikeluarkan dan ruangan kembali ke lobby jika `< 4` pemain.

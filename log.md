@@ -325,5 +325,26 @@
   - `graphify update .`: `449 nodes, 1091 edges, 15 communities`.
 - Status: Selesai, terverifikasi, siap push & deploy produksi Vercel.
 
+---
+
+## 2026-12-31 — Phase 2A-Fix: Auto-Inactive Ruangan AFK (90d), Transfer Host & Daftar Ruangan Publik
+
+### 1. Permintaan & Keputusan User
+- **Bugfix ruangan tidak aktif:** Jika Host/pemain menutup tab atau browser HP terlalu lama, ruangan otomatis menjadi tidak aktif (batas AFK **90 detik**, grace tutup tab **18 detik**).
+- **Aturan AFK saat game berjalan:** Permainan tetap lanjut (pemain AFK ter-skip saat waktunya habis), lalu **pada ronde berikutnya pemain AFK otomatis dikeluarkan** (kembali ke lobby jika `< 4` pemain). Jika Host AFK sebelum atau saat ronde berjalan, hak Host otomatis berpindah ke **pemain aktif yang masuk paling awal setelahnya** (`joinedAt`).
+- **Daftar Ruangan Publik:** Tambah daftar ruangan aktif yang bisa di-join publik di Beranda, dengan visibilitas **default Privat** dan toggle pilihan **Publik** saat buat ruangan maupun di lobby.
+
+### 2. Implementasi
+- `src/lib/rooms/lifecycle.ts` & `__tests__/lifecycle.test.ts`: logika murni `isPlayerAfk`, `pickNextHostId` (urutan `joinedAt`), `reconcileRoomLifecycle`, dan `pruneAfkForNextRound`.
+- `src/lib/rooms/store.ts`: `getRoom` otomatis merekonsiliasi/menghapus ruangan mati; tambah `touchPlayerHeartbeat` (senyap tanpa bump `version`) dan `listPublicRooms` (hanya metadata publik aman).
+- `src/app/api/rooms/route.ts`, `settings/route.ts`, `action/route.ts`, `start/route.ts`, `join/route.ts`, `[code]/route.ts`: wire `GET /api/rooms`, `isPublic`, `{ type: 'ping' }`, `{ type: 'disconnect' }`, dan auto-prune AFK saat mulai ronde berikutnya.
+- `src/hooks/useRoom.ts`, `src/app/page.tsx`, `src/components/GameTable.tsx`: heartbeat 25d + `pagehide` keepalive beacon, toggle `Privat | Publik`, dan panel **Ruangan Publik Aktif** dengan tombol 1-klik **Gabung**.
+- **Hasil Verifikasi Phase 2A-Fix:**
+  - `npm run test` (Vitest): **29/29 passed** (`lifecycle` 5 + `catalog` 3 + `appMode` 2 + `bot` 5 + `engine` 14).
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright:** default Privat tersembunyi dari daftar publik, ubah ke Publik di lobby langsung muncul di **Ruangan Publik Aktif** pada Desktop & Mobile `360px` (nol overflow), tombol 1-klik **Gabung** langsung masuk ke meja yang sama.
+  - `graphify update .`: `473 nodes, 1182 edges, 16 communities`.
+- Status: Selesai, terverifikasi, siap push & deploy produksi Vercel.
+
 
 

@@ -7,7 +7,8 @@ import {
   sanitizeRoomForPlayer,
 } from '@/lib/games/capsa-banting/engine';
 import { getIntroPhase, isValidCard } from '@/lib/games/capsa-banting/types';
-import { jsonNoStore, mutateRoom } from '@/lib/rooms/store';
+import { pickNextHostId } from '@/lib/rooms/lifecycle';
+import { jsonNoStore, mutateRoom, touchPlayerHeartbeat } from '@/lib/rooms/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,9 +25,19 @@ export async function POST(
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const actionType = body.type;
+    const now = Date.now();
+
+    // Fast silent heartbeat: updates lastSeenAt without bumping room version or broadcasting
+    if (actionType === 'ping') {
+      const hb = await touchPlayerHeartbeat(code, token, now);
+      if (!hb.ok) {
+        return jsonNoStore({ error: hb.error }, hb.status);
+      }
+      return jsonNoStore({ ok: true });
+    }
+
     let myId = '';
     let leftRoom = false;
-    const now = Date.now();
 
     const result = await mutateRoom(code, (room) => {
       const me = room.players.find((p) => p.token === token);
@@ -35,19 +46,38 @@ export async function POST(
       }
       myId = me.id;
 
+      // Tab close / mobile background disconnect beacon (18s grace allows normal page refresh)
+      if (actionType === 'disconnect') {
+        if (!me.isConnected) {
+          return { ok: true, room, changed: false };
+        }
+        return {
+          ok: true,
+          room: {
+            ...room,
+            version: room.version + 1,
+            players: room.players.map((p) =>
+              p.id === me.id ? { ...p, isConnected: false, disconnectedAt: now } : p,
+            ),
+            updatedAt: now,
+          },
+        };
+      }
+
       if (actionType === 'leave') {
         leftRoom = true;
         if (room.status === 'lobby' || room.status === 'finished') {
           const remaining = room.players.filter((p) => p.id !== me.id);
-          if (remaining.length === 0) {
+          const remainingHumans = remaining.filter((p) => !p.isBot);
+          if (remainingHumans.length === 0) {
             return { ok: true, room: null };
           }
-          const needsHost = me.isHost;
+          const nextHostId = me.isHost ? pickNextHostId(remaining, now) : remaining.find((p) => p.isHost)?.id ?? pickNextHostId(remaining, now);
           const promoted = remaining
             .sort((a, b) => a.seatIndex - b.seatIndex)
-            .map((p, idx) => ({
+            .map((p) => ({
               ...p,
-              isHost: needsHost ? idx === 0 : p.isHost,
+              isHost: nextHostId !== null && p.id === nextHostId,
               hand: room.status === 'finished' ? [] : p.hand,
             }));
           return {
@@ -73,15 +103,22 @@ export async function POST(
           };
         }
 
-        // In-game leave (either already finished watching or mid-hand) marks disconnected so game finishes cleanly
+        // In-game leave marks disconnected immediately (and transfers host if needed)
+        let nextPlayers = room.players.map((p) =>
+          p.id === me.id ? { ...p, isConnected: false, disconnectedAt: now - 60_000 } : p,
+        );
+        if (me.isHost) {
+          const nextHostId = pickNextHostId(nextPlayers, now);
+          if (nextHostId) {
+            nextPlayers = nextPlayers.map((p) => ({ ...p, isHost: p.id === nextHostId }));
+          }
+        }
         return {
           ok: true,
           room: {
             ...room,
             version: room.version + 1,
-            players: room.players.map((p) =>
-              p.id === me.id ? { ...p, isConnected: false } : p,
-            ),
+            players: nextPlayers,
             lastActionText:
               me.hand.length === 0
                 ? `${me.nickname} sudah selesai dan meninggalkan meja.`
@@ -90,6 +127,15 @@ export async function POST(
           },
         };
       }
+
+      const touchMe = (target: typeof room) => ({
+        ...target,
+        players: target.players.map((p) =>
+          p.id === me.id
+            ? { ...p, isConnected: true, lastSeenAt: now, disconnectedAt: undefined }
+            : p,
+        ),
+      });
 
       if (actionType === 'rematch-ready') {
         if (room.status !== 'finished') {
@@ -100,13 +146,13 @@ export async function POST(
         }
         return {
           ok: true,
-          room: {
+          room: touchMe({
             ...room,
             version: room.version + 1,
             rematchReadyIds: [...room.rematchReadyIds, me.id],
             lastActionText: `${me.nickname} siap ikut ronde berikutnya.`,
             updatedAt: now,
-          },
+          }),
         };
       }
 
@@ -137,7 +183,7 @@ export async function POST(
       }
 
       if (actionType === 'pass') {
-        const res = applyPass(room, me.seatIndex, now);
+        const res = applyPass(touchMe(room), me.seatIndex, now);
         if (!res.ok) return { ok: false, status: 400, error: res.error };
         return { ok: true, room: res.room };
       }
@@ -146,7 +192,7 @@ export async function POST(
         if (!Array.isArray(body.cards) || body.cards.length === 0 || !body.cards.every(isValidCard)) {
           return { ok: false, status: 400, error: 'Kartu yang dipilih tidak valid.' };
         }
-        const res = applyPlay(room, me.seatIndex, body.cards, now);
+        const res = applyPlay(touchMe(room), me.seatIndex, body.cards, now);
         if (!res.ok) return { ok: false, status: 400, error: res.error };
         return { ok: true, room: res.room };
       }

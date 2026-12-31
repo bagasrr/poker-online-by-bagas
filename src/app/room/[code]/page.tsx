@@ -135,6 +135,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         activeEmotes={room.activeEmotes}
         busy={room.busy}
         onUpdateTimer={room.updateTimer}
+        onUpdateVisibility={room.updateVisibility}
         onKick={room.kickPlayer}
         onFillBots={room.fillBots}
         onStart={room.startGame}

@@ -14,7 +14,7 @@ export async function GET(
     const room = await getRoom(code);
     if (!room) {
       return jsonNoStore(
-        { error: 'Ruangan tidak ditemukan. Periksa kembali kode dari temanmu.' },
+        { error: 'Ruangan tidak ditemukan atau sudah tidak aktif. Buat ruangan baru atau gabung ruangan lain.' },
         404,
       );
     }

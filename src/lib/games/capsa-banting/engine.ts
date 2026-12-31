@@ -470,6 +470,7 @@ export function sanitizeRoomForPlayer(
   return {
     roomCode: room.roomCode,
     gameType: room.gameType,
+    isPublic: Boolean(room.isPublic),
     appMode,
     status: room.status,
     version: room.version,

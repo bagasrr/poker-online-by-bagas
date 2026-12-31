@@ -1,5 +1,6 @@
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer, startRound } from '@/lib/games/capsa-banting/engine';
+import { pruneAfkForNextRound } from '@/lib/rooms/lifecycle';
 import { jsonNoStore, mutateRoom } from '@/lib/rooms/store';
 
 export const dynamic = 'force-dynamic';
@@ -30,11 +31,29 @@ export async function POST(
         return { ok: false, status: 409, error: 'Permainan sedang berlangsung.' };
       }
 
-      const started = startRound(room, { now });
+      myId = me.id;
+      // Refresh host heartbeat & auto-remove AFK/disconnected players when moving to the next round
+      const touched = {
+        ...room,
+        players: room.players.map((p) =>
+          p.id === me.id
+            ? { ...p, isConnected: true, lastSeenAt: now, disconnectedAt: undefined }
+            : p,
+        ),
+      };
+
+      const pruned = pruneAfkForNextRound(touched, now);
+      if (!pruned.room) {
+        return { ok: true, room: null };
+      }
+      if (pruned.returnedToLobby) {
+        return { ok: true, room: pruned.room };
+      }
+
+      const started = startRound(pruned.room, { now });
       if (!started.ok) {
         return { ok: false, status: 400, error: started.error };
       }
-      myId = me.id;
       return { ok: true, room: started.room };
     });
 

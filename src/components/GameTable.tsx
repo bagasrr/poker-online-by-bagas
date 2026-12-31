@@ -44,6 +44,7 @@ interface GameTableProps {
   activeEmotes: Record<number, RoomEmoteEvent>;
   busy: boolean;
   onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
+  onUpdateVisibility: (isPublic: boolean) => Promise<void>;
   onKick: (playerId: string) => Promise<void>;
   onFillBots: () => Promise<void>;
   onStart: () => Promise<void>;
@@ -366,6 +367,7 @@ export function GameTable({
   activeEmotes,
   busy,
   onUpdateTimer,
+  onUpdateVisibility,
   onKick,
   onFillBots,
   onStart,
@@ -646,6 +648,11 @@ export function GameTable({
           <span className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
             {isLobby ? `${playerCount}/${MAX_PLAYERS}` : `R${state.roundNumber}`}
           </span>
+          {state.isPublic && (
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/35 text-[10px] font-bold text-emerald-300 shrink-0">
+              Publik
+            </span>
+          )}
           <ModeToggle
             compact
             currentMode={state.appMode}
@@ -845,26 +852,54 @@ export function GameTable({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 [@media(max-height:460px)]:hidden">
-                {TIMER_OPTIONS.map((opt) => {
-                  const active = state.turnTimerSeconds === opt.value;
-                  return (
-                    <button
-                      key={String(opt.value)}
-                      type="button"
-                      disabled={!isHost || busy}
-                      onClick={() => void onUpdateTimer(opt.value)}
-                      className={`px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold border transition ${
-                        active
-                          ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
-                          : 'bg-black/25 text-[var(--text-muted)] border-white/15 hover:bg-white/10 disabled:opacity-65'
-                      }`}
-                    >
-                      <span className="sm:hidden">{opt.shortLabel}</span>
-                      <span className="hidden sm:inline">{opt.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center justify-center gap-1.5 [@media(max-height:460px)]:hidden">
+                <div className="flex items-center gap-1">
+                  {TIMER_OPTIONS.map((opt) => {
+                    const active = state.turnTimerSeconds === opt.value;
+                    return (
+                      <button
+                        key={String(opt.value)}
+                        type="button"
+                        disabled={!isHost || busy}
+                        onClick={() => void onUpdateTimer(opt.value)}
+                        className={`px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold border transition ${
+                          active
+                            ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                            : 'bg-black/25 text-[var(--text-muted)] border-white/15 hover:bg-white/10 disabled:opacity-65'
+                        }`}
+                      >
+                        <span className="sm:hidden">{opt.shortLabel}</span>
+                        <span className="hidden sm:inline">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center rounded-md border border-white/15 overflow-hidden bg-black/25">
+                  <button
+                    type="button"
+                    disabled={!isHost || busy}
+                    onClick={() => void onUpdateVisibility(false)}
+                    className={`px-2 py-0.5 text-[10px] sm:text-xs font-semibold transition ${
+                      !state.isPublic
+                        ? 'bg-white/20 text-[var(--text-primary)]'
+                        : 'text-[var(--text-muted)] hover:bg-white/10 disabled:opacity-65'
+                    }`}
+                  >
+                    Privat
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isHost || busy}
+                    onClick={() => void onUpdateVisibility(true)}
+                    className={`px-2 py-0.5 text-[10px] sm:text-xs font-semibold transition ${
+                      state.isPublic
+                        ? 'bg-emerald-500 text-[#072116]'
+                        : 'text-[var(--text-muted)] hover:bg-white/10 disabled:opacity-65'
+                    }`}
+                  >
+                    Publik
+                  </button>
+                </div>
               </div>
 
               {isHost ? (

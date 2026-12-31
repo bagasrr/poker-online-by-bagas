@@ -69,12 +69,16 @@ export interface PlayerSeatState {
   isHost: boolean;
   isBot?: boolean;
   isConnected: boolean;
+  joinedAt?: number;
+  lastSeenAt?: number;
+  disconnectedAt?: number;
   hand: Card[];
 }
 
 export interface RoomState {
   roomCode: string;
   gameType: GameType;
+  isPublic?: boolean;
   status: RoomStatus;
   version: number;
   turnTimerSeconds: TurnTimerOption;
@@ -129,6 +133,7 @@ export interface SanitizedLastPlay {
 export interface SanitizedRoomState {
   roomCode: string;
   gameType: GameType;
+  isPublic: boolean;
   appMode: AppMode;
   canToggleMode?: boolean;
   status: RoomStatus;
@@ -154,6 +159,19 @@ export interface SanitizedRoomState {
   winnerSeat: number | null;
   lastRoundUsedPreviousWinner: boolean;
   lastActionText: string | null;
+}
+
+export interface PublicRoomSummary {
+  roomCode: string;
+  gameType: GameType;
+  hostNickname: string;
+  hostAvatar: AvatarId;
+  hostAvatarUrl?: string | null;
+  playerCount: number;
+  maxPlayers: number;
+  turnTimerSeconds: TurnTimerOption;
+  status: RoomStatus;
+  createdAt: number;
 }
 
 export const SUIT_ORDER: Record<Suit, number> = {

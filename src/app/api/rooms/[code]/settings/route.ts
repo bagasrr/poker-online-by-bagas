@@ -16,7 +16,9 @@ export async function PATCH(
     }
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
+    const hasTimer = Object.prototype.hasOwnProperty.call(body, 'turnTimerSeconds');
+    const hasVisibility = typeof body.isPublic === 'boolean';
+    const nextTimer = hasTimer ? validateTurnTimer(body.turnTimerSeconds) : undefined;
     let myId = '';
 
     const result = await mutateRoom(code, (room) => {
@@ -32,15 +34,36 @@ export async function PATCH(
       }
 
       myId = me.id;
-      const timerLabel = turnTimerSeconds === null ? 'Tanpa Batas' : `${turnTimerSeconds} detik`;
+      const now = Date.now();
+      const turnTimerSeconds = hasTimer ? nextTimer! : room.turnTimerSeconds;
+      const isPublic = hasVisibility ? (body.isPublic as boolean) : Boolean(room.isPublic);
+
+      const updates: string[] = [];
+      if (hasTimer) {
+        updates.push(
+          `Batas waktu diubah menjadi ${turnTimerSeconds === null ? 'Tanpa Batas' : `${turnTimerSeconds} detik`}.`,
+        );
+      }
+      if (hasVisibility) {
+        updates.push(
+          isPublic
+            ? 'Ruangan dibuka untuk Publik (tampil di daftar ruangan).'
+            : 'Ruangan diubah menjadi Privat (hanya lewat kode/link).',
+        );
+      }
+
       return {
         ok: true,
         room: {
           ...room,
           version: room.version + 1,
           turnTimerSeconds,
-          lastActionText: `Batas waktu giliran diubah menjadi ${timerLabel}.`,
-          updatedAt: Date.now(),
+          isPublic,
+          players: room.players.map((p) =>
+            p.id === me.id ? { ...p, lastSeenAt: now, isConnected: true, disconnectedAt: undefined } : p,
+          ),
+          lastActionText: updates.join(' ') || room.lastActionText,
+          updatedAt: now,
         },
       };
     });

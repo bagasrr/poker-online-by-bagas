@@ -142,6 +142,12 @@
 - [x] **2A.4** Tambah Stiker Reaksi Tengil real-time (`POST /api/rooms/[code]/emote` + Broadcast `room_emote` / SSE + popover 6 stiker + gelembung di avatar + SFX), alarm merah **`1 KARTU!`**, dan mahkota pemegang kendali meja (`👑`)
 - [x] **2A.5** Verifikasi (`test` 24/24, `typecheck`, `lint`, `build`, Playwright Desktop `1280×800`, HP Portrait `360×800`, Landscape `844×390`), `graphify update .`, commit, push `master`, dan deploy produksi Vercel
 
+### Phase 2A-Fix — Auto-Inactive AFK (90d), Transfer Host & Daftar Ruangan Publik Aktif
+- [x] **2AF.1** Tambah logika lifecycle AFK & transfer Host (`src/lib/rooms/lifecycle.ts`, batas AFK 90d, grace tutup tab 18d, transfer Host sesuai urutan masuk `joinedAt`, auto-kick AFK pada ronde berikutnya, auto-delete ruangan kosong/ditinggalkan)
+- [x] **2AF.2** Tambah endpoint `GET /api/rooms` (daftar ruangan publik aktif tanpa bocor kartu/token), field `isPublic` (default Privat) di `POST /api/rooms` & `PATCH /api/rooms/[code]/settings`, serta `{ type: 'ping' }` + `{ type: 'disconnect' }` di `action` & `useRoom.ts`
+- [x] **2AF.3** Tambah toggle **Privat | Publik** di Beranda & Lobby meja serta seksi **"Ruangan Publik Aktif"** (auto-refresh 10d + tombol Gabung 1-klik) di `src/app/page.tsx`
+- [x] **2AF.4** Tambah unit test `lifecycle.test.ts`, verifikasi (`test` 29/29, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile `360px`), `graphify update .`, commit, push `master`, dan deploy Vercel produksi
+
 ### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
 - [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence
 - [ ] **2B.2** Kontrol Voice di meja: tombol Gabung Voice (izin mic), Mute/Unmute, ring hijau menyala saat bicara, dan mute per-pemain

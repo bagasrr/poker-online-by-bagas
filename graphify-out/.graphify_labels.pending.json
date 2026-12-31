@@ -7,11 +7,12 @@
   "5": "package.json",
   "6": "compilerOptions",
   "7": "Traceability Log (`poker-online`)",
-  "8": "Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)",
+  "8": "lifecycle.ts",
   "9": "useRoom.ts",
   "10": "Global AI Agent Instructions (`poker-online`)",
   "11": "store.ts",
   "12": "20261231041509_grant_service_role_rooms.sql",
+  "13": "layout.tsx",
   "16": "20261228000001_create_rooms.sql",
   "17": "postcss.config.mjs"
 }

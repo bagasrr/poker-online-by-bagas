@@ -1,6 +1,14 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import type { GameType, RoomState, TurnTimerOption } from '@/lib/games/capsa-banting/types';
+import {
+  type GameType,
+  MAX_PLAYERS,
+  type PublicRoomSummary,
+  type RoomState,
+  type TurnTimerOption,
+} from '@/lib/games/capsa-banting/types';
+import { defaultAvatarForSeat, sanitizeAvatarId } from '@/lib/social/catalog';
 import { broadcastRoomUpdate, getSupabaseServerClient } from '@/lib/supabase/server';
+import { reconcileRoomLifecycle } from './lifecycle';
 
 // Unambiguous uppercase alphanumeric characters (excludes 0/O/1/I)
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -80,24 +88,156 @@ export async function cleanupStaleRooms(now = Date.now()): Promise<void> {
   await supabase.from('rooms').delete().lt('updated_at', cutoffIso);
 }
 
-export async function getRoom(rawCode: string): Promise<RoomState | null> {
+export async function getRoom(rawCode: string, now = Date.now()): Promise<RoomState | null> {
   const code = normalizeRoomCode(rawCode);
   if (!isValidRoomCode(code)) return null;
 
   const supabase = getSupabaseServerClient();
+  let room: RoomState | null = null;
   if (!supabase) {
-    const room = getMemoryStore().get(code);
-    return room ? structuredClone(room) : null;
+    const found = getMemoryStore().get(code);
+    room = found ? structuredClone(found) : null;
+  } else {
+    const { data, error } = await supabase
+      .from('rooms')
+      .select('state')
+      .eq('code', code)
+      .maybeSingle();
+
+    if (error) throw new Error(`Gagal memuat ruangan: ${error.message}`);
+    room = (data?.state as RoomState | undefined) ?? null;
   }
 
-  const { data, error } = await supabase
-    .from('rooms')
-    .select('state')
-    .eq('code', code)
-    .maybeSingle();
+  if (!room) return null;
 
-  if (error) throw new Error(`Gagal memuat ruangan: ${error.message}`);
-  return (data?.state as RoomState | undefined) ?? null;
+  const reconciled = reconcileRoomLifecycle(room, now);
+  if (reconciled.action === 'delete') {
+    await deleteRoom(code);
+    return null;
+  }
+  if (reconciled.changed) {
+    const saved = await saveRoomOptimistic(room.version, reconciled.room);
+    if (saved.ok) {
+      await broadcastRoomUpdate(saved.room.roomCode, saved.room.version);
+      return saved.room;
+    }
+    return reconciled.room;
+  }
+  return room;
+}
+
+/**
+ * Silent heartbeat update: refreshes player's lastSeenAt without bumping version or
+ * triggering Realtime broadcasts (unless the player was previously marked disconnected).
+ */
+export async function touchPlayerHeartbeat(
+  rawCode: string,
+  playerToken: string,
+  now = Date.now(),
+): Promise<{ ok: true; alive: boolean } | { ok: false; status: number; error: string }> {
+  const room = await getRoom(rawCode, now);
+  if (!room) {
+    return {
+      ok: false,
+      status: 404,
+      error: 'Ruangan sudah tidak aktif.',
+    };
+  }
+  const me = room.players.find((p) => p.token === playerToken);
+  if (!me) {
+    return { ok: false, status: 401, error: 'Kamu tidak berada di ruangan ini.' };
+  }
+
+  const wasDisconnected = !me.isConnected;
+  const nextPlayers = room.players.map((p) =>
+    p.id === me.id
+      ? { ...p, isConnected: true, lastSeenAt: now, disconnectedAt: undefined }
+      : p,
+  );
+  const nextRoom: RoomState = {
+    ...room,
+    version: wasDisconnected ? room.version + 1 : room.version,
+    players: nextPlayers,
+    ...(wasDisconnected
+      ? { lastActionText: `${me.nickname} kembali terhubung ke meja.` }
+      : {}),
+    updatedAt: now,
+  };
+
+  const saved = await saveRoomOptimistic(room.version, nextRoom);
+  if (saved.ok && wasDisconnected) {
+    await broadcastRoomUpdate(saved.room.roomCode, saved.room.version);
+  }
+  return { ok: true, alive: true };
+}
+
+/**
+ * Lists active public rooms currently waiting for players in lobby.
+ * Reconciles and purges abandoned rooms automatically; NEVER returns hands or tokens.
+ */
+export async function listPublicRooms(now = Date.now()): Promise<PublicRoomSummary[]> {
+  await cleanupStaleRooms(now);
+
+  const supabase = getSupabaseServerClient();
+  let candidates: RoomState[] = [];
+  if (!supabase) {
+    candidates = [...getMemoryStore().values()].map((r) => structuredClone(r));
+  } else {
+    const { data, error } = await supabase
+      .from('rooms')
+      .select('state')
+      .order('updated_at', { ascending: false })
+      .limit(50);
+
+    if (error) throw new Error(`Gagal memuat daftar ruangan: ${error.message}`);
+    candidates = (data ?? [])
+      .map((row) => row.state as RoomState | null)
+      .filter((r): r is RoomState => Boolean(r));
+  }
+
+  const summaries: PublicRoomSummary[] = [];
+  for (const room of candidates) {
+    const reconciled = reconcileRoomLifecycle(room, now);
+    if (reconciled.action === 'delete') {
+      await deleteRoom(room.roomCode);
+      continue;
+    }
+
+    let current = reconciled.room;
+    if (reconciled.changed) {
+      const saved = await saveRoomOptimistic(room.version, current);
+      if (saved.ok) {
+        current = saved.room;
+        await broadcastRoomUpdate(current.roomCode, current.version);
+      }
+    }
+
+    if (!current.isPublic || current.status !== 'lobby' || current.players.length >= MAX_PLAYERS) {
+      continue;
+    }
+
+    const host = current.players.find((p) => p.isHost) ?? current.players[0];
+    if (!host) continue;
+
+    summaries.push({
+      roomCode: current.roomCode,
+      gameType: current.gameType,
+      hostNickname: host.nickname,
+      hostAvatar: host.avatar ? sanitizeAvatarId(host.avatar) : defaultAvatarForSeat(host.seatIndex),
+      ...(host.avatarUrl ? { hostAvatarUrl: host.avatarUrl } : {}),
+      playerCount: current.players.length,
+      maxPlayers: MAX_PLAYERS,
+      turnTimerSeconds: current.turnTimerSeconds,
+      status: current.status,
+      createdAt: current.createdAt,
+    });
+  }
+
+  // Show rooms closest to starting (3/4, 2/4, 1/4) first, then newest
+  return summaries.sort((a, b) => {
+    if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
+    return b.createdAt - a.createdAt;
+  });
 }
 
 export async function createRoom(room: RoomState): Promise<RoomState> {

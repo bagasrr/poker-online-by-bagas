@@ -40,7 +40,9 @@ export async function POST(
               ...room,
               version: room.version + 1,
               players: room.players.map((p) =>
-                p.id === existing.id ? { ...p, isConnected: true } : p,
+                p.id === existing.id
+                  ? { ...p, isConnected: true, lastSeenAt: now, disconnectedAt: undefined }
+                  : p,
               ),
               lastActionText: `${existing.nickname} kembali terhubung ke meja.`,
               updatedAt: now,
@@ -89,6 +91,8 @@ export async function POST(
           seatIndex,
           isHost: false,
           isConnected: true,
+          joinedAt: now,
+          lastSeenAt: now,
           hand: [],
         },
       ].sort((a, b) => a.seatIndex - b.seatIndex);

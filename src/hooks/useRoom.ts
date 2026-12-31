@@ -50,6 +50,7 @@ interface UseRoomReturn {
   refresh: () => Promise<void>;
   joinRoom: (nickname: string, avatar?: AvatarId) => Promise<boolean>;
   updateTimer: (seconds: TurnTimerOption) => Promise<void>;
+  updateVisibility: (isPublic: boolean) => Promise<void>;
   kickPlayer: (targetPlayerId: string) => Promise<void>;
   fillBots: () => Promise<void>;
   startGame: () => Promise<void>;
@@ -78,6 +79,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
   const clockOffsetRef = useRef<number>(0);
   const timeoutTriggeredForRef = useRef<string | null>(null);
   const botTriggeredForRef = useRef<string | null>(null);
+  const intentionalLeaveRef = useRef<boolean>(false);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const emoteTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -257,6 +259,62 @@ export function useRoom(rawCode: string): UseRoomReturn {
       timers.clear();
     };
   }, []);
+
+  // Periodic heartbeat (every 25s while tab visible) + keepalive disconnect beacon on tab close
+  const isJoined = Boolean(state);
+  useEffect(() => {
+    if (!isJoined) return;
+
+    const sendPing = () => {
+      if (!tokenRef.current || document.visibilityState !== 'visible') return;
+      void fetch(`/api/rooms/${roomCode}/action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-player-token': tokenRef.current,
+        },
+        body: JSON.stringify({ type: 'ping' }),
+      })
+        .then((res) => {
+          if (res.status === 404 || res.status === 401) {
+            void fetchSnapshot();
+          }
+        })
+        .catch(() => {
+          // Transient offline hiccup
+        });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        sendPing();
+        void fetchSnapshot();
+      }
+    };
+
+    const handlePageHide = () => {
+      if (!tokenRef.current || intentionalLeaveRef.current) return;
+      void fetch(`/api/rooms/${roomCode}/action`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-player-token': tokenRef.current,
+        },
+        body: JSON.stringify({ type: 'disconnect' }),
+      }).catch(() => {});
+    };
+
+    const interval = setInterval(sendPing, 25_000);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [fetchSnapshot, isJoined, roomCode]);
 
   // Intro phase timeline (countdown -> shuffle -> deal) + active turn countdown & timeout trigger
   useEffect(() => {
@@ -455,6 +513,15 @@ export function useRoom(rawCode: string): UseRoomReturn {
     [callAuthed, roomCode],
   );
 
+  const updateVisibility = useCallback(
+    async (isPublic: boolean) => {
+      await callAuthed(`/api/rooms/${roomCode}/settings`, 'PATCH', {
+        isPublic,
+      });
+    },
+    [callAuthed, roomCode],
+  );
+
   const kickPlayer = useCallback(
     async (targetPlayerId: string) => {
       await callAuthed(`/api/rooms/${roomCode}/kick`, 'POST', { targetPlayerId });
@@ -512,6 +579,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
   );
 
   const leaveRoom = useCallback(async () => {
+    intentionalLeaveRef.current = true;
     if (tokenRef.current) {
       await fetch(`/api/rooms/${roomCode}/action`, {
         method: 'POST',
@@ -542,6 +610,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     refresh: fetchSnapshot,
     joinRoom,
     updateTimer,
+    updateVisibility,
     kickPlayer,
     fillBots,
     startGame,

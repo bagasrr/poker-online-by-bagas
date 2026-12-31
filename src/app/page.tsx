@@ -1,10 +1,10 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ModeToggle } from '@/components/ModeToggle';
-import { AvatarPicker } from '@/components/PlayerAvatar';
-import type { TurnTimerOption } from '@/lib/games/capsa-banting/types';
+import { AvatarPicker, PlayerAvatar } from '@/components/PlayerAvatar';
+import type { PublicRoomSummary, TurnTimerOption } from '@/lib/games/capsa-banting/types';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import {
   type GameStats,
@@ -31,6 +31,9 @@ function HomeContent() {
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
   const [roomCode, setRoomCode] = useState('');
   const [turnTimer, setTurnTimer] = useState<TurnTimerOption>(20);
+  const [isPublic, setIsPublic] = useState(false);
+  const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
+  const [loadingRooms, setLoadingRooms] = useState(true);
   const [stats, setStats] = useState<GameStats>({
     gamesPlayed: 0,
     gamesWon: 0,
@@ -43,6 +46,20 @@ function HomeContent() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchPublicRooms = useCallback(async () => {
+    try {
+      const res = await fetch('/api/rooms', { cache: 'no-store' });
+      const data = (await res.json().catch(() => ({}))) as { rooms?: PublicRoomSummary[] };
+      if (res.ok && Array.isArray(data.rooms)) {
+        setPublicRooms(data.rooms);
+      }
+    } catch {
+      // Ignore transient refresh failure
+    } finally {
+      setLoadingRooms(false);
+    }
+  }, []);
+
   useEffect(() => {
     setNickname(getSavedNickname());
     setAvatar(getSavedAvatar());
@@ -52,6 +69,16 @@ function HomeContent() {
       setRoomCode(codeFromUrl.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    void fetchPublicRooms();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchPublicRooms();
+      }
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [fetchPublicRooms]);
 
   const handleNicknameChange = (val: string) => {
     const trimmed = val.slice(0, 18);
@@ -81,6 +108,7 @@ function HomeContent() {
           avatar,
           gameType: 'capsa-banting',
           turnTimerSeconds: turnTimer,
+          isPublic,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -108,12 +136,12 @@ function HomeContent() {
     }
   };
 
-  const handleJoinRoom = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const joinByCode = async (targetCode: string) => {
     const cleanNick = nickname.trim();
-    const cleanCode = roomCode.trim().toUpperCase();
+    const cleanCode = targetCode.trim().toUpperCase();
     if (cleanNick.length < 2) {
       setError('Masukkan nama panggilan minimal 2 karakter terlebih dahulu.');
+      document.getElementById('nickname-input')?.focus();
       return;
     }
     if (cleanCode.length !== 6) {
@@ -136,6 +164,7 @@ function HomeContent() {
       };
       if (!res.ok || !data.playerId || !data.playerToken) {
         setError(data.error ?? 'Tidak bisa bergabung ke ruangan ini.');
+        void fetchPublicRooms();
         return;
       }
 
@@ -151,6 +180,11 @@ function HomeContent() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleJoinRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await joinByCode(roomCode);
   };
 
   const handleResetStats = () => {
@@ -320,6 +354,44 @@ function HomeContent() {
                   ))}
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Akses Ruangan
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="vis-private"
+                    onClick={() => setIsPublic(false)}
+                    className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
+                      !isPublic
+                        ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                        : 'bg-white/5 border-white/15 hover:bg-white/10'
+                    }`}
+                  >
+                    <p className="font-bold">Privat</p>
+                    <p className={`text-[10px] ${!isPublic ? 'text-[#0c2118]/80' : 'text-[var(--text-muted)]'}`}>
+                      Hanya lewat kode/link
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="vis-public"
+                    onClick={() => setIsPublic(true)}
+                    className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
+                      isPublic
+                        ? 'bg-emerald-500 text-[#072116] border-emerald-400'
+                        : 'bg-white/5 border-white/15 hover:bg-white/10'
+                    }`}
+                  >
+                    <p className="font-bold">Publik</p>
+                    <p className={`text-[10px] ${isPublic ? 'text-[#072116]/80' : 'text-[var(--text-muted)]'}`}>
+                      Tampil di daftar ruangan
+                    </p>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <button
@@ -375,6 +447,91 @@ function HomeContent() {
               Gabung Sekarang
             </button>
           </form>
+        </section>
+
+        {/* Active Public Rooms List */}
+        <section
+          data-testid="public-rooms-section"
+          className="panel-card rounded-2xl p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <span>Ruangan Publik Aktif</span>
+                <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+                  {publicRooms.length}
+                </span>
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Langsung gabung meja terbuka untuk main bareng pemain lain tanpa perlu kode.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchPublicRooms()}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition shrink-0"
+            >
+              Segarkan
+            </button>
+          </div>
+
+          {loadingRooms ? (
+            <p className="text-xs text-[var(--text-muted)] py-4 text-center">
+              Memuat ruangan publik aktif...
+            </p>
+          ) : publicRooms.length === 0 ? (
+            <div className="rounded-xl bg-black/20 border border-dashed border-white/15 px-4 py-6 text-center space-y-1">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Belum ada ruangan publik terbuka saat ini
+              </p>
+              <p className="text-xs text-[var(--text-muted)]">
+                Pilih akses <strong className="text-emerald-300">Publik</strong> saat membuat ruangan agar pemain lain bisa ikut bergabung.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {publicRooms.map((rm) => (
+                <div
+                  key={rm.roomCode}
+                  data-testid={`public-room-${rm.roomCode}`}
+                  className="rounded-xl bg-black/30 border border-white/15 px-3.5 py-3 flex items-center justify-between gap-3 hover:border-[var(--accent-gold)]/50 transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <PlayerAvatar
+                      avatar={rm.hostAvatar}
+                      avatarUrl={rm.hostAvatarUrl}
+                      alt={rm.hostNickname}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold truncate">Meja {rm.hostNickname}</p>
+                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                        <span className="font-mono font-bold text-[var(--accent-gold)]">
+                          {rm.roomCode}
+                        </span>
+                        <span>•</span>
+                        <span>
+                          {rm.turnTimerSeconds === null ? 'Bebas' : `${rm.turnTimerSeconds}d`}
+                        </span>
+                        <span>•</span>
+                        <span className="text-emerald-300 font-semibold">
+                          {rm.playerCount}/{rm.maxPlayers} pemain
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void joinByCode(rm.roomCode)}
+                    className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 transition shrink-0"
+                  >
+                    Gabung
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </main>
