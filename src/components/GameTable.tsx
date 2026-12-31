@@ -1,9 +1,17 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  isSoundMuted,
+  playCardSlapSfx,
+  playComboSfx,
+  playYourTurnSfx,
+  setSoundMuted,
+} from '@/lib/audio/sfx';
 import { canBeat, evaluateCombo } from '@/lib/games/capsa-banting/combos';
 import {
   type Card,
+  type ComboType,
   type IntroPhase,
   MAX_PLAYERS,
   type SanitizedPlayer,
@@ -45,6 +53,32 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string; shortLabel: string
 
 const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
 
+function stickerStyleForCombo(comboType: ComboType, wasBomb: boolean): string {
+  if (wasBomb || comboType === 'four-of-a-kind' || comboType === 'straight-flush') {
+    return 'bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white border-amber-200';
+  }
+  switch (comboType) {
+    case 'full-house':
+      return 'bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-400 text-[#1b0e02] border-yellow-100';
+    case 'flush':
+      return 'bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-500 text-white border-fuchsia-200';
+    case 'straight':
+      return 'bg-gradient-to-r from-sky-500 via-cyan-400 to-teal-400 text-[#05202b] border-cyan-100';
+    case 'tris':
+      return 'bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 text-[#05211c] border-emerald-100';
+    default:
+      return 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-amber-400 text-[#072116] border-amber-100';
+  }
+}
+
+function stickerTextForCombo(comboType: ComboType, comboLabel: string, wasBomb: boolean): string {
+  if (wasBomb || comboType === 'four-of-a-kind' || comboType === 'straight-flush') {
+    if (comboLabel.includes('Royal Flush')) return 'ROYAL FLUSH!';
+    return 'BOMB!';
+  }
+  return `${comboLabel.replace(/^Bomb\s*•\s*/i, '').toUpperCase()}!`;
+}
+
 /** Deterministic organic scatter offset so older table plays never jitter on re-render. */
 function scatterForPlay(playIndex: number, seedStr: string): { x: number; y: number; rot: number } {
   let hash = 0;
@@ -78,14 +112,18 @@ function OpponentCards({
       <div
         data-testid={`dev-hand-${position}`}
         aria-label={`Kartu ${player.nickname} (${player.cardCount})`}
-        className="flex flex-wrap gap-0.5 pt-0.5 max-w-[106px] sm:max-w-[172px]"
+        className={`flex flex-wrap gap-0.5 pt-0.5 ${
+          isTop
+            ? 'max-w-[196px] sm:max-w-[260px] justify-center [@media(max-height:460px)]:max-w-none [@media(max-height:460px)]:flex-nowrap'
+            : 'max-w-[82px] sm:max-w-[172px]'
+        }`}
       >
         {player.revealedHand.map((card) => (
           <PlayingCard
             key={cardId(card)}
             card={card}
             size="xs"
-            className="!w-[22px] !h-[32px] !text-[8px] sm:!w-[26px] sm:!h-[38px] sm:!text-[9px]"
+            className="!w-[19px] !h-[27px] !text-[7px] sm:!w-[26px] sm:!h-[38px] sm:!text-[9px]"
           />
         ))}
       </div>
@@ -158,8 +196,14 @@ function OpponentSeat({
   return (
     <div
       data-testid={`opponent-${position}`}
-      className={`rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 border transition shrink-0 ${
-        isDevMode && !isLobby ? 'max-w-[122px] sm:max-w-[196px]' : 'max-w-[112px] sm:max-w-[164px]'
+      className={`rounded-xl px-1.5 py-1 sm:px-3 sm:py-2 border transition shrink-0 ${
+        position === 'top'
+          ? isDevMode && !isLobby
+            ? 'max-w-[220px] sm:max-w-[290px] [@media(max-height:460px)]:max-w-none'
+            : 'max-w-[180px] sm:max-w-[220px]'
+          : isDevMode && !isLobby
+            ? 'max-w-[96px] sm:max-w-[196px]'
+            : 'max-w-[112px] sm:max-w-[164px]'
       } ${
         isActive
           ? 'bg-amber-500/20 border-[var(--accent-gold)] shadow-[0_0_16px_rgba(212,175,55,0.45)]'
@@ -235,6 +279,27 @@ export function GameTable({
 }: GameTableProps) {
   const [sortMode, setSortMode] = useState<'rank' | 'suit'>('rank');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [sticker, setSticker] = useState<{
+    key: string;
+    text: string;
+    style: string;
+  } | null>(null);
+
+  const prevIsMyTurnRef = useRef(false);
+  const lastPlayedKeyRef = useRef<string | null>(null);
+  const stickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setMuted(isSoundMuted());
+  }, []);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    setSoundMuted(next);
+    onNotify(next ? 'Suara dimatikan.' : 'Suara diaktifkan.');
+  };
 
   const me = state.players.find((p) => p.id === state.myPlayerId);
   const isHost = Boolean(me?.isHost);
@@ -263,6 +328,53 @@ export function GameTable({
 
   const isMyTurn =
     state.status === 'playing' && !isIntro && !iFinished && state.currentTurnSeat === state.mySeatIndex;
+  const activePlayer =
+    state.status === 'playing' && !isIntro && state.currentTurnSeat !== null
+      ? state.players.find((p) => p.seatIndex === state.currentTurnSeat)
+      : undefined;
+
+  // Play sound effect when turn transitions to the local player
+  useEffect(() => {
+    if (isMyTurn && !prevIsMyTurnRef.current) {
+      playYourTurnSfx();
+    }
+    prevIsMyTurnRef.current = isMyTurn;
+  }, [isMyTurn]);
+
+  // Trigger combo sticker + sound effect whenever a new play lands on the table
+  useEffect(() => {
+    if (state.status !== 'playing' || isIntro || !state.lastPlay) {
+      if (state.status === 'lobby' || state.status === 'starting') {
+        lastPlayedKeyRef.current = null;
+        setSticker(null);
+      }
+      return;
+    }
+    const play = state.lastPlay;
+    const key = `${state.roundNumber}-${state.version}-${play.seatIndex}-${play.cards.map(cardId).join(',')}`;
+    if (lastPlayedKeyRef.current === key) return;
+    lastPlayedKeyRef.current = key;
+
+    if (play.comboType === 'single' && !play.wasBomb) {
+      playCardSlapSfx();
+      return;
+    }
+
+    playComboSfx(play.comboType, play.comboLabel, play.wasBomb);
+    setSticker({
+      key,
+      text: stickerTextForCombo(play.comboType, play.comboLabel, play.wasBomb),
+      style: stickerStyleForCombo(play.comboType, play.wasBomb),
+    });
+    if (stickerTimerRef.current) clearTimeout(stickerTimerRef.current);
+    stickerTimerRef.current = setTimeout(() => setSticker(null), 1650);
+  }, [isIntro, state.lastPlay, state.roundNumber, state.status, state.version]);
+
+  useEffect(() => {
+    return () => {
+      if (stickerTimerRef.current) clearTimeout(stickerTimerRef.current);
+    };
+  }, []);
   const targetCombo = useMemo(
     () => (!state.isFreeTurn && state.lastPlay ? evaluateCombo(state.lastPlay.cards) : null),
     [state.isFreeTurn, state.lastPlay],
@@ -367,7 +479,7 @@ export function GameTable({
         </div>
       )}
 
-      {/* Compact Top Bar */}
+      {/* Utility Header Row (always cleanly separated from top opponent seat) */}
       <header className="flex items-center justify-between gap-2 shrink-0 z-10">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
@@ -375,6 +487,9 @@ export function GameTable({
             className="px-2 py-0.5 rounded-md bg-black/35 border border-[var(--accent-gold)]/35 text-[11px] sm:text-xs font-extrabold tracking-wider text-[var(--accent-gold)]"
           >
             {state.roomCode}
+          </span>
+          <span className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
+            {isLobby ? `${playerCount}/${MAX_PLAYERS}` : `R${state.roundNumber}`}
           </span>
           <ModeToggle
             compact
@@ -388,11 +503,32 @@ export function GameTable({
               onModeChanged?.();
             }}
           />
-          <span className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
-            {isLobby ? `${playerCount}/${MAX_PLAYERS}` : `R${state.roundNumber}`}
-          </span>
         </div>
 
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="sound-toggle"
+            onClick={toggleMute}
+            aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
+            aria-pressed={!muted}
+            title={muted ? 'Nyalakan suara' : 'Matikan suara'}
+            className="w-7 h-7 sm:w-8 sm:h-7 rounded-lg flex items-center justify-center text-xs sm:text-sm bg-black/30 hover:bg-black/45 border border-white/15 transition"
+          >
+            <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void onLeave()}
+            className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-black/30 hover:bg-black/45 border border-white/15 transition"
+          >
+            Keluar
+          </button>
+        </div>
+      </header>
+
+      {/* Top Opponent Row (own centered row so DEV cards never crowd the header) */}
+      <div className="flex flex-col items-center justify-center gap-1 shrink-0 z-10 mt-1 [@media(max-height:460px)]:mt-0.5 [@media(max-height:460px)]:gap-0.5">
         <OpponentSeat
           player={topPlayer}
           seatNumber={seatIndexFor(2) + 1}
@@ -407,17 +543,39 @@ export function GameTable({
           onKick={onKick}
         />
 
-        <button
-          type="button"
-          onClick={() => void onLeave()}
-          className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-black/30 hover:bg-black/45 border border-white/15 transition shrink-0"
-        >
-          Keluar
-        </button>
-      </header>
+        {/* Prominent Turn Spotlight & Center Countdown (outside narrow oval so never clipped!) */}
+        {!isLobby && introPhase === 'done' && state.status === 'playing' && activePlayer && (
+          <div
+            data-testid="turn-spotlight"
+            className={`flex items-center gap-2 px-3 py-1 rounded-full border shrink-0 max-w-[94vw] ${
+              isMyTurn
+                ? 'bg-[var(--accent-gold)]/95 text-[#0c2118] border-yellow-100 anim-turn-pulse'
+                : 'bg-black/50 text-[var(--text-primary)] border-white/20'
+            }`}
+          >
+            <span className="text-[11px] sm:text-sm font-extrabold uppercase tracking-wide truncate max-w-[210px] sm:max-w-[260px]">
+              {isMyTurn ? 'GILIRANMU!' : `Giliran ${activePlayer.nickname}`}
+            </span>
+            {remainingSeconds !== null && (
+              <span
+                data-testid="center-countdown"
+                className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-extrabold border shrink-0 ${
+                  remainingSeconds <= 5
+                    ? 'bg-red-600 text-white border-red-200 anim-timer-urgent'
+                    : isMyTurn
+                      ? 'bg-[#0c2118] text-[var(--accent-gold)] border-[#0c2118]'
+                      : 'bg-black/60 text-[var(--accent-gold)] border-[var(--accent-gold)]/50'
+                }`}
+              >
+                {remainingSeconds}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Felt Table Center Area */}
-      <main className="flex-1 min-h-0 flex items-center justify-between gap-1.5 sm:gap-3 my-1.5 z-10">
+      <main className="flex-1 min-h-0 flex items-center justify-between gap-1.5 sm:gap-3 my-1 z-10">
         <OpponentSeat
           player={leftPlayer}
           seatNumber={seatIndexFor(1) + 1}
@@ -561,9 +719,25 @@ export function GameTable({
             </div>
           )}
 
-          {/* 5) ACTIVE PLAY CENTER: PERSISTENT SCATTERED PILE + GLOWING LATEST PLAY */}
+          {/* 5) ACTIVE PLAY CENTER: PERSISTENT PILE + COMBO STICKER */}
           {!isLobby && introPhase === 'done' && (
             <>
+              {/* Casino Combo Sticker Pop-Up */}
+              {sticker && (
+                <div
+                  key={sticker.key}
+                  data-testid="combo-sticker"
+                  aria-live="polite"
+                  className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-40 flex items-center justify-center"
+                >
+                  <span
+                    className={`px-4 py-1.5 sm:px-6 sm:py-2 rounded-2xl border-2 text-base sm:text-2xl font-black tracking-wider shadow-2xl anim-sticker-pop ${sticker.style}`}
+                  >
+                    {sticker.text}
+                  </span>
+                </div>
+              )}
+
               {state.tablePile.length > 0 ? (
                 <div className="flex flex-col items-center justify-center gap-1.5 w-full">
                   <div

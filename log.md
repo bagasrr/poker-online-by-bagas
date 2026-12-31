@@ -229,5 +229,32 @@
 - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
 - **Playwright `APP_MODE=dev`** (`1280×800`): PASSED (deal flying, kartu lawan terbuka, `tablePile` + glow emas, full Juara 1–4 + **Ikut Lagi** / **Udahan**).
 
+---
+
+## 2026-12-31 — Usulan Revisi Phase 1L (Turn Spotlight, Stiker Combo, Sound Effect & Fix Mobile Header DEV)
+
+### 1. Permintaan User
+- Indikator giliran jalan & countdown masih terlalu kecil/datar di laptop; minta dibuat menonjol di tengah atas meja.
+- Tambah **sound effect** saat giliran sendiri (*"your turn"*) dan saat kombinasi keluar (*"PAIR 4"*, *Flush*, *Full House*, *Bomb*, dll.) + **stiker kombinasi** ala kasino.
+- Perbaiki layout **mobile mode `DEV`** karena kursi lawan atas (`Bot Citra`) berdempetan dengan tombol `DEV`.
+
+### 2. Rancangan Teknis (Tanpa Perubahan Kontrak / Tanpa Library Baru)
+- **Audio native browser (`src/lib/audio/sfx.ts`):** Web Audio API (chime giliran, suara banting kartu, fanfare bertingkat per combo, boom Bomb) + `window.speechSynthesis` (callout `"Your turn"`, `"Pair 4"`, dll.) + tombol mute tersimpan di `localStorage`.
+- **Layout header (`GameTable.tsx`):** Memisahkan baris utility header (`roomCode`, `DEV|TEST`, mute, `Keluar`) dari baris kursi lawan atas (`topPlayer`) agar simetris di mobile mode `DEV`.
+- **Turn Spotlight:** Banner giliran & lingkaran countdown besar di tengah atas area felt (emas berdenyut saat giliran sendiri, merah saat `≤ 5d`).
+- **Stiker Kombinasi:** Pop-up stiker kasino GPU-accelerated (`Pair`, `Tris`, `Straight`, `Flush`, `Full House`, `Four of a Kind / Bomb`, `Straight Flush`).
+- **Status:** Disetujui user ("ok gas"). Selesai diimplementasikan & terverifikasi.
+
+### 3. Laporan Penyelesaian Phase 1L
+- **Implementasi:**
+  - `src/lib/audio/sfx.ts`: audio browser-native via Web Audio API (chime giliran, suara banting kartu, fanfare bertingkat per kombinasi, boom Bomb) + `speechSynthesis` callout (`"Your turn"`, `"Pair 4"`, `"Flush"`, `"Full House"`, `"Bomb!"`) + tombol Mute tersimpan di `localStorage` (`poker_online_muted_v1`).
+  - `src/components/GameTable.tsx` & `src/app/globals.css`: memisahkan `<header>` utilitas (`kode`, `R1`, `DEV|TEST`, mute, `Keluar`) dari `OpponentSeat` atas (`Bot Citra`); menambahkan banner **Turn Spotlight + Countdown** menonjol di tengah atas meja (di luar oval agar tidak terpotong di `360px`, glow emas saat giliran sendiri, merah berdenyut saat `≤ 5d`); serta pop-up **stiker animasi kombinasi** kasino (`anim-sticker-pop`).
+  - `src/app/room/[code]/page.tsx`: geser toast ke `top-12` agar tidak menutupi tombol `DEV|TEST`.
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **21/21 passed**.
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`): **exit 0**.
+  - **Playwright (`APP_MODE=dev`):** mobile `360×800` & landscape `844×390` nol overflow, `opponent-top` rapi di bawah `<header>`, mute toggle berfungsi, dan stiker **`FULL HOUSE 2!`** terverifikasi di desktop `1280×800`.
+  - `graphify update .`: `391 nodes, 910 edges, 14 communities`.
+
 
 

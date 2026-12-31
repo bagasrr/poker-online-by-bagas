@@ -110,6 +110,15 @@
 
 ---
 
+## Phase 1L — Turn Indicator & Countdown Menonjol, Stiker Kombinasi, Sound Effect & Fix Header Mobile Dev Mode
+- [x] **1L.1** Buat modul audio ringan browser-native `src/lib/audio/sfx.ts` (Web Audio API chime/card-slap/fanfare/bomb + `speechSynthesis` callout `"Your turn"`, `"Pair 4"`, `"Flush"`, `"Full House"`, dll.) lengkap dengan toggle Mute tersimpan di `localStorage` (`poker_online_muted_v1`)
+- [x] **1L.2** Pisahkan baris `<header>` utilitas (`kode`, `R1`, `DEV|TEST`, mute, `Keluar`) dari kursi lawan atas (`topPlayer`) di `src/components/GameTable.tsx` sehingga di mobile mode `DEV` tidak bertumpuk di samping tombol `DEV`
+- [x] **1L.3** Tambahkan **banner giliran + countdown besar di tengah atas meja** (di luar oval agar tidak terpotong di `360px`; glow emas saat `"GILIRANMU"`, berubah merah berdenyut saat `≤ 5` detik)
+- [x] **1L.4** Tambahkan **stiker animasi kombinasi** (*Pair, Tris, Straight, Flush, Full House, Bomb/Straight Flush*) di atas meja saat kartu mendarat (`anim-sticker-pop`) + sinkronkan trigger suara & mute button
+- [x] **1L.5** Verifikasi menyeluruh (`test` 21/21, `typecheck`, `lint`, `build`, Playwright mobile `360×800` & landscape `844×390` mode `DEV` + stiker `FULL HOUSE 2!` di desktop `1280×800`), `graphify update .`, dan commit Git
+
+---
+
 ## Phase 2 — Akun Opsional, Cloud Winrate, Multi-Tema & Multi-Game (Berikutnya)
 - [ ] **2.1** Integrasi Supabase Auth (Email / Google OAuth) via Supabase CLI
 - [ ] **2.2** Skema database winrate akun + pencatatan winrate server-side saat user login

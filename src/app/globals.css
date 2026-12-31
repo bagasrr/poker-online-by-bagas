@@ -363,6 +363,63 @@ body {
   animation: bomb-impact 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes sticker-pop {
+  0% {
+    transform: scale(0.35) rotate(-10deg) translate3d(0, 12px, 0);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(1.18) rotate(3deg) translate3d(0, -4px, 0);
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1) rotate(-2deg) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(1.02) rotate(-1deg) translate3d(0, -2px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.88) rotate(2deg) translate3d(0, -18px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes turn-banner-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(255, 224, 118, 0.9);
+  }
+}
+
+@keyframes timer-urgent {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.95);
+  }
+}
+
+.anim-sticker-pop {
+  animation: sticker-pop 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-turn-pulse {
+  animation: turn-banner-pulse 1.5s ease-in-out infinite;
+}
+
+.anim-timer-urgent {
+  animation: timer-urgent 0.75s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-countdown-pop,
   .anim-shuffle-left,
@@ -378,7 +435,10 @@ body {
   .anim-play-from-left,
   .anim-play-from-right,
   .anim-bomb-impact,
-  .anim-latest-glow {
+  .anim-latest-glow,
+  .anim-sticker-pop,
+  .anim-turn-pulse,
+  .anim-timer-urgent {
     animation: none;
   }
 }
