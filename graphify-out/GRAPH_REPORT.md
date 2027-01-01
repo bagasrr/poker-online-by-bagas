@@ -1,7 +1,7 @@
-# Graph Report - poker-online  (2026-12-31)
+# Graph Report - poker-online  (2027-01-01)
 
 ## Corpus Check
-- 51 files · ~41,029 words
+- 51 files · ~40,992 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ed2f45ac`
+- Built from commit: `8f1e2232`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -55,16 +55,16 @@
 10. `applyPlay()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `3. Laporan Penyelesaian Phase 1L` --references--> `OpponentSeat()`  [INFERRED]
-  log.md → src/components/GameTable.tsx
-- `Phase 1K — Bugfix Pass-Lock Putaran & Bot AI Kombinasi` --references--> `applyPlay()`  [INFERRED]
-  TASK.md → src/lib/games/capsa-banting/engine.ts
 - `Phase 1B — Pure Game Engine Capsa Banting (`src/lib/games/capsa-banting/`)` --references--> `sanitizeRoomForPlayer()`  [INFERRED]
   TASK.md → src/lib/games/capsa-banting/engine.ts
 - `Phase 1C — Server Room Store, Realtime & Next.js API Routes` --references--> `broadcastRoomUpdate()`  [INFERRED]
   TASK.md → src/lib/supabase/server.ts
 - `Phase 1D — Frontend Theme Tokens, Local Storage, Home & Lobby` --references--> `useRoom()`  [INFERRED]
   TASK.md → src/hooks/useRoom.ts
+- `Phase 1J — Toggle Runtime `DEV` ↔ `TEST` (Tanpa Edit `.env`)` --references--> `SanitizedRoomState`  [INFERRED]
+  TASK.md → src/lib/games/capsa-banting/types.ts
+- `Phase 1K — Bugfix Pass-Lock Putaran & Bot AI Kombinasi` --references--> `applyPlay()`  [INFERRED]
+  TASK.md → src/lib/games/capsa-banting/engine.ts
 
 ## Import Cycles
 - None detected.
