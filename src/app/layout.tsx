@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? 'https://poker-online-pi.vercel.app',
+    process.env.NEXT_PUBLIC_SITE_URL ?? 'https://feltcrew.com',
   ),
   title: 'FeltCrew — Main Big Two & Domino Gaple Bareng Teman',
   description:

@@ -551,5 +551,13 @@
 - **Verifikasi:** `npm run test` (**67/67 passed**, 15 file termasuk `phase5b.test.ts`), `typecheck`, `lint`, `next build` (**0 error, 0 warning**), `graphify update .` (`896 nodes, 2596 edges, 45 communities`), Playwright Desktop `1280×800` & Mobile `360×800` (`antiCheatNoRevealedHand: true`, `paidStickerUnauthStatus: 401`, `emptyTextStatus: 400`, pesan + stiker gratis tampil real-time, **0 console error, 0 overflow**, screenshot bersih).
 - **Status:** Committed lokal di branch `development` (belum push/tag).
 
+---
+
+## 2027-01-01 — Konfirmasi Domain `feltcrew.com` & Push Branch `development`
+
+- User mengonfirmasi domain produksi adalah **`feltcrew.com`** dan menyetujui push branch **`development`** ke GitHub.
+- Memperbarui fallback `metadataBase` di `src/app/layout.tsx` dan `NEXT_PUBLIC_SITE_URL` di `.env.example` menjadi `https://feltcrew.com`.
+- Push **hanya** ke `origin/development` (tidak menyentuh `master` dan tidak membuat tag `v*` dulu).
+
 
 
