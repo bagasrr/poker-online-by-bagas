@@ -32,6 +32,7 @@ import type { CmsSticker } from '@/lib/cms/types';
 import {
   EMOTE_LIST,
   getEmoteMeta,
+  getRankBadge,
   type RoomEmoteEvent,
 } from '@/lib/social/catalog';
 import { ModeToggle } from './ModeToggle';
@@ -449,16 +450,9 @@ export function DominoTable({
             const isTurn = Boolean(p && isPlaying && state.currentTurnSeat === p.seatIndex);
             const emote = p ? activeEmotes[p.seatIndex] : undefined;
             const emoteMeta = emote ? getEmoteMeta(emote.emoteId) : null;
-            const rankIdx = p && !isLobby && p.finishRank ? p.finishRank - 1 : -1;
-            const ordinal = rankIdx >= 0 ? (['1st', '2nd', '3rd', '4th'][rankIdx] ?? `${p!.finishRank}th`) : null;
-            const ordinalClass =
-              rankIdx === 0
-                ? 'bg-[var(--accent-gold)] text-[#0c2118] border-amber-100'
-                : rankIdx === 1
-                  ? 'bg-slate-200 text-slate-900 border-white'
-                  : rankIdx === 2
-                    ? 'bg-amber-700 text-amber-50 border-amber-400'
-                    : 'bg-slate-600 text-white border-slate-400';
+            const rankBadge = p && !isLobby && p.finishRank ? getRankBadge(p.finishRank) : null;
+            const ordinal = rankBadge?.label ?? null;
+            const ordinalClass = rankBadge?.badgeClass ?? '';
 
             if (!p) {
               return (

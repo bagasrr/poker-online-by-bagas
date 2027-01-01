@@ -1,8 +1,10 @@
 'use client';
 
+import { Bot, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import type { CloudGameStats } from '@/lib/account/server';
 import { MAX_PLAYERS, type SanitizedRoomState } from '@/lib/games/capsa-banting/types';
+import { getRankBadge } from '@/lib/social/catalog';
 import { shareOrDownloadResultCard } from '@/lib/social/shareCard';
 import { getGameStats } from '@/lib/storage/localStats';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -16,8 +18,6 @@ interface RoundResultModalProps {
   onReady: () => Promise<void>;
   onLeave: () => Promise<void>;
 }
-
-const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
 
 export function RoundResultModal({
   state,
@@ -46,10 +46,23 @@ export function RoundResultModal({
 
   const headline =
     myRank === 1
-      ? 'Selamat, Kamu Juara 1!'
-      : myRank
-        ? `Kamu Finis ${RANK_LABELS[myRank - 1] ?? `Juara ${myRank}`}`
-        : `${state.winnerNickname ?? 'Pemain'} Juara 1!`;
+      ? 'WINNER 1st'
+      : myRank === 2
+        ? '2nd'
+        : myRank === 3
+          ? '3rd'
+          : myRank !== null && myRank >= 4
+            ? 'Loser'
+            : `${state.winnerNickname ?? 'Pemain'} — WINNER 1st`;
+
+  const headlineColorClass =
+    myRank === 1 || myRank === null
+      ? 'text-[var(--accent-gold)]'
+      : myRank === 2
+        ? 'text-slate-100'
+        : myRank === 3
+          ? 'text-amber-300'
+          : 'text-rose-300';
 
   const handleShareCard = async () => {
     setSharing(true);
@@ -92,15 +105,16 @@ export function RoundResultModal({
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
             Ronde {state.roundNumber} Selesai
           </p>
-          <h2 id="round-result-title" className="text-2xl sm:text-3xl font-extrabold">
+          <h2 id="round-result-title" className={`text-2xl sm:text-3xl font-extrabold ${headlineColorClass}`}>
             {headline}
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-muted)]">
             {state.lastActionText}
           </p>
           {hasBots && (
-            <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-slate-500/25 text-slate-100 border border-slate-300/30">
-              🤖 Mode Latihan (vs Bot) — Tercatat di Riwayat, tidak dihitung ke Winrate PvP
+            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-500/25 text-slate-100 border border-slate-300/30">
+              <Bot className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Mode Latihan (vs Bot) — Tercatat di Riwayat, tidak dihitung ke Winrate PvP</span>
             </p>
           )}
         </header>
@@ -112,7 +126,7 @@ export function RoundResultModal({
           </div>
           <div>
             <p className="text-lg font-extrabold text-emerald-400">{stats.gamesWon}</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Juara 1</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Menang</p>
           </div>
           <div>
             <p className="text-lg font-extrabold">{stats.winRate.toFixed(1)}%</p>
@@ -128,7 +142,7 @@ export function RoundResultModal({
             const rankNum = player.finishRank ?? idx + 1;
             const isChampion = rankNum === 1;
             const revealed = player.revealedHand ?? [];
-            const badgeText = RANK_LABELS[rankNum - 1] ?? `Juara ${rankNum}`;
+            const badge = getRankBadge(rankNum);
             return (
               <div
                 key={player.id}
@@ -141,13 +155,10 @@ export function RoundResultModal({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
-                        isChampion
-                          ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                          : 'bg-white/10 text-[var(--text-muted)]'
-                      }`}
+                      data-testid={`result-rank-badge-${rankNum}`}
+                      className={`text-[11px] font-black px-2 py-0.5 rounded-full border shrink-0 ${badge.badgeClass}`}
                     >
-                      {badgeText}
+                      {badge.label}
                     </span>
                     <PlayerAvatar
                       avatar={player.avatar}
@@ -207,15 +218,16 @@ export function RoundResultModal({
             data-testid="share-result-card-btn"
             disabled={sharing}
             onClick={() => void handleShareCard()}
-            className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
           >
-            {sharing ? 'Menyiapkan Kartu...' : '📸 Bagikan Kartu Hasil (WA / IG Story)'}
+            <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{sharing ? 'Menyiapkan...' : 'Bagikan Hasil'}</span>
           </button>
         </div>
 
         <p className="text-[11px] text-center text-[var(--text-muted)]">
           Jika 4 pemain sama di ronde berikutnya,{' '}
-          <strong className="text-[var(--text-primary)]">{state.winnerNickname}</strong> (Juara 1) jalan duluan bebas.
+          <strong className="text-[var(--text-primary)]">{state.winnerNickname}</strong> (1st) jalan duluan bebas.
         </p>
 
         <footer className="flex flex-col-reverse sm:flex-row gap-2.5">

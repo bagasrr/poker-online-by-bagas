@@ -598,5 +598,22 @@
     - Mobile Landscape `844×390` (`UAN8V4`): `Bagas — 1ST WINNER!`, `Budi — 2ND PLACE!`, `calloutBottom: 69`, `tableTop: 100`, `overlap: 0`.
 - **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).
 
+---
+
+## 2027-01-01 — Phase 5F: Penyederhanaan Hasil Ronde, Badge `1st`–`LOSER`, & Tombol `"Bagikan Hasil"`
+
+- **Permintaan User:** Ubah tombol share menjadi **`Bagikan Hasil`**, ganti headline hasil dari `"Selamat, Kamu Juara 1!"` menjadi **`WINNER 1st` / `2nd` / `3rd` / `Loser`**, seragamkan badge peringkat dengan yang di meja (`1st`, `2nd`, `3rd`, **`LOSER`**), serta jalankan Playwright dengan browser terlihat (`headless: false`) untuk pengujian kali ini.
+- **Implementasi:**
+  - `src/lib/social/catalog.ts`: menambah helper tunggal `RANK_BADGE_LABELS`, `RANK_BADGE_CLASSES`, dan `getRankBadge(rank)`.
+  - `src/components/RoundResultModal.tsx`: headline `WINNER 1st` / `2nd` / `3rd` / `Loser`, label statistik `Menang`, ikon Lucide `Bot` & `Share2`, badge `1st`–`LOSER` (`data-testid="result-rank-badge-*"`), tombol share `"Bagikan Hasil"`, catatan rematch `(1st)`.
+  - `src/components/GameTable.tsx`: hapus `RANK_LABELS`/`ORDINAL_LABELS` duplikat, pakai `getRankBadge` di `TableRimSeat`, `OpponentSeat`, dan `spectate-bar` (`Kamu Finis` + badge).
+  - `src/components/DominoTable.tsx` & `src/lib/social/shareCard.ts`: pakai `getRankBadge` / `RANK_BADGE_LABELS` yang sama.
+- **Verifikasi:**
+  - `npm run test` (**68/68 passed**, 15 file), `typecheck`, `lint` (**0 error, 0 warning**), `graphify update .` (`913 nodes, 2649 edges, 60 communities`).
+  - Playwright visible browser (`headless: false, slowMo: 100`, bundle terisolasi `.next-verify`, dibersihkan setelah selesai):
+    - Desktop `1280×800` (`BKPCVB`): headline **`WINNER 1st`**, badges `["1st","2nd","3rd","LOSER"]`, share button **`Bagikan Hasil`**, `overflowX: false`, `consoleErrors: 0`.
+    - Mobile `360×800` (`YC22M7`): headline **`Loser`**, badges `["1st","2nd","3rd","LOSER"]`, share button **`Bagikan Hasil`**, `overflowX: false`, `consoleErrors: 0`.
+- **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).
+
 
 

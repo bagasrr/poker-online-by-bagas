@@ -1,3 +1,5 @@
+import { RANK_BADGE_LABELS } from './catalog';
+
 export interface ShareResultRow {
   rank: number;
   nickname: string;
@@ -14,7 +16,7 @@ export interface ShareCardPayload {
   rows: ShareResultRow[];
 }
 
-const RANK_LABELS = ['🥇 Juara 1', '🥈 Juara 2', '🥉 Juara 3', '4️⃣ Terakhir'];
+const RANK_COLORS = ['#e5c453', '#e2e8f0', '#fbbf24', '#fb7185'] as const;
 
 /**
  * Generates a 1080x1350 Instagram Story / WhatsApp shareable PNG Blob using native HTML5 Canvas.
@@ -85,9 +87,10 @@ export async function renderRoundResultCard(payload: ShareCardPayload): Promise<
     ctx.stroke();
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = isChamp ? '#e5c453' : '#b7c9be';
+    const rankIdx = Math.max(0, Math.min(RANK_BADGE_LABELS.length - 1, row.rank - 1));
+    ctx.fillStyle = RANK_COLORS[rankIdx] ?? '#fb7185';
     ctx.font = '800 30px system-ui, -apple-system, sans-serif';
-    ctx.fillText(RANK_LABELS[row.rank - 1] ?? `Juara ${row.rank}`, 136, y + 54);
+    ctx.fillText(RANK_BADGE_LABELS[rankIdx] ?? 'LOSER', 136, y + 54);
 
     ctx.fillStyle = '#f6f3e9';
     ctx.font = '800 42px system-ui, -apple-system, sans-serif';

@@ -229,6 +229,9 @@
 ### Phase 5E — Action Callout Pemenang (`1st`–`3rd`) & Emote Tetap Aktif Setelah Menang
 - [x] **5E.1** Tambah banner action callout pemenang (`1st Winner!`, `2nd Place!`, `3rd Place!`) + SFX chime halus di `GameTable.tsx` & `sfx.ts` (muncul sekali per pemenang, aman saat refresh/Pass), serta aktifkan kembali tombol & popover stiker/emote di `spectate-bar` saat pemain sudah habis kartu (`iFinished`)
 
+### Phase 5F — Penyederhanaan Hasil Ronde (`WINNER 1st` / `2nd` / `3rd` / `Loser`), Badge `1st`–`LOSER`, & Tombol `"Bagikan Hasil"`
+- [x] **5F.1** Seragamkan badge peringkat (`1st`, `2nd`, `3rd`, `LOSER`) di `catalog.ts`, `RoundResultModal.tsx`, `GameTable.tsx`, `DominoTable.tsx`, dan `shareCard.ts`; ubah headline hasil menjadi `WINNER 1st` / `2nd` / `3rd` / `Loser`; sederhanakan tombol share menjadi `"Bagikan Hasil"` (ikon `Share2` Lucide); verifikasi Playwright dengan browser visible (`headless: false`)
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins

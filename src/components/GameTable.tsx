@@ -46,6 +46,7 @@ import {
   EMOTE_LIST,
   type RoomEmoteEvent,
   getEmoteMeta,
+  getRankBadge,
 } from '@/lib/social/catalog';
 import { ModeToggle } from './ModeToggle';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -82,8 +83,6 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string; shortLabel: string
   { value: 30, label: '30d', shortLabel: '30d' },
   { value: null, label: 'Tanpa Batas', shortLabel: 'Bebas' },
 ];
-
-const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
 
 function stickerStyleForCombo(comboType: ComboType, wasBomb: boolean): string {
   if (wasBomb || comboType === 'four-of-a-kind' || comboType === 'straight-flush') {
@@ -255,14 +254,6 @@ function OpponentCards({
   );
 }
 
-const ORDINAL_LABELS = ['1st', '2nd', '3rd', '4th'] as const;
-const ORDINAL_BADGE_CLASSES = [
-  'bg-[var(--accent-gold)] text-[#0c2118] border-amber-100',
-  'bg-slate-200 text-slate-900 border-white',
-  'bg-amber-700 text-amber-50 border-amber-400',
-  'bg-slate-600 text-white border-slate-400',
-] as const;
-
 function TableRimSeat({
   player,
   seatNumber,
@@ -323,9 +314,9 @@ function TableRimSeat({
     );
   }
 
-  const rankIdx = !isLobby && player.finishRank ? player.finishRank - 1 : -1;
-  const ordinalLabel = rankIdx >= 0 ? ORDINAL_LABELS[rankIdx] ?? `${player.finishRank}th` : null;
-  const ordinalClass = rankIdx >= 0 ? ORDINAL_BADGE_CLASSES[rankIdx] ?? ORDINAL_BADGE_CLASSES[3] : '';
+  const rankBadge = !isLobby && player.finishRank ? getRankBadge(player.finishRank) : null;
+  const ordinalLabel = rankBadge?.label ?? null;
+  const ordinalClass = rankBadge?.badgeClass ?? '';
   const isLowCards =
     !isLobby && !hideCount && !ordinalLabel && player.cardCount > 0 && player.cardCount <= 2;
 
@@ -533,7 +524,7 @@ function OpponentSeat({
 
   const rankBadge =
     !isLobby && player.finishRank
-      ? RANK_LABELS[player.finishRank - 1] ?? `Juara ${player.finishRank}`
+      ? getRankBadge(player.finishRank)
       : null;
 
   const isLowCards =
@@ -626,8 +617,8 @@ function OpponentSeat({
                 {player.isHost ? 'Host' : player.isBot ? 'Bot siap' : 'Siap'}
               </span>
             ) : rankBadge ? (
-              <span className="px-1.5 py-0.5 rounded bg-[var(--accent-gold)] text-[#0c2118] text-[9px] font-extrabold">
-                {rankBadge}
+              <span className={`px-1.5 py-0.5 rounded-full border text-[9px] font-black leading-none ${rankBadge.badgeClass}`}>
+                {rankBadge.label}
               </span>
             ) : !player.isConnected ? (
               <span className="text-[10px] text-red-300 font-semibold">Keluar</span>
@@ -1785,38 +1776,48 @@ export function GameTable({
             </div>
           </div>
         ) : iFinished ? (
-          <div
-            data-testid="spectate-bar"
-            className="relative w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/50 flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <PlayerAvatar
-                avatar={me?.avatar}
-                avatarUrl={me?.avatarUrl}
-                alt={me?.nickname ?? 'Kamu'}
-                size="sm"
-                className="ring-[var(--accent-gold)]"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold text-[var(--accent-gold)]">
-                  Kamu {RANK_LABELS[(state.myFinishRank ?? 1) - 1] ?? `Juara ${state.myFinishRank}`}!
-                </p>
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  Menunggu pemain lain menghabiskan kartunya...
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {renderEmoteControl('right')}
-              <button
-                type="button"
-                onClick={() => void onLeave()}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 transition shrink-0"
+          (() => {
+            const myBadge = getRankBadge(state.myFinishRank ?? 1);
+            return (
+              <div
+                data-testid="spectate-bar"
+                className="relative w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/50 flex items-center justify-between gap-3"
               >
-                Keluar
-              </button>
-            </div>
-          </div>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <PlayerAvatar
+                    avatar={me?.avatar}
+                    avatarUrl={me?.avatarUrl}
+                    alt={me?.nickname ?? 'Kamu'}
+                    size="sm"
+                    className="ring-[var(--accent-gold)]"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-extrabold text-[var(--accent-gold)]">
+                        Kamu Finis
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-black leading-none border ${myBadge.badgeClass}`}>
+                        {myBadge.label}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Menunggu pemain lain menghabiskan kartunya...
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {renderEmoteControl('right')}
+                  <button
+                    type="button"
+                    onClick={() => void onLeave()}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 transition shrink-0"
+                  >
+                    Keluar
+                  </button>
+                </div>
+              </div>
+            );
+          })()
         ) : (
           <>
             {/* Turn status + my avatar + sort + live combo preview */}
