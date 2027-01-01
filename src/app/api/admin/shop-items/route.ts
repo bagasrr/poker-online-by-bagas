@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/account/server';
 import { buildPaginationMeta, parsePagination } from '@/lib/admin/pagination';
 import { getCmsShopItems, invalidateCmsCache } from '@/lib/cms/server';
 import { jsonNoStore } from '@/lib/rooms/store';
+import { sanitizeThemeAssets } from '@/lib/shop/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,8 @@ export async function POST(request: Request): Promise<Response> {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 60) : '';
     const type = typeof body.type === 'string' && VALID_TYPES.has(body.type) ? body.type : 'theme';
-    const priceIdr = Math.max(1000, Math.floor(Number(body.priceIdr ?? 15000)));
+    const minIdr = type === 'theme' ? 0 : 1000;
+    const priceIdr = Math.max(minIdr, Math.floor(Number(body.priceIdr ?? (type === 'theme' ? 0 : 15000))));
     const priceCoins =
       body.priceCoins === null || body.priceCoins === '' || body.priceCoins === undefined
         ? null
@@ -82,6 +84,7 @@ export async function POST(request: Request): Promise<Response> {
       theme_id: typeof body.themeId === 'string' && body.themeId.trim() ? body.themeId.trim() : null,
       bomb_fx_id: typeof body.bombFxId === 'string' && body.bombFxId.trim() ? body.bombFxId.trim() : null,
       club_pass_days: body.clubPassDays ? Math.max(1, Math.floor(Number(body.clubPassDays))) : null,
+      theme_assets: type === 'theme' ? sanitizeThemeAssets(body.themeAssets) : {},
       is_active: body.isActive !== false,
       sort_order: Math.floor(Number(body.sortOrder ?? 100)),
       updated_at: new Date().toISOString(),
@@ -144,7 +147,12 @@ export async function PATCH(request: Request): Promise<Response> {
       updates.price_coins = Math.max(0, Math.floor(Number(body.priceCoins) || 0));
     }
     if (body.priceIdr !== undefined) {
-      updates.price_idr = Math.max(1000, Math.floor(Number(body.priceIdr) || 1000));
+      const targetType = typeof body.type === 'string' ? body.type : '';
+      const minIdr = targetType === 'theme' || id.startsWith('theme-') ? 0 : 1000;
+      updates.price_idr = Math.max(minIdr, Math.floor(Number(body.priceIdr) || 0));
+    }
+    if (body.themeAssets !== undefined) {
+      updates.theme_assets = sanitizeThemeAssets(body.themeAssets);
     }
     if (typeof body.isActive === 'boolean') updates.is_active = body.isActive;
 
@@ -172,6 +180,9 @@ export async function DELETE(request: Request): Promise<Response> {
 
     const id = new URL(request.url).searchParams.get('id')?.trim() ?? '';
     if (!id) return jsonNoStore({ error: 'ID item wajib diisi.' }, 400);
+    if (id === 'theme-classic-green') {
+      return jsonNoStore({ error: 'Tema default tidak dapat dihapus.' }, 400);
+    }
 
     const { error } = await supabase.from('cms_shop_items').delete().eq('id', id);
     if (error) {

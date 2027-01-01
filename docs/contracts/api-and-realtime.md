@@ -257,3 +257,20 @@ export interface SanitizedRoomState {
 - **Perilaku UI:**
   - Saat `false` (default): **Big Two** tidak mengangkat/menyorot kartu otomatis dan menyembunyikan tombol `Saran` maupun hint `Pass`; **Domino Gaple** tidak menyorot batu otomatis; chip `"Saran Kartu"` di Beranda disembunyikan.
   - Saat `true`: seluruh bantuan rekomendasi aktif di kedua mode permainan.
+
+---
+
+## 13. Pembaruan Fase 6 (Aset Tema Dinamis Desktop/Mobile, Auto-WebP Upload & Tema Personal-Only)
+
+- **Kolom `public.cms_shop_items` Baru:**
+  - `theme_assets jsonb not null default '{}'::jsonb` — berisi slot gambar opsional (`roomBgImageUrl`, `tableSurfaceDesktopImageUrl`, `tableSurfaceMobileImageUrl`, `cardBackImageUrl`, `previewImageUrl`, `actionBannerImageUrl`, `avatarFrameImageUrl`) dan palet warna fallback (`colors`: `bgOuter`, `feltCenter`, `feltEdge`, `railBorder`, `accent`, `cardBg`, `cardBorder`).
+  - Constraint `price_idr` dilonggarkan menjadi `>= 0` untuk mendukung tema bawaan gratis (`theme-classic-green`, tidak dapat dihapus via `DELETE /api/admin/shop-items`).
+- **Upload Aset (`POST /api/admin/upload`, wajib JWT Admin):**
+  - Menerima `multipart/form-data`: `file` dan `folder` (opsional, default `'stickers'`).
+  - Daftar folder valid: `'stickers'` (max `1 MB`), `'themes/room-bg'`, `'themes/table-desktop'`, `'themes/table-mobile'`, `'themes/card-back'`, `'themes/preview'`, `'themes/banner'`, `'themes/avatar-frame'` (masing-masing max `2 MB`, disimpan di bucket `cms-assets`).
+  - Browser mengonversi gambar non-GIF/non-WebP ke **WebP** secara otomatis (`convertImageToWebp`) sebelum unggah.
+- **Katalog & Equip (`GET /api/config`, `GET /api/shop`, `POST /api/shop`):**
+  - `themeAssets` dikembalikan pada item `type: 'theme'`.
+  - `POST /api/shop` (`action: 'equip'`) memvalidasi `themeId` dinamis terhadap katalog aktif CMS (`canEquipTheme(..., catalog)`).
+- **Perilaku Tema Personal-Only (Host-Halo dihapus):**
+  - Di Beranda maupun halaman ruangan (`/room/[code]`), tema dan seluruh aset visualnya selalu dirender dari `auth.profile.equippedTheme` milik masing-masing pengguna (guest → `classic-green`). Pemain lain di ruangan yang sama melihat tema miliknya sendiri.

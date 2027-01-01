@@ -18,8 +18,10 @@ import {
   savePendingRoomAction,
 } from '@/lib/auth/pendingAction';
 import type { CmsSticker, SiteSettings } from '@/lib/cms/types';
+import type { ShopItem } from '@/lib/shop/catalog';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import { getSavedAvatar, getSavedNickname, saveAvatar, saveNickname } from '@/lib/storage/localStats';
+import { applyActiveTheme } from '@/lib/theme/applyTheme';
 
 function RoomPageContent({ code }: { code: string }) {
   const router = useRouter();
@@ -37,6 +39,7 @@ function RoomPageContent({ code }: { code: string }) {
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
   const [authGateOpen, setAuthGateOpen] = useState(false);
   const [stickers, setStickers] = useState<CmsSticker[]>([]);
+  const [shopItems, setShopItems] = useState<ShopItem[]>([]);
   const [liveChatEnabled, setLiveChatEnabled] = useState(true);
   const [recommendationEnabled, setRecommendationEnabled] = useState(false);
   const resumedRef = useRef(false);
@@ -44,8 +47,9 @@ function RoomPageContent({ code }: { code: string }) {
   useEffect(() => {
     fetch('/api/config')
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { stickers?: CmsSticker[]; settings?: SiteSettings } | null) => {
+      .then((data: { stickers?: CmsSticker[]; shopItems?: ShopItem[]; settings?: SiteSettings } | null) => {
         if (Array.isArray(data?.stickers)) setStickers(data.stickers);
+        if (Array.isArray(data?.shopItems)) setShopItems(data.shopItems);
         if (typeof data?.settings?.liveChatEnabled === 'boolean') {
           setLiveChatEnabled(data.settings.liveChatEnabled);
         }
@@ -83,18 +87,11 @@ function RoomPageContent({ code }: { code: string }) {
     }
   }, [auth.profile, room, wantSpectate]);
 
-  // Host-Halo Effect: apply room's active theme (including VIP Host theme) to the whole table
-  const roomTheme = room.state?.roomTheme;
+  // Personal-Only Theme: every player sees their OWN equipped theme & uploaded assets (never forced by Host)
   const userTheme = auth.profile?.equippedTheme ?? 'classic-green';
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (roomTheme) {
-      document.documentElement.dataset.theme = roomTheme;
-    }
-    return () => {
-      document.documentElement.dataset.theme = userTheme;
-    };
-  }, [roomTheme, userTheme]);
+    applyActiveTheme(userTheme, shopItems);
+  }, [shopItems, userTheme]);
 
   // Auto-resume invite join/spectate immediately after Google OAuth redirect back to /room/[code]
   useEffect(() => {

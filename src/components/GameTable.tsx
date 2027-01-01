@@ -357,6 +357,12 @@ function TableRimSeat({
                   : 'ring-white/25'
             }`}
           />
+          {isMe && (
+            <span
+              aria-hidden="true"
+              className="theme-avatar-frame pointer-events-none absolute -inset-1.5 z-10"
+            />
+          )}
           <span
             aria-hidden="true"
             className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[#071913]"
@@ -1312,7 +1318,7 @@ export function GameTable({
               className="flex items-center justify-center max-w-[92vw]"
             >
               <span
-                className={`inline-flex items-center gap-1.5 sm:gap-2 px-4 py-1.5 sm:px-6 sm:py-2 [@media(max-height:460px)]:px-3.5 [@media(max-height:460px)]:py-0.5 [@media(max-height:460px)]:text-xs rounded-full border-2 text-sm sm:text-xl font-black tracking-wide max-w-[92vw] anim-sticker-pop ${winnerCallout.style}`}
+                className={`theme-action-banner inline-flex items-center gap-1.5 sm:gap-2 px-4 py-1.5 sm:px-6 sm:py-2 [@media(max-height:460px)]:px-3.5 [@media(max-height:460px)]:py-0.5 [@media(max-height:460px)]:text-xs rounded-full border-2 text-sm sm:text-xl font-black tracking-wide max-w-[92vw] anim-sticker-pop ${winnerCallout.style}`}
               >
                 {winnerCallout.isFirst ? (
                   <Trophy className="w-4 h-4 sm:w-5 sm:h-5 [@media(max-height:460px)]:w-3.5 [@media(max-height:460px)]:h-3.5 shrink-0" aria-hidden="true" />
@@ -1330,7 +1336,7 @@ export function GameTable({
               className="flex items-center justify-center"
             >
               <span
-                className={`px-5 py-1.5 sm:px-7 sm:py-2 [@media(max-height:460px)]:px-4 [@media(max-height:460px)]:py-0.5 [@media(max-height:460px)]:text-base rounded-2xl border-2 text-lg sm:text-3xl font-black tracking-wider shadow-2xl anim-sticker-pop ${sticker.style}`}
+                className={`theme-action-banner px-5 py-1.5 sm:px-7 sm:py-2 [@media(max-height:460px)]:px-4 [@media(max-height:460px)]:py-0.5 [@media(max-height:460px)]:text-base rounded-2xl border-2 text-lg sm:text-3xl font-black tracking-wider shadow-2xl anim-sticker-pop ${sticker.style}`}
               >
                 {sticker.text}
               </span>
@@ -1375,19 +1381,25 @@ export function GameTable({
 
       {/* FELT TABLE ARENA: Circular Table (3, 5, 7, 9 o'clock symmetric U-shape) on Desktop & Landscape; Classic Oval on Mobile Portrait */}
       <main className="relative flex-1 min-h-0 w-full max-w-[1180px] mx-auto flex items-center justify-center my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
-        {/* Desktop & Mobile-Landscape Round Table Surface (border hugs avatars directly) */}
+        {/* Desktop & Mobile-Landscape Wide Oval Table with 3D Upward Perspective Tilt (border hugs upright avatars) */}
         <div
           data-testid="round-table-surface"
-          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[280px] h-[280px] lg:w-[356px] lg:h-[356px] [@media(max-height:460px)]:w-[172px] [@media(max-height:460px)]:h-[172px] items-center justify-center shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[460px] h-[230px] lg:w-[620px] lg:h-[296px] [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 rounded-full casino-table-surface border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_24px_60px_rgba(0,0,0,0.62)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-3 [@media(max-height:460px)]:inset-1.5 rounded-full border border-[var(--accent-gold)]/20"
-          />
+            data-testid="table-3d-body"
+            style={{
+              transform: 'perspective(1100px) rotateX(20deg)',
+              transformOrigin: 'center center',
+            }}
+            className="absolute inset-0 rounded-[9999px] casino-table-surface casino-table-desktop border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_12px_0_var(--table-rail),0_26px_56px_rgba(0,0,0,0.65)]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-3.5 [@media(max-height:460px)]:inset-1.5 rounded-[9999px] border border-[var(--accent-gold)]/20"
+            />
+          </div>
 
           {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock */}
           {[
@@ -1395,25 +1407,25 @@ export function GameTable({
               seatIdx: 0,
               clockLabel: '3' as const,
               side: 'right' as const,
-              pos: 'left-[calc(100%+10px)] top-1/2 -translate-y-1/2',
+              pos: 'left-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]',
             },
             {
               seatIdx: 1,
               clockLabel: '5' as const,
               side: 'right' as const,
-              pos: 'left-[88%] top-[76%]',
+              pos: 'left-[84%] top-[86%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]',
             },
             {
               seatIdx: 2,
               clockLabel: '7' as const,
               side: 'left' as const,
-              pos: 'right-[88%] top-[76%]',
+              pos: 'right-[84%] top-[86%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]',
             },
             {
               seatIdx: 3,
               clockLabel: '9' as const,
               side: 'left' as const,
-              pos: 'right-[calc(100%+10px)] top-1/2 -translate-y-1/2',
+              pos: 'right-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]',
             },
           ].map(({ seatIdx, clockLabel, side, pos }) => {
             const p = state.players.find((pl) => pl.seatIndex === seatIdx);
@@ -1446,14 +1458,14 @@ export function GameTable({
           })}
         </div>
 
-        {/* Center Upright Table Content (Absolute inside circle on Desktop/Landscape; full oval on Mobile Portrait) */}
+        {/* Center Upright Table Content (Absolute inside oval on Desktop/Landscape; full oval on Mobile Portrait) */}
         <section
           aria-label="Area tengah meja"
-          className="relative md:absolute md:inset-auto w-full h-full max-h-[340px] md:w-[250px] md:h-[250px] lg:w-[308px] lg:h-[308px] [@media(max-height:460px)]:absolute [@media(max-height:460px)]:w-[152px] [@media(max-height:460px)]:h-[152px] rounded-[32px] md:rounded-full [@media(max-height:460px)]:rounded-full flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center z-10 overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible"
+          className="relative md:absolute md:inset-auto w-full h-full max-h-[340px] md:w-[400px] md:h-[200px] lg:w-[530px] lg:h-[250px] [@media(max-height:460px)]:absolute [@media(max-height:460px)]:w-[248px] [@media(max-height:460px)]:h-[124px] rounded-[32px] md:rounded-[9999px] [@media(max-height:460px)]:rounded-[9999px] flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center z-10 overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible"
         >
           <div
             aria-hidden="true"
-            className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface rounded-[32px] -z-10"
+            className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface casino-table-mobile rounded-[32px] -z-10"
           />
           {/* 1) WAITING / LOBBY LANGSUNG DI MEJA HIJAU */}
           {isLobby && (
@@ -1836,6 +1848,10 @@ export function GameTable({
                           ? 'ring-[var(--accent-gold)]'
                           : 'ring-white/25'
                     }
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="theme-avatar-frame pointer-events-none absolute -inset-1 z-10"
                   />
                   {controllerSeat === state.mySeatIndex && (
                     <span

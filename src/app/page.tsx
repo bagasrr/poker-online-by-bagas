@@ -43,6 +43,7 @@ import {
 } from '@/lib/cms/types';
 import { computeDailyClaim, getRankTier } from '@/lib/economy/feltcoins';
 import type { ShopItem } from '@/lib/shop/catalog';
+import { applyActiveTheme } from '@/lib/theme/applyTheme';
 import type {
   GameType,
   PublicRoomSummary,
@@ -166,6 +167,10 @@ function HomeContent() {
       )
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    applyActiveTheme(auth.profile?.equippedTheme ?? 'classic-green', cmsCatalog);
+  }, [auth.profile?.equippedTheme, cmsCatalog]);
 
   const fetchPublicRooms = useCallback(async (opts?: { append?: boolean; refreshCount?: number }) => {
     const append = opts?.append === true;

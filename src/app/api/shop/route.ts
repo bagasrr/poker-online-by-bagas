@@ -52,8 +52,9 @@ export async function POST(request: Request): Promise<Response> {
       let nextBombFx = profile.equippedBombFx;
 
       if (body.themeId !== undefined) {
+        const catalog = await getCmsShopItems(false);
         const requestedTheme = sanitizeTableTheme(body.themeId);
-        if (!canEquipTheme(requestedTheme, profile.inventory, profile.isVip)) {
+        if (!canEquipTheme(requestedTheme, profile.inventory, profile.isVip, catalog)) {
           return jsonNoStore(
             { error: 'Kamu belum memiliki tema meja ini. Beli dulu dengan FeltCoins atau aktifkan Club Pass.' },
             403,
@@ -98,9 +99,9 @@ export async function POST(request: Request): Promise<Response> {
     if (action === 'buy-coins') {
       const itemId = typeof body.itemId === 'string' ? body.itemId.trim() : '';
       const item = await resolvePurchasableItem(itemId);
-      if (!item || item.priceCoins === null) {
+      if (!item || item.priceCoins === null || item.priceCoins === 0) {
         return jsonNoStore(
-          { error: 'Item ini tidak dapat dibeli dengan FeltCoins. Gunakan pembayaran QRIS.' },
+          { error: 'Item ini tidak dapat dibeli dengan FeltCoins.' },
           400,
         );
       }

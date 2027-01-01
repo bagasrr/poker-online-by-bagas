@@ -10,6 +10,7 @@ import {
   type ShopItem,
   type ShopItemType,
   type TableThemeId,
+  sanitizeThemeAssets,
 } from '@/lib/shop/catalog';
 import { EMOTE_LIST } from '@/lib/social/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
@@ -79,7 +80,7 @@ function mapShopItemRow(row: Record<string, unknown>): ShopItem & { isActive: bo
     tagline: String(row.tagline ?? ''),
     description: String(row.description ?? ''),
     priceCoins: row.price_coins === null || row.price_coins === undefined ? null : Math.max(0, Number(row.price_coins)),
-    priceIdr: Math.max(1000, Number(row.price_idr ?? 10000)),
+    priceIdr: Math.max(0, Number(row.price_idr ?? 0)),
     badge: String(row.badge ?? ''),
     previewGradient:
       typeof row.preview_gradient === 'string' && row.preview_gradient.trim()
@@ -88,6 +89,7 @@ function mapShopItemRow(row: Record<string, unknown>): ShopItem & { isActive: bo
     ...(typeof row.theme_id === 'string' && row.theme_id ? { themeId: row.theme_id as TableThemeId } : {}),
     ...(typeof row.bomb_fx_id === 'string' && row.bomb_fx_id ? { bombFxId: row.bomb_fx_id as BombFxId } : {}),
     ...(typeof row.club_pass_days === 'number' ? { clubPassDays: row.club_pass_days } : {}),
+    themeAssets: sanitizeThemeAssets(row.theme_assets),
     isActive: row.is_active !== false,
     sortOrder: Number(row.sort_order ?? 100),
   };
@@ -197,7 +199,7 @@ export async function getCmsShopItems(includeInactive = false): Promise<CmsShopI
   let query = supabase
     .from('cms_shop_items')
     .select(
-      'id, type, name, tagline, description, price_coins, price_idr, badge, preview_gradient, theme_id, bomb_fx_id, club_pass_days, is_active, sort_order',
+      'id, type, name, tagline, description, price_coins, price_idr, badge, preview_gradient, theme_id, bomb_fx_id, club_pass_days, theme_assets, is_active, sort_order',
     )
     .order('sort_order', { ascending: true });
 

@@ -78,7 +78,12 @@ export function ShopModal({
   const inventory = profile?.inventory ?? [];
   const isVip = Boolean(profile?.isVip);
   const clubPassItem = items.find((i) => i.type === 'club_pass');
-  const cosmeticItems = items.filter((i) => i.type !== 'club_pass');
+  const defaultThemeItem = items.find(
+    (i) => i.id === 'theme-classic-green' || (i.type === 'theme' && i.themeId === 'classic-green'),
+  );
+  const cosmeticItems = items.filter(
+    (i) => i.type !== 'club_pass' && i.id !== 'theme-classic-green',
+  );
 
   const handleBuyWithCoins = async (item: ShopItem) => {
     if (!profile || !accessToken) {
@@ -289,7 +294,7 @@ export function ShopModal({
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
                   <Crown className="w-3 h-3" aria-hidden="true" />
-                  <span>{clubPassItem.badge} • HOST-HALO EFFECT</span>
+                  <span>{clubPassItem.badge} • VIP PASS</span>
                 </span>
                 <h3 className="text-lg font-extrabold">{clubPassItem.name}</h3>
                 <p className="text-xs text-amber-100/90 leading-relaxed max-w-md">
@@ -326,10 +331,20 @@ export function ShopModal({
         )}
 
         {/* Free Classic Theme Switcher */}
-        <section className="flex items-center justify-between gap-2 rounded-xl bg-black/25 border border-white/10 px-3.5 py-2.5">
-          <div>
-            <p className="text-xs font-bold">{FREE_THEMES[0]!.name}</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Tema bawaan gratis selamanya</p>
+        <section className="flex items-center justify-between gap-3 rounded-xl bg-black/25 border border-white/10 px-3.5 py-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            {defaultThemeItem?.themeAssets?.previewImageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={defaultThemeItem.themeAssets.previewImageUrl}
+                alt={defaultThemeItem.name}
+                className="w-16 h-9 rounded-lg object-cover border border-white/15 shrink-0"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="text-xs font-bold truncate">{defaultThemeItem?.name ?? FREE_THEMES[0]!.name}</p>
+              <p className="text-[11px] text-[var(--text-muted)]">Tema bawaan gratis selamanya</p>
+            </div>
           </div>
           <button
             type="button"
@@ -353,17 +368,27 @@ export function ShopModal({
           {cosmeticItems.map((item) => {
             const owned =
               inventory.includes(item.id) ||
-              (item.themeId ? canEquipTheme(item.themeId, inventory, isVip) : false) ||
+              (item.themeId ? canEquipTheme(item.themeId, inventory, isVip, items) : false) ||
               (item.bombFxId ? canEquipBombFx(item.bombFxId, inventory, isVip) : false);
             const isEquipped =
               (item.themeId && profile?.equippedTheme === item.themeId) ||
               (item.bombFxId && profile?.equippedBombFx === item.bombFxId);
+            const previewImg = item.themeAssets?.previewImageUrl;
 
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl bg-gradient-to-br ${item.previewGradient} border border-white/15 p-4 flex flex-col justify-between gap-3`}
+                className={`rounded-2xl bg-gradient-to-br ${item.previewGradient} border border-white/15 overflow-hidden flex flex-col justify-between`}
               >
+                {previewImg && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={previewImg}
+                    alt={item.name}
+                    className="w-full h-28 object-cover border-b border-white/10"
+                  />
+                )}
+                <div className="p-4 flex flex-col justify-between gap-3 flex-1">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/45 border border-white/20">
@@ -444,6 +469,7 @@ export function ShopModal({
                       </button>
                     </>
                   )}
+                </div>
                 </div>
               </div>
             );

@@ -232,6 +232,9 @@
 ### Phase 5F — Penyederhanaan Hasil Ronde (`WINNER 1st` / `2nd` / `3rd` / `Loser`), Badge `1st`–`LOSER`, & Tombol `"Bagikan Hasil"`
 - [x] **5F.1** Seragamkan badge peringkat (`1st`, `2nd`, `3rd`, `LOSER`) di `catalog.ts`, `RoundResultModal.tsx`, `GameTable.tsx`, `DominoTable.tsx`, dan `shareCard.ts`; ubah headline hasil menjadi `WINNER 1st` / `2nd` / `3rd` / `Loser`; sederhanakan tombol share menjadi `"Bagikan Hasil"` (ikon `Share2` Lucide); verifikasi Playwright dengan browser visible (`headless: false`)
 
+### Phase 6 — Meja Desktop Oval Lebar 3D Tilt, Sistem Aset Tema Dinamis (Desktop/Mobile + Auto-WebP), & Tema Personal-Only
+- [x] **6.0** Migrasi `cms_shop_items.theme_assets` + default theme `theme-classic-green`, upload aset terstruktur dengan auto-konversi WebP di browser, CRUD Admin drawer (7 slot aset termasuk meja Desktop & Mobile + color picker + live preview), meja desktop/landscape oval lebar dengan 3D `rotateX` tilt (tetap centered, tidak digeser ke atas), tema personal-only per user (hapus Host-Halo), update kontrak docs & panduan prompt aset AI
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins

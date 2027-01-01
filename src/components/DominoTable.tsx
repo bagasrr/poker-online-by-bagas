@@ -421,28 +421,34 @@ export function DominoTable({
         })}
       </div>
 
-      {/* Main Felt Arena: Circular Table (3, 5, 7, 9 o'clock symmetric U-shape) on Desktop & Landscape; Classic Oval on Mobile Portrait */}
+      {/* Main Felt Arena: Wide Oval 3D-Tilted Table (3, 5, 7, 9 o'clock symmetric) on Desktop & Landscape; Vertical Oval on Mobile Portrait */}
       <main className="relative flex-1 min-h-0 px-2.5 sm:px-6 py-1.5 flex items-center justify-center max-w-5xl mx-auto w-full">
-        {/* Round Table Surface */}
+        {/* Wide Oval 3D-Tilted Table Surface */}
         <div
           data-testid="round-table-surface"
-          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[280px] h-[280px] lg:w-[356px] lg:h-[356px] [@media(max-height:460px)]:w-[172px] [@media(max-height:460px)]:h-[172px] items-center justify-center shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[460px] h-[230px] lg:w-[620px] lg:h-[296px] [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 rounded-full casino-table-surface border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_24px_60px_rgba(0,0,0,0.62)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-3 [@media(max-height:460px)]:inset-1.5 rounded-full border border-[var(--accent-gold)]/20"
-          />
+            data-testid="table-3d-body"
+            style={{
+              transform: 'perspective(1100px) rotateX(20deg)',
+              transformOrigin: 'center center',
+            }}
+            className="absolute inset-0 rounded-[9999px] casino-table-surface casino-table-desktop border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_12px_0_var(--table-rail),0_26px_56px_rgba(0,0,0,0.65)]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-3.5 [@media(max-height:460px)]:inset-1.5 rounded-[9999px] border border-[var(--accent-gold)]/20"
+            />
+          </div>
 
           {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock */}
           {[
-            { seatIdx: 0, clockLabel: '3', side: 'right' as const, pos: 'left-[calc(100%+10px)] top-1/2 -translate-y-1/2' },
-            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[88%] top-[76%]' },
-            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[88%] top-[76%]' },
-            { seatIdx: 3, clockLabel: '9', side: 'left' as const, pos: 'right-[calc(100%+10px)] top-1/2 -translate-y-1/2' },
+            { seatIdx: 0, clockLabel: '3', side: 'right' as const, pos: 'left-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]' },
+            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[84%] top-[86%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]' },
+            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[84%] top-[86%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]' },
+            { seatIdx: 3, clockLabel: '9', side: 'left' as const, pos: 'right-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]' },
           ].map(({ seatIdx, clockLabel, side, pos }) => {
             const p = state.players.find((pl) => pl.seatIndex === seatIdx);
             const isLeft = side === 'left';
@@ -555,10 +561,10 @@ export function DominoTable({
           })}
         </div>
 
-        <div className="relative md:absolute [@media(max-height:460px)]:absolute z-10 w-full h-full max-h-[420px] md:w-[300px] md:h-[260px] lg:w-[356px] lg:h-[280px] [@media(max-height:460px)]:w-[162px] [@media(max-height:460px)]:h-[152px] rounded-[2rem] md:rounded-full border-4 md:border-0 [@media(max-height:460px)]:border-0 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible">
+        <div className="relative md:absolute [@media(max-height:460px)]:absolute z-10 w-full h-full max-h-[420px] md:w-[400px] md:h-[200px] lg:w-[530px] lg:h-[250px] [@media(max-height:460px)]:w-[248px] [@media(max-height:460px)]:h-[124px] rounded-[2rem] md:rounded-[9999px] border-4 md:border-0 [@media(max-height:460px)]:border-0 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible">
           <div
             aria-hidden="true"
-            className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface rounded-[2rem] -z-10"
+            className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface casino-table-mobile rounded-[2rem] -z-10"
           />
           {/* Turn Spotlight Banner */}
           <div className="flex items-center justify-center gap-2 flex-wrap">

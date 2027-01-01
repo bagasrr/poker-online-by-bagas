@@ -36,6 +36,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { PaginationMeta } from '@/lib/admin/pagination';
 import type { CmsShopItemRecord } from '@/lib/cms/server';
 import { DEFAULT_SITE_SETTINGS, type CmsSticker, type SiteSettings } from '@/lib/cms/types';
+import { convertImageToWebp } from '@/lib/media/toWebp';
 import { formatIdr, type ShopItemType } from '@/lib/shop/catalog';
 
 type AdminSection =
@@ -466,11 +467,17 @@ export default function AdminPortalPage() {
     }
   };
 
-  const handleUploadStickerImage = async (file: File): Promise<string | null> => {
-    setBusyLabel('Mengunggah gambar stiker...');
+  const handleUploadAsset = async (
+    file: File,
+    folder = 'stickers',
+    maxDimension = 1920,
+  ): Promise<string | null> => {
+    setBusyLabel('Mengonversi WebP & mengunggah gambar...');
     setError(null);
+    const optimized = await convertImageToWebp(file, maxDimension);
     const form = new FormData();
-    form.append('file', file);
+    form.append('file', optimized);
+    form.append('folder', folder);
     const res = await fetch('/api/admin/upload', {
       method: 'POST',
       headers: authHeader(),
@@ -478,11 +485,14 @@ export default function AdminPortalPage() {
     });
     const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
     if (!res.ok || !data.url) {
-      setError(data.error ?? 'Gagal mengunggah gambar stiker.');
+      setError(data.error ?? 'Gagal mengunggah gambar.');
       return null;
     }
     return data.url;
   };
+
+  const handleUploadStickerImage = async (file: File): Promise<string | null> =>
+    handleUploadAsset(file, 'stickers', 512);
 
   const handleSaveSticker = async (
     payload: Record<string, unknown>,
@@ -1611,6 +1621,7 @@ export default function AdminPortalPage() {
         initial={activeShopItem}
         busy={busy}
         onClose={() => setShopDrawerOpen(false)}
+        onUploadAsset={handleUploadAsset}
         onSave={handleSaveShopItem}
         onDelete={handleDeleteShopItem}
       />

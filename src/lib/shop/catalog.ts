@@ -1,6 +1,102 @@
-export type TableThemeId = 'classic-green' | 'royal-gold' | 'neon-cyber' | 'warkop-wood';
+export type BuiltInThemeId = 'classic-green' | 'royal-gold' | 'neon-cyber' | 'warkop-wood';
+export type TableThemeId = BuiltInThemeId | (string & {});
 export type BombFxId = 'default' | 'golden-blast' | 'lightning-strike';
 export type ShopItemType = 'theme' | 'sticker_pack' | 'bomb_fx' | 'club_pass';
+
+export interface ThemeColorTokens {
+  bgOuter?: string;
+  feltCenter?: string;
+  feltEdge?: string;
+  railBorder?: string;
+  accent?: string;
+  cardBg?: string;
+  cardBorder?: string;
+}
+
+export interface ThemeAssets {
+  roomBgImageUrl?: string | null;
+  tableSurfaceDesktopImageUrl?: string | null;
+  tableSurfaceMobileImageUrl?: string | null;
+  cardBackImageUrl?: string | null;
+  previewImageUrl?: string | null;
+  actionBannerImageUrl?: string | null;
+  avatarFrameImageUrl?: string | null;
+  colors?: ThemeColorTokens;
+}
+
+export type ThemeImageAssetKey = keyof Omit<ThemeAssets, 'colors'>;
+
+export const THEME_ASSET_SLOTS: readonly {
+  key: ThemeImageAssetKey;
+  label: string;
+  folder: string;
+  hint: string;
+  maxDimension: number;
+}[] = [
+  {
+    key: 'roomBgImageUrl',
+    label: 'Background Ruangan',
+    folder: 'themes/room-bg',
+    hint: '1920×1080 (16:9)',
+    maxDimension: 1920,
+  },
+  {
+    key: 'tableSurfaceDesktopImageUrl',
+    label: 'Tekstur Meja Desktop',
+    folder: 'themes/table-desktop',
+    hint: '1600×800 (2:1 oval)',
+    maxDimension: 1600,
+  },
+  {
+    key: 'tableSurfaceMobileImageUrl',
+    label: 'Tekstur Meja Mobile',
+    folder: 'themes/table-mobile',
+    hint: '900×1200 (3:4 vertikal)',
+    maxDimension: 1200,
+  },
+  {
+    key: 'cardBackImageUrl',
+    label: 'Belakang Kartu (Card Back)',
+    folder: 'themes/card-back',
+    hint: '480×680 (5:7)',
+    maxDimension: 720,
+  },
+  {
+    key: 'previewImageUrl',
+    label: 'Thumbnail Preview Toko',
+    folder: 'themes/preview',
+    hint: '800×450 (16:9)',
+    maxDimension: 1000,
+  },
+  {
+    key: 'actionBannerImageUrl',
+    label: 'Frame Banner Action / Winner',
+    folder: 'themes/banner',
+    hint: '900×200 PNG transparan',
+    maxDimension: 1200,
+  },
+  {
+    key: 'avatarFrameImageUrl',
+    label: 'Frame / Border Avatar',
+    folder: 'themes/avatar-frame',
+    hint: '256×256 PNG transparan',
+    maxDimension: 512,
+  },
+];
+
+export const THEME_COLOR_SLOTS: readonly {
+  key: keyof ThemeColorTokens;
+  label: string;
+  placeholder: string;
+}[] = [
+  { key: 'bgOuter', label: 'Latar Luar', placeholder: '#071913' },
+  { key: 'feltCenter', label: 'Meja Tengah', placeholder: '#14533a' },
+  { key: 'feltEdge', label: 'Meja Tepi', placeholder: '#0c3525' },
+  { key: 'railBorder', label: 'Rail Meja', placeholder: '#6b4c33' },
+  { key: 'accent', label: 'Warna Aksen', placeholder: '#d4af37' },
+  { key: 'cardBg', label: 'Kertas Kartu', placeholder: '#fffdf7' },
+  { key: 'cardBorder', label: 'Border Kartu', placeholder: '#d6cfc0' },
+];
 
 export interface ShopItem {
   id: string;
@@ -9,12 +105,13 @@ export interface ShopItem {
   tagline: string;
   description: string;
   priceCoins: number | null; // null = QRIS/IDR only (e.g. Club Pass)
-  priceIdr: number; // IDR price for Midtrans QRIS / e-Wallet
+  priceIdr: number; // IDR price for Midtrans QRIS / e-Wallet (0 for free default theme)
   badge: string;
   previewGradient: string;
   themeId?: TableThemeId;
   bombFxId?: BombFxId;
   clubPassDays?: number;
+  themeAssets?: ThemeAssets;
 }
 
 export const DEFAULT_THEME_ID: TableThemeId = 'classic-green';
@@ -25,14 +122,26 @@ export const SHOP_CATALOG: ShopItem[] = [
     id: 'club-pass-30d',
     type: 'club_pass',
     name: 'FeltCrew Club Pass (30 Hari)',
-    tagline: 'Host-Halo: 1 orang VIP, 1 meja ikut mewah!',
+    tagline: 'Semua tema VIP terbuka + bonus +25% FeltCoins tiap ronde!',
     description:
-      'Semua tema meja VIP langsung terbuka, badge Mahkota VIP emas, bonus +25% FeltCoins tiap ronde, dan saat kamu jadi Host seluruh 4 pemain di mejamu ikut merasakan tema meja VIP.',
+      'Buka seluruh tema meja VIP untuk tampilan pribadimu, badge Mahkota VIP emas, akses semua stiker premium, dan bonus +25% FeltCoins di setiap ronde.',
     priceCoins: null,
     priceIdr: 25000,
     badge: '👑 PALING HEMAT',
     previewGradient: 'from-amber-500/35 via-yellow-600/20 to-emerald-950',
     clubPassDays: 30,
+  },
+  {
+    id: 'theme-classic-green',
+    type: 'theme',
+    name: 'Classic Casino Hijau (Default)',
+    tagline: 'Tema bawaan gratis FeltCrew',
+    description: 'Meja kasino hijau klasik bawaan FeltCrew — dapat dikustomisasi asetnya lewat Admin.',
+    priceCoins: 0,
+    priceIdr: 0,
+    badge: 'DEFAULT',
+    previewGradient: 'from-emerald-900 via-emerald-950 to-black',
+    themeId: 'classic-green',
   },
   {
     id: 'theme-royal-gold',
@@ -115,14 +224,51 @@ export function getShopItem(itemId: string): ShopItem | undefined {
   return SHOP_CATALOG.find((item) => item.id === itemId);
 }
 
+function sanitizeSafeAssetUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  if (trimmed.startsWith('https://') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
+    return trimmed;
+  }
+  return null;
+}
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function sanitizeThemeAssets(raw: unknown): ThemeAssets {
+  if (!raw || typeof raw !== 'object') return {};
+  const obj = raw as Record<string, unknown>;
+  const out: ThemeAssets = {};
+
+  for (const slot of THEME_ASSET_SLOTS) {
+    const clean = sanitizeSafeAssetUrl(obj[slot.key]);
+    if (clean) out[slot.key] = clean;
+  }
+
+  if (obj.colors && typeof obj.colors === 'object') {
+    const rawColors = obj.colors as Record<string, unknown>;
+    const cleanColors: ThemeColorTokens = {};
+    for (const cSlot of THEME_COLOR_SLOTS) {
+      const val = rawColors[cSlot.key];
+      if (typeof val === 'string' && HEX_COLOR_RE.test(val.trim())) {
+        cleanColors[cSlot.key] = val.trim().toLowerCase();
+      }
+    }
+    if (Object.keys(cleanColors).length > 0) {
+      out.colors = cleanColors;
+    }
+  }
+
+  return out;
+}
+
+const THEME_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,47}$/;
+
 export function sanitizeTableTheme(raw: unknown): TableThemeId {
-  if (
-    raw === 'classic-green' ||
-    raw === 'royal-gold' ||
-    raw === 'neon-cyber' ||
-    raw === 'warkop-wood'
-  ) {
-    return raw;
+  if (typeof raw === 'string') {
+    const clean = raw.trim().toLowerCase();
+    if (THEME_SLUG_RE.test(clean)) return clean;
   }
   return DEFAULT_THEME_ID;
 }
@@ -144,10 +290,14 @@ export function canEquipTheme(
   themeId: TableThemeId,
   ownedItemIds: string[],
   isVip: boolean,
+  catalog: readonly ShopItem[] = SHOP_CATALOG,
 ): boolean {
-  if (themeId === 'classic-green' || isVip) return true;
-  const item = SHOP_CATALOG.find((i) => i.themeId === themeId);
-  return Boolean(item && ownedItemIds.includes(item.id));
+  if (themeId === 'classic-green') return true;
+  const item = catalog.find((i) => i.type === 'theme' && i.themeId === themeId);
+  if (!item) return false;
+  if (item.priceCoins === 0 && item.priceIdr === 0) return true;
+  if (isVip) return true;
+  return ownedItemIds.includes(item.id);
 }
 
 export function canEquipBombFx(

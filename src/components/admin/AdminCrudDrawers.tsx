@@ -3,6 +3,8 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Monitor,
+  Smartphone,
   Trash2,
   Upload,
   X,
@@ -11,7 +13,15 @@ import { useEffect, useState } from 'react';
 import type { PaginationMeta } from '@/lib/admin/pagination';
 import type { CmsShopItemRecord } from '@/lib/cms/server';
 import type { CmsSticker } from '@/lib/cms/types';
-import { formatIdr, type ShopItemType } from '@/lib/shop/catalog';
+import {
+  formatIdr,
+  type ShopItemType,
+  THEME_ASSET_SLOTS,
+  THEME_COLOR_SLOTS,
+  type ThemeAssets,
+  type ThemeColorTokens,
+  type ThemeImageAssetKey,
+} from '@/lib/shop/catalog';
 
 const GRADIENT_PRESETS = [
   { label: 'Emerald Klasik', value: 'from-emerald-900 via-emerald-950 to-black' },
@@ -83,6 +93,7 @@ interface ShopItemDrawerProps {
   initial: CmsShopItemRecord | null;
   busy: boolean;
   onClose: () => void;
+  onUploadAsset: (file: File, folder: string, maxDimension?: number) => Promise<string | null>;
   onSave: (payload: Record<string, unknown>, mode: 'create' | 'edit') => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
 }
@@ -93,6 +104,7 @@ export function ShopItemDrawer({
   initial,
   busy,
   onClose,
+  onUploadAsset,
   onSave,
   onDelete,
 }: ShopItemDrawerProps) {
@@ -110,11 +122,16 @@ export function ShopItemDrawer({
   const [clubPassDays, setClubPassDays] = useState('30');
   const [sortOrder, setSortOrder] = useState('100');
   const [isActive, setIsActive] = useState(true);
+  const [themeAssets, setThemeAssets] = useState<ThemeAssets>({});
+  const [uploadingSlot, setUploadingSlot] = useState<ThemeImageAssetKey | null>(null);
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setConfirmDelete(false);
+    setUploadingSlot(null);
+    setPreviewMode('desktop');
     if (mode === 'edit' && initial) {
       setId(initial.id);
       setName(initial.name);
@@ -130,6 +147,7 @@ export function ShopItemDrawer({
       setClubPassDays(initial.clubPassDays ? String(initial.clubPassDays) : '30');
       setSortOrder(String(initial.sortOrder));
       setIsActive(initial.isActive);
+      setThemeAssets(initial.themeAssets ? { ...initial.themeAssets, colors: { ...(initial.themeAssets.colors ?? {}) } } : {});
     } else {
       setId('');
       setName('');
@@ -145,10 +163,41 @@ export function ShopItemDrawer({
       setClubPassDays('30');
       setSortOrder('100');
       setIsActive(true);
+      setThemeAssets({});
     }
   }, [initial, mode, open]);
 
   if (!open) return null;
+
+  const handleUploadThemeSlot = async (
+    slotKey: ThemeImageAssetKey,
+    folder: string,
+    maxDimension: number,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingSlot(slotKey);
+    try {
+      const url = await onUploadAsset(file, folder, maxDimension);
+      if (url) {
+        setThemeAssets((prev) => ({ ...prev, [slotKey]: url }));
+      }
+    } finally {
+      setUploadingSlot(null);
+      e.target.value = '';
+    }
+  };
+
+  const handleColorChange = (colorKey: keyof ThemeColorTokens, hex: string) => {
+    setThemeAssets((prev) => ({
+      ...prev,
+      colors: {
+        ...(prev.colors ?? {}),
+        [colorKey]: hex,
+      },
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,11 +210,12 @@ export function ShopItemDrawer({
         description: description.trim(),
         badge: badge.trim(),
         priceCoins: priceCoins.trim() === '' ? null : Number(priceCoins),
-        priceIdr: Number(priceIdr) || 1000,
+        priceIdr: type === 'theme' ? Math.max(0, Number(priceIdr) || 0) : Number(priceIdr) || 1000,
         previewGradient: previewGradient.trim(),
         themeId: type === 'theme' ? themeId.trim() || null : null,
         bombFxId: type === 'bomb_fx' ? bombFxId.trim() || null : null,
         clubPassDays: type === 'club_pass' ? Number(clubPassDays) || 30 : null,
+        ...(type === 'theme' ? { themeAssets } : {}),
         sortOrder: Number(sortOrder) || 100,
         isActive,
       },
@@ -181,7 +231,7 @@ export function ShopItemDrawer({
       aria-labelledby="shop-drawer-title"
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-end"
     >
-      <div className="w-full max-w-lg h-full bg-[#091b14] border-l border-white/15 flex flex-col shadow-2xl">
+      <div className="w-full max-w-xl h-full bg-[#091b14] border-l border-white/15 flex flex-col shadow-2xl">
         <header className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
@@ -315,10 +365,12 @@ export function ShopItemDrawer({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Harga Rupiah (IDR) *</span>
+              <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                Harga Rupiah (IDR){type === 'theme' ? ' (0 = gratis)' : ' *'}
+              </span>
               <input
                 type="number"
-                min={1000}
+                min={type === 'theme' ? 0 : 1000}
                 required
                 value={priceIdr}
                 onChange={(e) => setPriceIdr(e.target.value)}
@@ -328,16 +380,269 @@ export function ShopItemDrawer({
           </div>
 
           {type === 'theme' && (
-            <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kode Tema CSS (classic-green / royal-gold / neon-cyber / warkop-wood)</span>
-              <input
-                type="text"
-                value={themeId}
-                onChange={(e) => setThemeId(e.target.value)}
-                placeholder="royal-gold"
-                className="w-full px-3 py-2 rounded-lg bg-black/35 border border-white/15 text-xs"
-              />
-            </label>
+            <>
+              <label className="space-y-1 block">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kode Tema (Slug, mis. classic-green / royal-gold / neon-cyber)</span>
+                <input
+                  type="text"
+                  value={themeId}
+                  onChange={(e) => setThemeId(e.target.value)}
+                  placeholder="royal-gold"
+                  className="w-full px-3 py-2 rounded-lg bg-black/35 border border-white/15 text-xs"
+                />
+              </label>
+
+              {/* Aset Visual & Palet Tema */}
+              <div className="rounded-2xl bg-black/30 border border-white/15 p-4 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                      Aset Visual &amp; Palet Tema
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Gambar otomatis dikonversi ke WebP &amp; di-resize sebelum diunggah. Kosongkan slot untuk fallback CSS.
+                    </p>
+                  </div>
+                  <div className="flex items-center rounded-lg bg-black/40 border border-white/10 p-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMode('desktop')}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition ${
+                        previewMode === 'desktop'
+                          ? 'bg-[var(--accent-gold)] text-[#0c2118]'
+                          : 'text-[var(--text-muted)] hover:text-white'
+                      }`}
+                    >
+                      <Monitor className="w-3 h-3" aria-hidden="true" />
+                      <span>Desktop</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMode('mobile')}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition ${
+                        previewMode === 'mobile'
+                          ? 'bg-[var(--accent-gold)] text-[#0c2118]'
+                          : 'text-[var(--text-muted)] hover:text-white'
+                      }`}
+                    >
+                      <Smartphone className="w-3 h-3" aria-hidden="true" />
+                      <span>Mobile</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live Desktop / Mobile Mini Preview */}
+                <div
+                  data-testid="theme-live-preview"
+                  className="relative rounded-xl border border-white/15 overflow-hidden p-4 flex flex-col items-center justify-center gap-2 min-h-[170px]"
+                  style={{
+                    backgroundColor: themeAssets.colors?.bgOuter ?? '#071913',
+                    backgroundImage: themeAssets.roomBgImageUrl
+                      ? `linear-gradient(180deg, rgba(4,12,9,0.5), rgba(4,12,9,0.62)), url("${themeAssets.roomBgImageUrl}")`
+                      : `radial-gradient(circle at 50% 35%, ${themeAssets.colors?.feltCenter ?? '#14533a'}, ${themeAssets.colors?.feltEdge ?? '#0c3525'}, ${themeAssets.colors?.bgOuter ?? '#071913'})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }}
+                >
+                  {/* Mini Action Banner */}
+                  <div
+                    className="px-3 py-0.5 rounded-full text-[9px] font-black tracking-wider border"
+                    style={{
+                      backgroundColor: themeAssets.actionBannerImageUrl
+                        ? 'rgba(0,0,0,0.4)'
+                        : themeAssets.colors?.accent ?? '#d4af37',
+                      backgroundImage: themeAssets.actionBannerImageUrl
+                        ? `url("${themeAssets.actionBannerImageUrl}")`
+                        : undefined,
+                      backgroundSize: '100% 100%',
+                      color: themeAssets.actionBannerImageUrl ? '#ffffff' : '#0c2118',
+                      borderColor: 'rgba(255,255,255,0.45)',
+                    }}
+                  >
+                    1ST WINNER!
+                  </div>
+
+                  {/* Mini Table */}
+                  {previewMode === 'desktop' ? (
+                    <div
+                      className="w-64 h-28 rounded-[9999px] border-4 flex items-center justify-center gap-2 shadow-xl"
+                      style={{
+                        transform: 'perspective(500px) rotateX(20deg)',
+                        borderColor: themeAssets.colors?.railBorder ?? '#6b4c33',
+                        backgroundColor: themeAssets.colors?.feltCenter ?? '#14533a',
+                        backgroundImage: themeAssets.tableSurfaceDesktopImageUrl
+                          ? `url("${themeAssets.tableSurfaceDesktopImageUrl}")`
+                          : `radial-gradient(ellipse, ${themeAssets.colors?.feltCenter ?? '#14533a'}, ${themeAssets.colors?.feltEdge ?? '#0c3525'})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
+                    >
+                      <div
+                        className="w-7 h-10 rounded border shadow"
+                        style={{
+                          backgroundImage: themeAssets.cardBackImageUrl
+                            ? `url("${themeAssets.cardBackImageUrl}")`
+                            : 'linear-gradient(145deg, #8b1c24, #5e1117)',
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          borderColor: '#fffdf7',
+                        }}
+                      />
+                      <div
+                        className="w-7 h-10 rounded border shadow flex items-center justify-center text-[10px] font-black text-red-600"
+                        style={{
+                          backgroundColor: themeAssets.colors?.cardBg ?? '#fffdf7',
+                          borderColor: themeAssets.colors?.cardBorder ?? '#d6cfc0',
+                        }}
+                      >
+                        A♥
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="w-28 h-36 rounded-2xl border-4 flex items-center justify-center gap-1.5 shadow-xl"
+                      style={{
+                        borderColor: themeAssets.colors?.railBorder ?? '#6b4c33',
+                        backgroundColor: themeAssets.colors?.feltCenter ?? '#14533a',
+                        backgroundImage: themeAssets.tableSurfaceMobileImageUrl
+                          ? `url("${themeAssets.tableSurfaceMobileImageUrl}")`
+                          : `radial-gradient(ellipse, ${themeAssets.colors?.feltCenter ?? '#14533a'}, ${themeAssets.colors?.feltEdge ?? '#0c3525'})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
+                    >
+                      <div
+                        className="w-7 h-10 rounded border shadow"
+                        style={{
+                          backgroundImage: themeAssets.cardBackImageUrl
+                            ? `url("${themeAssets.cardBackImageUrl}")`
+                            : 'linear-gradient(145deg, #8b1c24, #5e1117)',
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          borderColor: '#fffdf7',
+                        }}
+                      />
+                      <div
+                        className="w-7 h-10 rounded border shadow flex items-center justify-center text-[10px] font-black text-red-600"
+                        style={{
+                          backgroundColor: themeAssets.colors?.cardBg ?? '#fffdf7',
+                          borderColor: themeAssets.colors?.cardBorder ?? '#d6cfc0',
+                        }}
+                      >
+                        A♥
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mini Avatar Frame */}
+                  <div className="relative w-8 h-8 rounded-full bg-amber-500/80 border border-white/40 flex items-center justify-center text-[9px] font-black text-[#0c2118]">
+                    FC
+                    {themeAssets.avatarFrameImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={themeAssets.avatarFrameImageUrl}
+                        alt="Frame avatar"
+                        className="pointer-events-none absolute -inset-1.5 w-11 h-11 object-contain"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* 7 Upload Slots */}
+                <div className="space-y-2">
+                  {THEME_ASSET_SLOTS.map((slot) => {
+                    const currentUrl = themeAssets[slot.key] ?? null;
+                    const isUploading = uploadingSlot === slot.key;
+                    return (
+                      <div
+                        key={slot.key}
+                        className="rounded-xl bg-black/35 border border-white/10 p-2.5 flex items-center gap-3"
+                      >
+                        <div className="w-16 h-11 rounded-lg bg-black/50 border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                          {currentUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={currentUrl} alt={slot.label} className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-[9px] text-white/35">Kosong</span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-white truncate">{slot.label}</p>
+                          <p className="text-[10px] text-[var(--text-muted)] truncate">
+                            {slot.folder} • {slot.hint}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-100 border border-emerald-400/35 cursor-pointer transition">
+                            <Upload className="w-3 h-3" aria-hidden="true" />
+                            <span>{isUploading ? 'WebP...' : currentUrl ? 'Ganti' : 'Unggah'}</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/webp,image/jpeg,image/gif"
+                              disabled={isUploading || busy}
+                              onChange={(e) =>
+                                void handleUploadThemeSlot(slot.key, slot.folder, slot.maxDimension, e)
+                              }
+                              className="sr-only"
+                            />
+                          </label>
+                          {currentUrl && (
+                            <button
+                              type="button"
+                              aria-label={`Hapus ${slot.label}`}
+                              onClick={() =>
+                                setThemeAssets((prev) => ({ ...prev, [slot.key]: null }))
+                              }
+                              className="p-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/35"
+                            >
+                              <Trash2 className="w-3 h-3" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Color Palette Fallbacks */}
+                <div className="space-y-2 pt-2 border-t border-white/10">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-white">Palet Warna Fallback</span>
+                    <button
+                      type="button"
+                      onClick={() => setThemeAssets((prev) => ({ ...prev, colors: {} }))}
+                      className="text-[10px] font-semibold text-[var(--text-muted)] hover:text-white underline"
+                    >
+                      Reset Warna
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {THEME_COLOR_SLOTS.map((cSlot) => {
+                      const val = themeAssets.colors?.[cSlot.key] ?? '';
+                      return (
+                        <label
+                          key={cSlot.key}
+                          className="flex items-center gap-2 rounded-lg bg-black/35 border border-white/10 px-2 py-1.5"
+                        >
+                          <input
+                            type="color"
+                            value={/^#[0-9a-fA-F]{6}$/.test(val) ? val : cSlot.placeholder}
+                            onChange={(e) => handleColorChange(cSlot.key, e.target.value)}
+                            className="w-6 h-6 rounded border-0 bg-transparent cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-semibold text-white truncate">{cSlot.label}</p>
+                            <p className="text-[9px] font-mono text-[var(--text-muted)]">
+                              {val || 'bawaan'}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </>
           )}
           {type === 'bomb_fx' && (
             <label className="space-y-1 block">
@@ -412,7 +717,7 @@ export function ShopItemDrawer({
               {mode === 'create' ? 'Simpan Produk Baru' : 'Simpan Perubahan'}
             </button>
 
-            {mode === 'edit' && initial && (
+            {mode === 'edit' && initial && initial.id !== 'theme-classic-green' && (
               confirmDelete ? (
                 <div className="flex items-center gap-2">
                   <button
@@ -742,7 +1047,7 @@ export function StickerDrawer({
               {mode === 'create' ? 'Simpan Stiker Baru' : 'Simpan Perubahan'}
             </button>
 
-            {mode === 'edit' && initial && (
+            {mode === 'edit' && initial && initial.id !== 'theme-classic-green' && (
               confirmDelete ? (
                 <div className="flex items-center gap-2">
                   <button

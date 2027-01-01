@@ -623,5 +623,29 @@
 - **Commit tambahan di `development`:** `src/lib/games/capsa-banting/engine.ts` (`Juara 1:` → `Winner:` pada `lastActionText` saat ronde selesai; `68/68` unit test, `typecheck`, `lint` 0 error).
 - **Release Scope (`v1.0.0` → `v1.1.0`):** Meja bulat simetris (`jam 3, 5, 7, 9`), action callout pemenang (`1ST WINNER!` / `2ND PLACE!` / `3RD PLACE!`) + emote tetap aktif setelah menang, dan penyederhanaan modal hasil (`WINNER 1st` / `2nd` / `3rd` / `Loser`, badge `1st`–`LOSER`, tombol `"Bagikan Hasil"`).
 
+---
+
+## 2027-01-01 — Phase 6: Meja Oval Lebar 3D Tilt, Aset Tema Dinamis (Desktop/Mobile + Auto-WebP), & Tema Personal-Only
+
+- **Persetujuan User:**
+  1. Meja desktop & mobile landscape diubah ke **oval lebar + 3D tilt ke belakang/atas (`rotateX(20deg)`)**, **tanpa** digeser ke atas (tetap centered).
+  2. Semua slot aset tema dibuatkan folder upload terstruktur + slot **terpisah untuk Meja Desktop & Meja Mobile** + auto-konversi WebP saat upload.
+  3. Migrasi DB `cms_shop_items.theme_assets`, penghapusan Host-Halo (tema **personal-only** per user), & panduan prompt AI untuk aset tema default disetujui.
+- **Migrasi Supabase Produksi:** `supabase/migrations/20270101190000_phase6_theme_assets.sql` berhasil diterapkan via `supabase db push --remote --yes` (menambah `theme_assets jsonb`, melonggarkan `price_idr >= 0`, menyisipkan `theme-classic-green`, memperbarui deskripsi `club-pass-30d`).
+- **Implementasi:**
+  - Helpers & katalog: `src/lib/shop/catalog.ts` (`THEME_ASSET_SLOTS`, `THEME_COLOR_SLOTS`, `sanitizeThemeAssets`, dynamic `sanitizeTableTheme` & `canEquipTheme`), `src/lib/media/toWebp.ts`, `src/lib/theme/applyTheme.ts`.
+  - Backend: `src/lib/cms/server.ts`, `src/app/api/admin/upload/route.ts` (whitelist folder + 2 MB untuk `themes/*`), `src/app/api/admin/shop-items/route.ts` (proteksi hapus `theme-classic-green`), `src/app/api/shop/route.ts`.
+  - UI: `src/app/globals.css`, `src/app/room/[code]/page.tsx` (personal-only), `src/app/page.tsx`, `src/components/ShopModal.tsx` (thumbnail preview + hapus `HOST-HALO EFFECT`), `src/components/GameTable.tsx` & `src/components/DominoTable.tsx` (oval lebar `620×296`, `table-3d-body` `rotateX(20deg)`, `casino-table-desktop`/`casino-table-mobile`, `theme-action-banner`, `theme-avatar-frame`).
+  - Admin: `src/components/admin/AdminCrudDrawers.tsx` & `src/app/admin/page.tsx` (live preview toggle Desktop/Mobile, 7 upload slots WebP, 7 color picker fallback).
+  - Docs: `docs/THEME_ASSET_PROMPTS.md` & `docs/contracts/api-and-realtime.md`.
+- **Verifikasi:**
+  - `npm run test` (**71/71 passed**, 16 file termasuk `phase6.test.ts`), `typecheck`, `lint` (**0 error**, 0 warning di kode app), `graphify update .` (`944 nodes, 2716 edges, 63 communities`).
+  - Playwright headless (`.next-verify`, sudah dibersihkan):
+    - `bigtwo-desktop-1280x800` (`KPPXQB`): `620×296` (`aspect: 2.09`), `matrix3d` `rotateX(20deg)`, `seat5FooterOverlap: 0`, `seat7FooterOverlap: 0`, `tableTopOverlap: 0`, `overflowX: false`, `consoleErrors: 0`.
+    - `domino-desktop-1280x800` (`4SUSYA`): `620×296` (`aspect: 2.09`), `matrix3d`, `overlap: 0`, `overflowX: false`, `consoleErrors: 0`.
+    - `bigtwo-landscape-844x390` (`2NEJ4H`): `290×140` (`aspect: 2.07`), `matrix3d`, `seat5FooterOverlap: 0`, `seat7FooterOverlap: 0`, `overflowX: false`, `consoleErrors: 0`.
+    - `bigtwo-mobile-360x800` (`D3F8HC`): `overflowX: false`, `consoleErrors: 0`.
+- **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).
+
 
 
