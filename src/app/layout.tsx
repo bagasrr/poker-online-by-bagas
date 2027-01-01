@@ -2,9 +2,23 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Poker Online — Big Two Bersama Teman',
+  title: 'FeltCrew — Main Big Two Bareng Teman',
   description:
-    'Main Big Two real-time bareng teman cukup dengan kode ruangan. Tanpa login, nyaman di HP dan laptop.',
+    'Main Big Two real-time bareng geng cukup pakai kode ruangan. Lengkap dengan Voice Chat di meja, stiker reaksi, dan saran kartu otomatis. Tanpa install & tanpa wajib login.',
+  openGraph: {
+    title: 'FeltCrew — Main Big Two Bareng Teman',
+    description:
+      'Ruang main kartu online bareng teman dari HP maupun laptop. Voice chat di meja, stiker tengil, dan ruangan publik & privat.',
+    type: 'website',
+    locale: 'id_ID',
+    siteName: 'FeltCrew',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'FeltCrew — Main Big Two Bareng Teman',
+    description:
+      'Main Big Two real-time bareng teman lewat kode ruangan. Voice chat, stiker reaksi, tanpa wajib login.',
+  },
 };
 
 export const viewport: Viewport = {

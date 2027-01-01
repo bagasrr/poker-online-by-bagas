@@ -72,21 +72,21 @@
     "semantic_hash": ""
   },
   "src/app/layout.tsx": {
-    "mtime": 1798708072.9225836,
-    "seen": 1798708368.6138802,
-    "ast_hash": "de614300586c318cbd9e74be7112dedd",
+    "mtime": 1798775299.8350642,
+    "seen": 1798775384.615942,
+    "ast_hash": "2b8dcbe0053eef85a139be7401c38697",
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1798774136.9476178,
-    "seen": 1798774192.335812,
-    "ast_hash": "0e053a0c8973af257943c4fb71629efb",
+    "mtime": 1798775353.7289734,
+    "seen": 1798775384.615943,
+    "ast_hash": "71143e7de2cf045225b86629acfbdc21",
     "semantic_hash": ""
   },
   "src/app/room/[code]/page.tsx": {
-    "mtime": 1798774136.9914923,
-    "seen": 1798774192.335813,
-    "ast_hash": "8335302c7f24527c1f83c0b55b80426a",
+    "mtime": 1798775299.916691,
+    "seen": 1798775384.615944,
+    "ast_hash": "dd85e400354dd71294e41ba39e814078",
     "semantic_hash": ""
   },
   "src/components/GameTable.tsx": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798774163.5720758,
-    "seen": 1798774192.33585,
-    "ast_hash": "f793f2f3c7b9b4c1b7b5964548b75bcf",
+    "mtime": 1798775366.4943285,
+    "seen": 1798775384.615985,
+    "ast_hash": "2029ebf82d2ed7dda89ec7418454e66b",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798774163.6201606,
-    "seen": 1798774192.335853,
-    "ast_hash": "0b354016c2d3d81c2728d99f35f110e3",
+    "mtime": 1798775366.5522535,
+    "seen": 1798775384.615987,
+    "ast_hash": "1b695d360df6a27e52da24165ab40fcc",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "src/app/about/page.tsx": {
-    "mtime": 1798771518.536997,
-    "seen": 1798771557.7269928,
-    "ast_hash": "7dea6be02a82579489e5510138f45aa8",
+    "mtime": 1798775299.8737965,
+    "seen": 1798775384.615926,
+    "ast_hash": "3828e9ae323969f3ef9be1206e72bfc1",
     "semantic_hash": ""
   },
   "src/app/api/feedback/route.ts": {
@@ -411,6 +411,12 @@
     "mtime": 1798773907.6246946,
     "seen": 1798774192.335847,
     "ast_hash": "0506ce3162ead79802a204a890117853",
+    "semantic_hash": ""
+  },
+  "src/app/icon.svg": {
+    "mtime": 1798775299.7918444,
+    "seen": 1798775384.615989,
+    "ast_hash": "d6bd7291f8f814374da82ae7f810f26e",
     "semantic_hash": ""
   },
   "package-lock.json": {

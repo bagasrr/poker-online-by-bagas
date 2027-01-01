@@ -396,5 +396,14 @@
   - `src/hooks/useAuth.ts`, `src/components/AuthModal.tsx`, `src/components/ProfileModal.tsx`, `src/app/page.tsx`, `src/components/RoundResultModal.tsx`: UI Login opsional (Google OAuth + Email OTP 6 digit) & kelola profil/statistik cloud.
 - **Hasil Verifikasi:** `npm run test` (**40/40 passed**), `typecheck`, `lint`, `build` (`next@15.5.31`) exit 0; Playwright Desktop `1280×800` & Mobile `360×800` nol overflow + endpoint `/api/profile`, `/api/profile/avatar`, `/api/stats/migrate` ketat `401` tanpa sesi; `graphify update .` (`579 nodes, 1464 edges, 36 communities`). Commit lokal (menunggu konfirmasi user sebelum push ke `master`).
 
+---
+
+## 2027-01-01 — Phase 2D: Rebrand ke `FeltCrew` & Redesign Landing Page (5 Founder Upgrades)
+- **Keputusan User:** Memilih nama brand **`FeltCrew`** (`feltcrew.com` terverifikasi belum terdaftar via Verisign RDAP) dan menyetujui 5 perbaikan landing page.
+- **Implementasi:**
+  - `src/app/icon.svg`, `src/app/layout.tsx`, `src/app/about/page.tsx`, `src/app/room/[code]/page.tsx`: favicon SVG sekop emas `FeltCrew` + metadata OpenGraph/Twitter + konsistensi copy brand.
+  - `src/app/page.tsx`: Top Navbar bersih, Hero ringkas + strip keunggulan, Identity Bar 1 baris dengan drawer Avatar opsional, conditional Stats Bar (tidak memakan layar untuk pengunjung baru `0 main`), tab cepat HP (`Buat Meja | Gabung Kode | Publik`), live shortcut meja publik, dan accordion aturan singkat.
+- **Hasil Verifikasi:** `npm run test` (**40/40 passed**), `typecheck`, `lint`, `build` (`next@15.5.31`) exit 0; Playwright Desktop `1280×800` (`Buat Ruangan` bottom `587px <= 800px`, nol overflow, `stats-bar` tersembunyi untuk tamu baru, drawer avatar berfungsi) & Mobile `360×800` (`Buat Ruangan` bottom `707px <= 800px`, nol overflow, tab cepat HP rapi); inspeksi visual screenshot Desktop & Mobile bersih; `graphify update .` (`582 nodes, 1467 edges, 33 communities`). Commit lokal (menunggu konfirmasi user sebelum push ke `master`).
+
 
 

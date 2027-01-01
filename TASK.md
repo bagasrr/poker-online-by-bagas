@@ -162,6 +162,11 @@
 - [x] **2C.2** Migrasi tabel `public.profiles` + `public.player_stats` (RLS ketat) + bucket Storage `avatars` (`20270101032456_create_profiles_and_stats.sql`) + endpoint `/api/profile` & `/api/profile/avatar`
 - [x] **2C.3** Pencatatan winrate server-side di `store.ts` (`recordServerRoundStats`) untuk akun login + fitur migrasi 1-klik dari `localStorage` (`POST /api/stats/migrate`) + unit test & verifikasi Playwright
 
+### Phase 2D — Rebrand FeltCrew & Redesign Landing Page (Founder Upgrades)
+- [x] **2D.1** Rebrand identitas aplikasi ke **`FeltCrew`** (custom SVG favicon `src/app/icon.svg`, metadata OpenGraph/Twitter di `layout.tsx`, halaman `/about`, dan undangan ruangan)
+- [x] **2D.2** Redesign landing page (`src/app/page.tsx`): Top Navbar bersih, Hero ringkas + strip keunggulan (`Voice Chat`, `Stiker Tengil`, `Saran Kartu`, `+Bot`), Identity Bar 1-baris + drawer Avatar, conditional Stats Strip (tanpa kotak `0/0/0%` untuk pengguna baru), tab cepat HP (`Buat Meja | Gabung Kode | Publik`), shortcut live meja publik, dan accordion aturan singkat
+- [x] **2D.3** Verifikasi (`test`, `typecheck`, `lint`, `build`, Playwright above-the-fold Desktop `1280×800` & Mobile `360×800`), `graphify update .`, dan commit lokal (tunggu konfirmasi push user)
+
 ### Backlog Lanjutan
 - [ ] **2.4** Theme Switcher (tambahan tema meja di luar Classic Casino Dark Green)
 - [ ] **2.5** Ekspansi Multi-Game (Capsa Susun / Texas Hold'em)

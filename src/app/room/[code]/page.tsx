@@ -56,7 +56,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
       <main className="min-h-[100dvh] flex items-center justify-center p-4">
         <div className="panel-card rounded-2xl px-6 py-5 text-center space-y-2">
           <p className="text-sm font-semibold text-[var(--accent-gold)]">Memuat ruangan...</p>
-          <p className="text-xs text-[var(--text-muted)]">Menyiapkan meja Big Two untukmu.</p>
+          <p className="text-xs text-[var(--text-muted)]">Menyiapkan meja FeltCrew untukmu.</p>
         </div>
       </main>
     );
@@ -69,7 +69,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         <div className="w-full max-w-md panel-card rounded-2xl p-6 space-y-5 shadow-2xl">
           <div className="text-center space-y-1">
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
-              Undangan Meja Big Two
+              Undangan Meja FeltCrew • Big Two
             </p>
             <h1 className="text-3xl font-extrabold tracking-widest">
               {code.toUpperCase()}

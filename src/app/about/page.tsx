@@ -145,16 +145,16 @@ export default function AboutPage() {
             <span aria-hidden="true">♠️</span>
           </div>
           <p className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.18em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
-            Tentang Meja Big Two Online
+            Tentang FeltCrew
           </p>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-            Main Kartu Bareng Teman, <span className="text-[var(--accent-gold)]">Kapan Saja</span>
+            Main Kartu Bareng Geng, <span className="text-[var(--accent-gold)]">Kapan Saja</span>
           </h1>
           <p className="text-sm text-[var(--text-muted)] max-w-xl mx-auto leading-relaxed">
             Berawal dari susahnya kumpul main kartu bareng teman saat sedang berjauhan,{' '}
-            <strong className="text-[var(--text-primary)]">Meja Big Two Online</strong> dibuat sebagai
-            ruang main instan berbasis web — cukup buat ruangan, bagikan kode 6 karakter, dan langsung
-            main dari HP maupun laptop tanpa ribet install aplikasi.
+            <strong className="text-[var(--text-primary)]">FeltCrew</strong> dibuat sebagai
+            ruang main instan berbasis web — cukup buat ruangan, bagikan kode 6 karakter, nyalakan
+            voice chat di meja, dan langsung main dari HP maupun laptop tanpa ribet install aplikasi.
           </p>
         </section>
 
@@ -393,7 +393,7 @@ export default function AboutPage() {
         </section>
 
         <footer className="text-center text-xs text-[var(--text-muted)] pb-4">
-          © {new Date().getFullYear()} Meja Big Two Online • Dibuat oleh Bagas Ramadhan (bagasrr)
+          © {new Date().getFullYear()} FeltCrew • Dibuat oleh Bagas Ramadhan (bagasrr)
         </footer>
       </div>
     </main>
