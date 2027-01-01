@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/join/route.ts": {
-    "mtime": 1798721063.3922825,
-    "seen": 1798721185.189325,
-    "ast_hash": "3c0f665be8bcc026f064cb322789c1d1",
+    "mtime": 1798773993.474921,
+    "seen": 1798774192.335804,
+    "ast_hash": "ef62267d3b17a17b47b56a3f5c5af7a7",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/kick/route.ts": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src/app/api/rooms/route.ts": {
-    "mtime": 1798721063.372352,
-    "seen": 1798721185.1893299,
-    "ast_hash": "3a43264761696885144be5350b0b9c9e",
+    "mtime": 1798773993.4416826,
+    "seen": 1798774192.335809,
+    "ast_hash": "36b6ec1564ec8091ce7e76d8b0af7056",
     "semantic_hash": ""
   },
   "src/app/layout.tsx": {
@@ -78,21 +78,21 @@
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1798771540.3485246,
-    "seen": 1798771557.727006,
-    "ast_hash": "2e03deb37d91f67cd6aacf26a3ccfbde",
+    "mtime": 1798774136.9476178,
+    "seen": 1798774192.335812,
+    "ast_hash": "0e053a0c8973af257943c4fb71629efb",
     "semantic_hash": ""
   },
   "src/app/room/[code]/page.tsx": {
-    "mtime": 1798721105.957658,
-    "seen": 1798721185.189332,
-    "ast_hash": "b59c279e4de4742e389faaf5161e75d1",
+    "mtime": 1798774136.9914923,
+    "seen": 1798774192.335813,
+    "ast_hash": "8335302c7f24527c1f83c0b55b80426a",
     "semantic_hash": ""
   },
   "src/components/GameTable.tsx": {
-    "mtime": 1798724722.1982014,
-    "seen": 1798724772.609417,
-    "ast_hash": "f80928ef7789ffe9dcfbb1139254fde1",
+    "mtime": 1798774137.025505,
+    "seen": 1798774192.335814,
+    "ast_hash": "6c52875957591547aef6c05348ff3a28",
     "semantic_hash": ""
   },
   "src/components/PlayingCard.tsx": {
@@ -102,15 +102,15 @@
     "semantic_hash": ""
   },
   "src/components/RoundResultModal.tsx": {
-    "mtime": 1798708072.976482,
-    "seen": 1798708368.613885,
-    "ast_hash": "f5bc2b9e1bafded1d76ae810339bab8a",
+    "mtime": 1798774088.7648253,
+    "seen": 1798774192.335819,
+    "ast_hash": "a628f88223afebb8833c81c7ceac1a34",
     "semantic_hash": ""
   },
   "src/hooks/useRoom.ts": {
-    "mtime": 1798721105.9373121,
-    "seen": 1798721185.1893382,
-    "ast_hash": "0038b5de63473a30efb546739a168b6c",
+    "mtime": 1798774088.7244005,
+    "seen": 1798774192.3358212,
+    "ast_hash": "f7f690990dd0d4d85db0a5ef36707fa8",
     "semantic_hash": ""
   },
   "src/lib/games/capsa-banting/__tests__/engine.test.ts": {
@@ -138,15 +138,15 @@
     "semantic_hash": ""
   },
   "src/lib/games/capsa-banting/types.ts": {
-    "mtime": 1798721010.2021987,
-    "seen": 1798721185.189348,
-    "ast_hash": "6554176b87f5017c8217742866e1bf90",
+    "mtime": 1798773993.398861,
+    "seen": 1798774192.335836,
+    "ast_hash": "34cf290f1856d7b6ec2613ac607bf182",
     "semantic_hash": ""
   },
   "src/lib/rooms/store.ts": {
-    "mtime": 1798721025.7402787,
-    "seen": 1798721185.1893508,
-    "ast_hash": "a5851319fb0e9bd8fa53076f831eb311",
+    "mtime": 1798773993.5139086,
+    "seen": 1798774192.335839,
+    "ast_hash": "833d9384179aa0c074d5854186534208",
     "semantic_hash": ""
   },
   "src/lib/storage/localStats.ts": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/client.ts": {
-    "mtime": 1798448236.872079,
-    "seen": 1798449939.561217,
-    "ast_hash": "47a91084890b6aef7fced38c8f195497",
+    "mtime": 1798773980.6593018,
+    "seen": 1798774192.3358421,
+    "ast_hash": "02330a3fcc027546c005ed8eb9d870ff",
     "semantic_hash": ""
   },
   "src/lib/supabase/server.ts": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798771540.4120216,
-    "seen": 1798771557.727038,
-    "ast_hash": "72780addc5e4366252cd90d61deb4969",
+    "mtime": 1798774163.5720758,
+    "seen": 1798774192.33585,
+    "ast_hash": "f793f2f3c7b9b4c1b7b5964548b75bcf",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "docs/contracts/api-and-realtime.md": {
-    "mtime": 1798771540.3755798,
-    "seen": 1798771557.72704,
-    "ast_hash": "308d143312ef3e2106866f68a679ade8",
+    "mtime": 1798774163.537509,
+    "seen": 1798774192.3358521,
+    "ast_hash": "71a39d9bd4f37d205af968c4dc228d46",
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798771540.4553254,
-    "seen": 1798771557.72704,
-    "ast_hash": "b3d25113b308f4adaf57d56be35c1d61",
+    "mtime": 1798774163.6201606,
+    "seen": 1798774192.335853,
+    "ast_hash": "0b354016c2d3d81c2728d99f35f110e3",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -333,6 +333,84 @@
     "mtime": 1798771445.2861862,
     "seen": 1798771557.727034,
     "ast_hash": "5ee94c8e82be1b605d74ae03f4cb7ec3",
+    "semantic_hash": ""
+  },
+  ".github/workflows/deploy-vercel.yml": {
+    "mtime": 1798772688.1835647,
+    "seen": 1798774192.335787,
+    "ast_hash": "1c12a6d7a135eb6724aafc631841639d",
+    "semantic_hash": ""
+  },
+  "src/app/api/profile/avatar/route.ts": {
+    "mtime": 1798773980.7590709,
+    "seen": 1798774192.335799,
+    "ast_hash": "3eb5bf5f656ebebe93a3d3e19863a955",
+    "semantic_hash": ""
+  },
+  "src/app/api/profile/route.ts": {
+    "mtime": 1798773980.7232401,
+    "seen": 1798774192.3358002,
+    "ast_hash": "eb906b9cefbb3749a6c3bf515afd710a",
+    "semantic_hash": ""
+  },
+  "src/app/api/stats/migrate/route.ts": {
+    "mtime": 1798773980.7953477,
+    "seen": 1798774192.33581,
+    "ast_hash": "79a8b6679e94c7915e36bedbad674c99",
+    "semantic_hash": ""
+  },
+  "src/components/AuthModal.tsx": {
+    "mtime": 1798774046.7019448,
+    "seen": 1798774192.335814,
+    "ast_hash": "77b2bde5b20230e68d94d82625726375",
+    "semantic_hash": ""
+  },
+  "src/components/ProfileModal.tsx": {
+    "mtime": 1798774046.7408428,
+    "seen": 1798774192.335818,
+    "ast_hash": "d0afce7f0588c1cc3f6466a6eb1c5c79",
+    "semantic_hash": ""
+  },
+  "src/hooks/useAuth.ts": {
+    "mtime": 1798774046.6619806,
+    "seen": 1798774192.33582,
+    "ast_hash": "b54c6be040792625a2ac0570b1d3341b",
+    "semantic_hash": ""
+  },
+  "src/hooks/useVoiceChat.ts": {
+    "mtime": 1798774088.6834812,
+    "seen": 1798774192.3358212,
+    "ast_hash": "944f4dbc7ccf726f4f0e69f651d02670",
+    "semantic_hash": ""
+  },
+  "src/lib/account/__tests__/stats.test.ts": {
+    "mtime": 1798774163.492722,
+    "seen": 1798774192.335822,
+    "ast_hash": "899556901904011ff62207541d479006",
+    "semantic_hash": ""
+  },
+  "src/lib/account/server.ts": {
+    "mtime": 1798774174.4726276,
+    "seen": 1798774192.335823,
+    "ast_hash": "77989b2a2c5a5f7ce70e1a1b4929f940",
+    "semantic_hash": ""
+  },
+  "src/lib/config/__tests__/authFlags.test.ts": {
+    "mtime": 1798774163.4474964,
+    "seen": 1798774192.335826,
+    "ast_hash": "04ee296c4b0b012397ec27b530805e61",
+    "semantic_hash": ""
+  },
+  "src/lib/config/authFlags.ts": {
+    "mtime": 1798773897.6486452,
+    "seen": 1798774192.3358269,
+    "ast_hash": "67948e8177168d2dcd450d987ea982df",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20270101032456_create_profiles_and_stats.sql": {
+    "mtime": 1798773907.6246946,
+    "seen": 1798774192.335847,
+    "ast_hash": "0506ce3162ead79802a204a890117853",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -62,6 +62,7 @@ export interface LastPlay {
 export interface PlayerSeatState {
   id: string;
   token: string;
+  userId?: string;
   nickname: string;
   avatar?: AvatarId;
   avatarUrl?: string | null;

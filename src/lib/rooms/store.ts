@@ -7,6 +7,7 @@ import {
   type TurnTimerOption,
 } from '@/lib/games/capsa-banting/types';
 import { defaultAvatarForSeat, sanitizeAvatarId } from '@/lib/social/catalog';
+import { recordServerRoundStats } from '@/lib/account/server';
 import { broadcastRoomUpdate, getSupabaseServerClient } from '@/lib/supabase/server';
 import { reconcileRoomLifecycle } from './lifecycle';
 
@@ -346,6 +347,11 @@ export async function mutateRoom(
     const saved = await saveRoomOptimistic(current.version, result.room);
     if (saved.ok) {
       await broadcastRoomUpdate(saved.room.roomCode, saved.room.version);
+      if (current.status !== 'finished' && saved.room.status === 'finished') {
+        void recordServerRoundStats(saved.room).catch((err) => {
+          console.error('[stats] failed to record server round stats:', err);
+        });
+      }
       return { ok: true, room: saved.room, changed: true };
     }
   }

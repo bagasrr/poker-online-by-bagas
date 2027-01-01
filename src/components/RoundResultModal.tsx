@@ -1,5 +1,6 @@
 'use client';
 
+import type { CloudGameStats } from '@/lib/account/server';
 import { MAX_PLAYERS, type SanitizedRoomState } from '@/lib/games/capsa-banting/types';
 import { getGameStats } from '@/lib/storage/localStats';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -7,6 +8,7 @@ import { PlayingCard } from './PlayingCard';
 
 interface RoundResultModalProps {
   state: SanitizedRoomState;
+  cloudStats?: CloudGameStats | null;
   busy: boolean;
   onRematch: () => Promise<void>;
   onReady: () => Promise<void>;
@@ -17,6 +19,7 @@ const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
 
 export function RoundResultModal({
   state,
+  cloudStats,
   busy,
   onRematch,
   onReady,
@@ -26,7 +29,7 @@ export function RoundResultModal({
   const isHost = Boolean(me?.isHost);
   const iAmReady = Boolean(me?.readyForRematch);
   const myRank = state.myFinishRank;
-  const stats = getGameStats('capsa-banting');
+  const stats = cloudStats ?? getGameStats('capsa-banting');
 
   const ordered = [...state.players].sort((a, b) => {
     const ra = a.finishRank ?? MAX_PLAYERS + 1;

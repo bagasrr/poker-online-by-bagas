@@ -1,3 +1,4 @@
+import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import type { RoomState } from '@/lib/games/capsa-banting/types';
@@ -36,7 +37,13 @@ export async function POST(request: Request): Promise<Response> {
     const gameType = validateGameType(body.gameType);
     const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
     const isPublic = body.isPublic === true;
-    const avatar = sanitizeAvatarId(body.avatar);
+    const authUser = await getAuthenticatedUser(request);
+    const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
+    const avatar =
+      body.avatar !== undefined
+        ? sanitizeAvatarId(body.avatar)
+        : profile?.avatarPreset ?? sanitizeAvatarId(body.avatar);
+    const avatarUrl = profile?.avatarUrl ?? null;
     const identity = createPlayerIdentity();
     const now = Date.now();
 
@@ -55,8 +62,10 @@ export async function POST(request: Request): Promise<Response> {
           {
             id: identity.id,
             token: identity.token,
+            ...(authUser ? { userId: authUser.id } : {}),
             nickname: nickCheck.nickname,
             avatar,
+            ...(avatarUrl ? { avatarUrl } : {}),
             seatIndex: 0,
             isHost: true,
             isConnected: true,

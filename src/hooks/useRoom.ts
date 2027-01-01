@@ -26,6 +26,18 @@ import {
 } from '@/lib/storage/localStats';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
+async function getOptionalAuthHeader(): Promise<Record<string, string>> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return {};
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 export interface RoomPreview {
   roomCode: string;
   gameType: 'capsa-banting';
@@ -130,12 +142,18 @@ export function useRoom(rawCode: string): UseRoomReturn {
     setPreview(null);
 
     if (next.roundNumber > 0) {
-      // Record stats as soon as round finishes (or when Juara 1 already clinched win even if they leave early)
+      // Guest Mode: record stats locally in localStorage (logged-in accounts record server-side in public.player_stats)
       const roundKey = `${next.roomCode}:${next.roundNumber}`;
+      const recordIfGuest = async (didWin: boolean) => {
+        const authHeader = await getOptionalAuthHeader();
+        if (!authHeader.Authorization) {
+          recordRoundResult(next.gameType, roundKey, didWin);
+        }
+      };
       if (next.status === 'finished') {
-        recordRoundResult(next.gameType, roundKey, next.winnerId === next.myPlayerId);
+        void recordIfGuest(next.winnerId === next.myPlayerId);
       } else if (next.myFinishRank === 1 && next.status === 'playing') {
-        recordRoundResult(next.gameType, roundKey, true);
+        void recordIfGuest(true);
       }
     }
   }, []);
@@ -428,9 +446,10 @@ export function useRoom(rawCode: string): UseRoomReturn {
       try {
         const existing = loadRoomSession(roomCode);
         const chosenAvatar = avatar ?? getSavedAvatar();
+        const authHeaders = await getOptionalAuthHeader();
         const res = await fetch(`/api/rooms/${roomCode}/join`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders },
           body: JSON.stringify({
             nickname,
             avatar: chosenAvatar,

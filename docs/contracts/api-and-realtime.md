@@ -188,3 +188,22 @@ export interface SanitizedRoomState {
 - **Endpoint `POST /api/feedback`:**
   - Body: `{ "name"?: string, "category": "saran" | "bug" | "fitur" | "lainnya", "message": string, "contact"?: string }`
   - Validasi panjang pesan `5–1000` karakter, cooldown anti-spam `15 detik` per IP (`429`), menyimpan ke `public.feedback` (atau memori lokal saat env Supabase kosong), dan mengembalikan `201 { ok: true, message }`.
+
+---
+
+## 9. Pembaruan Fase 2B & 2C (Gelombang 2: Voice Chat & Gelombang 3: Akun Opsional + Cloud Winrate)
+
+- **Voice Chat di Meja (`voice:${roomCode}` Supabase Realtime Channel):**
+  - WebRTC Mesh Audio-Only (maks. 3 koneksi peer untuk 4 kursi) memakai Google STUN + Presence (`{ playerId, seatIndex }`) + Broadcast `voice_signal` (`offer` / `answer` / `ice`).
+  - Deteksi bicara (*VAD*) berjalan lokal per audio stream lewat `AnalyserNode` (tanpa beban sinyal jaringan) untuk menyalakan ring hijau pada avatar, dilengkapi mute mic dan mute per-pemain.
+- **Feature Flag Login Opsional (Env):**
+  - `NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED` (`true` / `false`, default `true` saat Supabase aktif) — dapat dimatikan sewaktu-waktu jika kuota OTP gratis terbatas.
+  - `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` (`true` / `false`, default `true` saat Supabase aktif).
+- **Tabel Postgres & Storage (`20270101032456_create_profiles_and_stats.sql`):**
+  - `public.profiles` (`user_id`, `display_name`, `avatar_preset`, `avatar_url`, `migrated_local_stats`) & `public.player_stats` (`user_id`, `game_type`, `games_played`, `games_won`, `current_streak`, `best_streak`, `recorded_rounds`) — keduanya **RLS aktif penuh**, `revoke all` untuk `anon`/`authenticated`, hanya diakses server-side via `service_role` setelah memverifikasi `Authorization: Bearer <jwt>` dengan `supabase.auth.getUser(jwt)`.
+  - Bucket Storage `avatars` (publik read-only, maks. 2 MB, JPG/PNG/WebP; upload khusus server-side via `POST /api/profile/avatar`).
+- **Endpoint Akun & Cloud Winrate:**
+  - `GET /api/profile` & `PATCH /api/profile` (baca/ubah nama tampilan, avatar preset, atau hapus foto custom).
+  - `POST /api/profile/avatar` (`multipart/form-data`, unggah foto profil custom ke bucket `avatars`).
+  - `POST /api/stats/migrate` (migrasi satu kali statistik `localStorage` ke `public.player_stats`).
+  - Pencatatan winrate akun berjalan **otomatis server-side** di `mutateRoom` saat ruangan bertransisi ke `status === 'finished'` (deduplikasi `roomCode:roundNumber`).

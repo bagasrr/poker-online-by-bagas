@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { UseVoiceChatReturn } from '@/hooks/useVoiceChat';
+import type { CloudGameStats } from '@/lib/account/server';
 import {
   isSoundMuted,
   playCardSlapSfx,
@@ -43,6 +45,8 @@ interface GameTableProps {
   introPhase: IntroPhase;
   countdownSeconds: number | null;
   activeEmotes: Record<number, RoomEmoteEvent>;
+  voice: UseVoiceChatReturn;
+  cloudStats?: CloudGameStats | null;
   busy: boolean;
   onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
   onUpdateVisibility: (isPublic: boolean) => Promise<void>;
@@ -213,6 +217,10 @@ function OpponentSeat({
   isDevMode,
   remainingSeconds,
   emote,
+  inVoice,
+  isSpeaking,
+  isPeerMuted,
+  onTogglePeerMute,
   busy,
   hideCount,
   onKick,
@@ -229,6 +237,10 @@ function OpponentSeat({
   isDevMode: boolean;
   remainingSeconds: number | null;
   emote: RoomEmoteEvent | undefined;
+  inVoice: boolean;
+  isSpeaking: boolean;
+  isPeerMuted: boolean;
+  onTogglePeerMute: (playerId: string) => void;
   busy: boolean;
   hideCount: boolean;
   onKick: (playerId: string) => Promise<void>;
@@ -283,7 +295,13 @@ function OpponentSeat({
             avatarUrl={player.avatarUrl}
             alt={player.nickname}
             size={compact ? 'xs' : 'sm'}
-            className={isActive ? 'ring-[var(--accent-gold)]' : 'ring-white/25'}
+            className={
+              isSpeaking
+                ? 'ring-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.95)]'
+                : isActive
+                  ? 'ring-[var(--accent-gold)]'
+                  : 'ring-white/25'
+            }
           />
           <span
             aria-hidden="true"
@@ -304,6 +322,23 @@ function OpponentSeat({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1 min-w-0">
             <p className="text-[11px] sm:text-xs font-bold truncate">{player.nickname}</p>
+            {inVoice && (
+              <button
+                type="button"
+                onClick={() => onTogglePeerMute(player.id)}
+                title={isPeerMuted ? `Bunyikan suara ${player.nickname}` : `Bisukan suara ${player.nickname}`}
+                aria-label={isPeerMuted ? `Bunyikan suara ${player.nickname}` : `Bisukan suara ${player.nickname}`}
+                className={`text-[10px] leading-none px-1 py-0.5 rounded border shrink-0 transition ${
+                  isPeerMuted
+                    ? 'bg-red-950/80 border-red-400/50 text-red-200'
+                    : isSpeaking
+                      ? 'bg-emerald-500/30 border-emerald-300 text-emerald-200'
+                      : 'bg-black/35 border-white/15 text-white/75 hover:bg-white/15'
+                }`}
+              >
+                {isPeerMuted ? '🔇' : '🎙️'}
+              </button>
+            )}
             {isActive && remainingSeconds !== null && !isLobby && (
               <span className="ml-auto text-[10px] font-extrabold text-[var(--accent-gold)] shrink-0">
                 {remainingSeconds}d
@@ -366,6 +401,8 @@ export function GameTable({
   introPhase,
   countdownSeconds,
   activeEmotes,
+  voice,
+  cloudStats,
   busy,
   onUpdateTimer,
   onUpdateVisibility,
@@ -403,6 +440,12 @@ export function GameTable({
   useEffect(() => {
     setMuted(isSoundMuted());
   }, []);
+
+  useEffect(() => {
+    if (voice.error) {
+      onNotify(voice.error);
+    }
+  }, [onNotify, voice.error]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -722,6 +765,50 @@ export function GameTable({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {voice.joined ? (
+            <>
+              <button
+                type="button"
+                data-testid="voice-mic-toggle"
+                onClick={voice.toggleMicMute}
+                aria-label={voice.micMuted ? 'Nyalakan mikrofon' : 'Bisukan mikrofon'}
+                title={voice.micMuted ? 'Nyalakan mikrofon' : 'Bisukan mikrofon'}
+                className={`px-2 h-7 rounded-lg flex items-center gap-1 text-[11px] font-bold border transition ${
+                  voice.micMuted
+                    ? 'bg-red-950/80 border-red-400/50 text-red-200'
+                    : voice.speakingPeers[state.myPlayerId]
+                      ? 'bg-emerald-500/35 border-emerald-300 text-emerald-100'
+                      : 'bg-emerald-600/30 border-emerald-400/45 text-emerald-200'
+                }`}
+              >
+                <span aria-hidden="true">{voice.micMuted ? '🔇' : '🎙️'}</span>
+                <span className="hidden sm:inline">{voice.micMuted ? 'Mute' : 'Mic On'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="voice-leave-btn"
+                onClick={voice.leaveVoice}
+                title="Keluar Voice Chat"
+                aria-label="Keluar Voice Chat"
+                className="px-2 h-7 rounded-lg text-[11px] font-semibold bg-red-950/70 hover:bg-red-900/80 text-red-200 border border-red-400/40 transition"
+              >
+                <span className="sm:hidden">✕ Mic</span>
+                <span className="hidden sm:inline">Tutup Voice</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              data-testid="voice-join-btn"
+              disabled={voice.joining}
+              onClick={() => void voice.joinVoice()}
+              title="Gabung Voice Chat meja"
+              className="px-2 h-7 rounded-lg flex items-center gap-1 text-[11px] font-semibold bg-black/30 hover:bg-emerald-600/30 border border-white/15 hover:border-emerald-400/45 transition disabled:opacity-50"
+            >
+              <span aria-hidden="true">🎙️</span>
+              <span className="hidden sm:inline">{voice.joining ? 'Menyambung...' : 'Voice'}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="sound-toggle"
@@ -767,6 +854,10 @@ export function GameTable({
             isDevMode={isDevMode}
             remainingSeconds={remainingSeconds}
             emote={player ? activeEmotes[player.seatIndex] : undefined}
+            inVoice={Boolean(player && voice.voicePeerIds.includes(player.id))}
+            isSpeaking={Boolean(player && voice.speakingPeers[player.id])}
+            isPeerMuted={Boolean(player && voice.mutedPeers[player.id])}
+            onTogglePeerMute={voice.togglePeerMute}
             busy={busy}
             hideCount={hideOpponentCounts}
             onKick={onKick}
@@ -850,6 +941,10 @@ export function GameTable({
             isDevMode={isDevMode}
             remainingSeconds={remainingSeconds}
             emote={opp2 ? activeEmotes[opp2.seatIndex] : undefined}
+            inVoice={Boolean(opp2 && voice.voicePeerIds.includes(opp2.id))}
+            isSpeaking={Boolean(opp2 && voice.speakingPeers[opp2.id])}
+            isPeerMuted={Boolean(opp2 && voice.mutedPeers[opp2.id])}
+            onTogglePeerMute={voice.togglePeerMute}
             busy={busy}
             hideCount={hideOpponentCounts}
             onKick={onKick}
@@ -866,6 +961,10 @@ export function GameTable({
             isDevMode={isDevMode}
             remainingSeconds={remainingSeconds}
             emote={opp1 ? activeEmotes[opp1.seatIndex] : undefined}
+            inVoice={Boolean(opp1 && voice.voicePeerIds.includes(opp1.id))}
+            isSpeaking={Boolean(opp1 && voice.speakingPeers[opp1.id])}
+            isPeerMuted={Boolean(opp1 && voice.mutedPeers[opp1.id])}
+            onTogglePeerMute={voice.togglePeerMute}
             busy={busy}
             hideCount={hideOpponentCounts}
             onKick={onKick}
@@ -1149,6 +1248,10 @@ export function GameTable({
             isDevMode={isDevMode}
             remainingSeconds={remainingSeconds}
             emote={opp3 ? activeEmotes[opp3.seatIndex] : undefined}
+            inVoice={Boolean(opp3 && voice.voicePeerIds.includes(opp3.id))}
+            isSpeaking={Boolean(opp3 && voice.speakingPeers[opp3.id])}
+            isPeerMuted={Boolean(opp3 && voice.mutedPeers[opp3.id])}
+            onTogglePeerMute={voice.togglePeerMute}
             busy={busy}
             hideCount={hideOpponentCounts}
             onKick={onKick}
@@ -1229,7 +1332,13 @@ export function GameTable({
                     avatarUrl={me?.avatarUrl}
                     alt={me?.nickname ?? 'Kamu'}
                     size="xs"
-                    className={isMyTurn ? 'ring-[var(--accent-gold)]' : 'ring-white/25'}
+                    className={
+                      voice.speakingPeers[state.myPlayerId]
+                        ? 'ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.95)]'
+                        : isMyTurn
+                          ? 'ring-[var(--accent-gold)]'
+                          : 'ring-white/25'
+                    }
                   />
                   {controllerSeat === state.mySeatIndex && (
                     <span
@@ -1406,6 +1515,7 @@ export function GameTable({
       {state.status === 'finished' && (
         <RoundResultModal
           state={state}
+          cloudStats={cloudStats}
           busy={busy}
           onRematch={onStart}
           onReady={onRematchReady}

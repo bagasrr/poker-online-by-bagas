@@ -1,0 +1,314 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { CloudGameStats, UserProfile } from '@/lib/account/server';
+import { type AuthFeatureFlags, getAuthFeatureFlags } from '@/lib/config/authFlags';
+import type { AvatarId } from '@/lib/social/catalog';
+import { getGameStats } from '@/lib/storage/localStats';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+
+export interface UseAuthReturn {
+  flags: AuthFeatureFlags;
+  loading: boolean;
+  accessToken: string | null;
+  profile: UserProfile | null;
+  cloudStats: CloudGameStats | null;
+  refreshProfile: () => Promise<void>;
+  sendEmailOtp: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  verifyEmailOtp: (email: string, code: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  signInWithGoogle: () => Promise<{ ok: true } | { ok: false; error: string }>;
+  updateProfile: (patch: {
+    displayName?: string;
+    avatarPreset?: AvatarId;
+    avatarUrl?: null;
+  }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  uploadAvatar: (file: File) => Promise<{ ok: true } | { ok: false; error: string }>;
+  migrateLocalStats: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  signOut: () => Promise<void>;
+}
+
+export function useAuth(): UseAuthReturn {
+  const flags = useMemo(() => getAuthFeatureFlags(), []);
+  const [loading, setLoading] = useState(flags.anyEnabled);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [cloudStats, setCloudStats] = useState<CloudGameStats | null>(null);
+
+  const loadAccount = useCallback(async (token: string | null) => {
+    if (!token) {
+      setProfile(null);
+      setCloudStats(null);
+      return;
+    }
+    try {
+      const res = await fetch('/api/profile', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          setProfile(null);
+          setCloudStats(null);
+        }
+        return;
+      }
+      const data = (await res.json()) as {
+        profile?: UserProfile;
+        stats?: CloudGameStats;
+      };
+      if (data.profile) setProfile(data.profile);
+      if (data.stats) setCloudStats(data.stats);
+    } catch {
+      // Transient offline hiccup
+    }
+  }, []);
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    let mounted = true;
+    const init = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token ?? null;
+        if (!mounted) return;
+        setAccessToken(token);
+        await loadAccount(token);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    void init();
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const token = session?.access_token ?? null;
+      setAccessToken(token);
+      void loadAccount(token);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadAccount]);
+
+  const refreshProfile = useCallback(async () => {
+    await loadAccount(accessToken);
+  }, [accessToken, loadAccount]);
+
+  const sendEmailOtp = useCallback(
+    async (rawEmail: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!flags.emailOtpEnabled) {
+        return { ok: false, error: 'Login dengan kode OTP email sedang dinonaktifkan.' };
+      }
+      const email = rawEmail.trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        return { ok: false, error: 'Masukkan alamat email yang valid.' };
+      }
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return { ok: false, error: 'Layanan akun belum tersedia.' };
+      }
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      });
+      if (error) {
+        return {
+          ok: false,
+          error: 'Gagal mengirim kode OTP ke email. Coba beberapa saat lagi atau masuk lewat Google.',
+        };
+      }
+      return { ok: true };
+    },
+    [flags.emailOtpEnabled],
+  );
+
+  const verifyEmailOtp = useCallback(
+    async (
+      rawEmail: string,
+      rawCode: string,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const email = rawEmail.trim().toLowerCase();
+      const token = rawCode.trim();
+      if (token.length < 6) {
+        return { ok: false, error: 'Masukkan kode OTP 6 digit dari emailmu.' };
+      }
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return { ok: false, error: 'Layanan akun belum tersedia.' };
+      }
+      const { data, error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: 'email',
+      });
+      if (error || !data.session) {
+        return { ok: false, error: 'Kode OTP tidak valid atau sudah kedaluwarsa.' };
+      }
+      setAccessToken(data.session.access_token);
+      await loadAccount(data.session.access_token);
+      return { ok: true };
+    },
+    [loadAccount],
+  );
+
+  const signInWithGoogle = useCallback(async (): Promise<
+    { ok: true } | { ok: false; error: string }
+  > => {
+    if (!flags.googleEnabled) {
+      return { ok: false, error: 'Login dengan Google sedang dinonaktifkan.' };
+    }
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      return { ok: false, error: 'Layanan akun belum tersedia.' };
+    }
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    if (error) {
+      return { ok: false, error: 'Tidak bisa membuka login Google saat ini.' };
+    }
+    return { ok: true };
+  }, [flags.googleEnabled]);
+
+  const updateProfile = useCallback(
+    async (patch: {
+      displayName?: string;
+      avatarPreset?: AvatarId;
+      avatarUrl?: null;
+    }): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!accessToken) {
+        return { ok: false, error: 'Silakan masuk ke akun terlebih dahulu.' };
+      }
+      try {
+        const res = await fetch('/api/profile', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(patch),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfile;
+          error?: string;
+        };
+        if (!res.ok || !data.profile) {
+          return { ok: false, error: data.error ?? 'Gagal menyimpan perubahan profil.' };
+        }
+        setProfile(data.profile);
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Koneksi bermasalah. Coba lagi sebentar.' };
+      }
+    },
+    [accessToken],
+  );
+
+  const uploadAvatar = useCallback(
+    async (file: File): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!accessToken) {
+        return { ok: false, error: 'Silakan masuk ke akun terlebih dahulu.' };
+      }
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/profile/avatar', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: formData,
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfile;
+          error?: string;
+        };
+        if (!res.ok || !data.profile) {
+          return { ok: false, error: data.error ?? 'Gagal mengunggah foto profil.' };
+        }
+        setProfile(data.profile);
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Koneksi bermasalah saat mengunggah foto.' };
+      }
+    },
+    [accessToken],
+  );
+
+  const migrateLocalStats = useCallback(async (): Promise<
+    { ok: true; message: string } | { ok: false; error: string }
+  > => {
+    if (!accessToken) {
+      return { ok: false, error: 'Silakan masuk ke akun terlebih dahulu.' };
+    }
+    const local = getGameStats('capsa-banting');
+    if (local.gamesPlayed <= 0) {
+      return { ok: false, error: 'Tidak ada statistik perangkat untuk dipindahkan.' };
+    }
+    try {
+      const res = await fetch('/api/stats/migrate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          gamesPlayed: local.gamesPlayed,
+          gamesWon: local.gamesWon,
+          currentStreak: local.currentStreak,
+          bestStreak: local.bestStreak,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        profile?: UserProfile;
+        stats?: CloudGameStats;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        return { ok: false, error: data.error ?? 'Gagal memindahkan statistik ke akun.' };
+      }
+      if (data.profile) setProfile(data.profile);
+      if (data.stats) setCloudStats(data.stats);
+      return {
+        ok: true,
+        message: data.message ?? 'Statistik perangkat berhasil digabungkan ke akunmu!',
+      };
+    } catch {
+      return { ok: false, error: 'Koneksi bermasalah. Coba lagi sebentar.' };
+    }
+  }, [accessToken]);
+
+  const signOut = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    setAccessToken(null);
+    setProfile(null);
+    setCloudStats(null);
+  }, []);
+
+  return {
+    flags,
+    loading,
+    accessToken,
+    profile,
+    cloudStats,
+    refreshProfile,
+    sendEmailOtp,
+    verifyEmailOtp,
+    signInWithGoogle,
+    updateProfile,
+    uploadAvatar,
+    migrateLocalStats,
+    signOut,
+  };
+}

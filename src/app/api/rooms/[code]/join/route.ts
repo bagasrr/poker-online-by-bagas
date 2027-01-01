@@ -1,3 +1,4 @@
+import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
@@ -19,6 +20,8 @@ export async function POST(
     const { code } = await context.params;
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const existingToken = typeof body.playerToken === 'string' ? body.playerToken.trim() : '';
+    const authUser = await getAuthenticatedUser(request);
+    const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
 
     let resolvedId = '';
     let resolvedToken = '';
@@ -77,7 +80,11 @@ export async function POST(
       while (usedSeats.has(seatIndex) && seatIndex < MAX_PLAYERS) seatIndex += 1;
 
       const identity = createPlayerIdentity();
-      const avatar = sanitizeAvatarId(body.avatar);
+      const avatar =
+        body.avatar !== undefined
+          ? sanitizeAvatarId(body.avatar)
+          : profile?.avatarPreset ?? sanitizeAvatarId(body.avatar);
+      const avatarUrl = profile?.avatarUrl ?? null;
       resolvedId = identity.id;
       resolvedToken = identity.token;
 
@@ -86,8 +93,10 @@ export async function POST(
         {
           id: identity.id,
           token: identity.token,
+          ...(authUser ? { userId: authUser.id } : {}),
           nickname: nickCheck.nickname,
           avatar,
+          ...(avatarUrl ? { avatarUrl } : {}),
           seatIndex,
           isHost: false,
           isConnected: true,

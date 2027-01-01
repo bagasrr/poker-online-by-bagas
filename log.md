@@ -381,6 +381,20 @@
 ## 2027-01-01 — Phase 2AF.9: Setup Auto-Deploy Vercel via GitHub Actions (`master` & `main`)
 - **Kebutuhan:** Koneksi lokal ke `api.vercel.com` sedang timeout dan Vercel GitHub App belum aktif di repo; user meminta setup auto-deploy saat push ke `master`/`main`.
 - **Implementasi:** Membuat `.github/workflows/deploy-vercel.yml` (menjalankan `npm run test && typecheck && lint` lalu `vercel pull/build/deploy --prod` di runner GitHub), serta mengisi secret `VERCEL_ORG_ID` dan `VERCEL_PROJECT_ID` via `gh secret set`. Menunggu user mengisi `VERCEL_TOKEN` sekali di Terminal lalu konfirmasi push ke `master`.
+- **Verifikasi:** Setelah `VERCEL_TOKEN` diisi, push `b359e71` memicu run `53081598687` sukses dalam 1m 5d; `/about` (`200 OK`) & `POST /api/feedback` (`201 OK`) terverifikasi live.
+
+---
+
+## 2027-01-01 — Phase 2B & 2C (Gelombang 2: Voice Chat + Gelombang 3: Login Opsional, Custom Avatar & Cloud Winrate)
+- **Implementasi Gelombang 2 (Voice Chat):**
+  - `src/hooks/useVoiceChat.ts`: WebRTC Mesh Audio-Only via Supabase Realtime (`voice:${roomCode}` Presence + Broadcast `voice_signal`) + Google STUN + VAD lokal (`AnalyserNode`) untuk ring hijau menyala saat bicara.
+  - `src/components/GameTable.tsx` & `src/app/room/[code]/page.tsx`: tombol `🎙️ Voice`, Mute/Unmute Mic, Tutup Voice, ring suara hijau di avatar, dan tombol mute per-pemain pada tiap lawan yang aktif di voice.
+- **Implementasi Gelombang 3 (Akun Opsional & Cloud Winrate):**
+  - Migrasi `supabase/migrations/20270101032456_create_profiles_and_stats.sql` (`public.profiles`, `public.player_stats`, bucket Storage `avatars`, RLS ketat `service_role` only) — sudah diterapkan ke project Supabase **Poker Online**.
+  - `src/lib/config/authFlags.ts`: feature flag env `NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED` & `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`.
+  - `src/lib/account/server.ts`, `src/app/api/profile/route.ts`, `src/app/api/profile/avatar/route.ts`, `src/app/api/stats/migrate/route.ts`, `src/lib/rooms/store.ts`: autentikasi server-side (`supabase.auth.getUser(jwt)`), profil + unggah foto custom (maks. 2 MB), pencatatan winrate otomatis server-side saat ronde selesai, dan migrasi 1-klik dari `localStorage`.
+  - `src/hooks/useAuth.ts`, `src/components/AuthModal.tsx`, `src/components/ProfileModal.tsx`, `src/app/page.tsx`, `src/components/RoundResultModal.tsx`: UI Login opsional (Google OAuth + Email OTP 6 digit) & kelola profil/statistik cloud.
+- **Hasil Verifikasi:** `npm run test` (**40/40 passed**), `typecheck`, `lint`, `build` (`next@15.5.31`) exit 0; Playwright Desktop `1280×800` & Mobile `360×800` nol overflow + endpoint `/api/profile`, `/api/profile/avatar`, `/api/stats/migrate` ketat `401` tanpa sesi; `graphify update .` (`579 nodes, 1464 edges, 36 communities`). Commit lokal (menunggu konfirmasi user sebelum push ke `master`).
 
 
 

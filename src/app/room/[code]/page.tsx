@@ -4,14 +4,22 @@ import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GameTable } from '@/components/GameTable';
 import { AvatarPicker } from '@/components/PlayerAvatar';
+import { useAuth } from '@/hooks/useAuth';
 import { useRoom } from '@/hooks/useRoom';
+import { useVoiceChat } from '@/hooks/useVoiceChat';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import { getSavedAvatar, getSavedNickname, saveAvatar } from '@/lib/storage/localStats';
 
 export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
   const router = useRouter();
+  const auth = useAuth();
   const room = useRoom(code);
+  const voice = useVoiceChat(
+    code,
+    room.state?.myPlayerId ?? null,
+    room.state?.mySeatIndex ?? null,
+  );
   const [nickname, setNickname] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
 
@@ -20,7 +28,25 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     setAvatar(getSavedAvatar());
   }, []);
 
+  useEffect(() => {
+    if (auth.profile) {
+      setNickname(auth.profile.displayName);
+      setAvatar(auth.profile.avatarPreset);
+    }
+  }, [auth.profile]);
+
+  // Refresh cloud account stats whenever a round finishes
+  const roomStatus = room.state?.status;
+  const roundNumber = room.state?.roundNumber ?? 0;
+  useEffect(() => {
+    if (roomStatus === 'finished' && auth.profile) {
+      const t = setTimeout(() => void auth.refreshProfile(), 650);
+      return () => clearTimeout(t);
+    }
+  }, [auth, roomStatus, roundNumber]);
+
   const handleLeave = async () => {
+    voice.leaveVoice();
     await room.leaveRoom();
     router.push('/');
   };
@@ -133,6 +159,8 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         introPhase={room.introPhase}
         countdownSeconds={room.countdownSeconds}
         activeEmotes={room.activeEmotes}
+        voice={voice}
+        cloudStats={auth.profile ? auth.cloudStats : null}
         busy={room.busy}
         onUpdateTimer={room.updateTimer}
         onUpdateVisibility={room.updateVisibility}

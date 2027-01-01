@@ -1,0 +1,271 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import type { CloudGameStats, UserProfile } from '@/lib/account/server';
+import type { AvatarId } from '@/lib/social/catalog';
+import { getGameStats } from '@/lib/storage/localStats';
+import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
+
+interface ProfileModalProps {
+  profile: UserProfile;
+  cloudStats: CloudGameStats | null;
+  onClose: () => void;
+  onUpdateProfile: (patch: {
+    displayName?: string;
+    avatarPreset?: AvatarId;
+    avatarUrl?: null;
+  }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onUploadAvatar: (file: File) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onMigrateLocalStats: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onSignOut: () => Promise<void>;
+}
+
+export function ProfileModal({
+  profile,
+  cloudStats,
+  onClose,
+  onUpdateProfile,
+  onUploadAvatar,
+  onMigrateLocalStats,
+  onSignOut,
+}: ProfileModalProps) {
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [avatarPreset, setAvatarPreset] = useState<AvatarId>(profile.avatarPreset);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const localStats = getGameStats('capsa-banting');
+  const canMigrate = !profile.migratedLocalStats && localStats.gamesPlayed > 0;
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await onUpdateProfile({ displayName, avatarPreset });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setNotice('Profil akun berhasil diperbarui!');
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await onUploadAvatar(file);
+    setBusy(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setNotice('Foto profil custom berhasil diunggah!');
+  };
+
+  const handleRemoveCustomPhoto = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await onUpdateProfile({ avatarUrl: null });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setNotice('Kembali menggunakan avatar preset.');
+  };
+
+  const handleMigrate = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const res = await onMigrateLocalStats();
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setNotice(res.message);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-modal-title"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <header className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <PlayerAvatar
+              avatar={avatarPreset}
+              avatarUrl={profile.avatarUrl}
+              alt={profile.displayName}
+              size="lg"
+              className="ring-[var(--accent-gold)]"
+            />
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+                Akun Terhubung
+              </p>
+              <h2 id="profile-modal-title" className="text-lg font-extrabold truncate">
+                {profile.displayName}
+              </h2>
+              {profile.email && (
+                <p className="text-xs text-[var(--text-muted)] truncate">{profile.email}</p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold shrink-0"
+          >
+            ✕
+          </button>
+        </header>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl bg-red-950/75 border border-red-400/40 px-3.5 py-2.5 text-xs sm:text-sm text-red-100"
+          >
+            {error}
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="status"
+            className="rounded-xl bg-emerald-950/75 border border-emerald-400/40 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-100 font-semibold"
+          >
+            {notice}
+          </div>
+        )}
+
+        {/* Cloud Winrate Summary */}
+        <section className="rounded-xl bg-black/25 border border-white/10 p-3.5 space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-gold)]">
+            Statistik Akun Big Two (Cloud)
+          </p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-black/30 p-2">
+              <p className="text-lg font-extrabold">{cloudStats?.gamesPlayed ?? 0}</p>
+              <p className="text-[10px] text-[var(--text-muted)]">Main</p>
+            </div>
+            <div className="rounded-lg bg-black/30 p-2">
+              <p className="text-lg font-extrabold text-emerald-400">{cloudStats?.gamesWon ?? 0}</p>
+              <p className="text-[10px] text-[var(--text-muted)]">Juara 1</p>
+            </div>
+            <div className="rounded-lg bg-black/30 p-2">
+              <p className="text-lg font-extrabold text-[var(--accent-gold)]">
+                {(cloudStats?.winRate ?? 0).toFixed(0)}%
+              </p>
+              <p className="text-[10px] text-[var(--text-muted)]">Winrate</p>
+            </div>
+          </div>
+
+          {canMigrate && (
+            <div className="mt-2 pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Ada <strong className="text-[var(--text-primary)]">{localStats.gamesPlayed}</strong> main
+                tersimpan di perangkat ini.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleMigrate()}
+                className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-50 transition shrink-0"
+              >
+                Pindahkan ke Akun
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Custom Avatar Upload */}
+        <section className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Foto Profil Custom
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => void handleFileChange(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-50 transition"
+            >
+              Unggah Foto (Maks. 2 MB)
+            </button>
+            {profile.avatarUrl && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleRemoveCustomPhoto()}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-amber-200 hover:text-amber-100 bg-black/30 border border-white/15 transition"
+              >
+                Pakai Avatar Preset
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Name & Preset Form */}
+        <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="profile-display-name" className="block text-xs font-semibold text-[var(--text-muted)]">
+              Nama Tampilan
+            </label>
+            <input
+              id="profile-display-name"
+              type="text"
+              maxLength={18}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value.slice(0, 18))}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm"
+            />
+          </div>
+
+          <AvatarPicker value={avatarPreset} onChange={setAvatarPreset} />
+
+          <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                await onSignOut();
+                onClose();
+              }}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-red-200 bg-red-950/60 hover:bg-red-950/90 border border-red-400/35 transition"
+            >
+              Keluar Akun
+            </button>
+            <button
+              type="submit"
+              disabled={busy || displayName.trim().length < 2}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 transition"
+            >
+              {busy ? 'Menyimpan...' : 'Simpan Profil'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

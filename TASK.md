@@ -151,16 +151,16 @@
 - [x] **2AF.6** Tambah aturan **Bomb vs Single 2 langsung akhiri ronde** (direvisi ke standar Global di 2AF.7)
 - [x] **2AF.7** Revisi aturan Bomb ke **Standar Global Big Two** (`Four of a Kind` potong Single `2`, `Straight Flush` potong Single `2` & Pair `2`, lanjut *Free Turn* saat semua Pass) + tambah fitur **Rekomendasi Kartu Otomatis** (kartu naik ter-highlight saat giliranmu, langsung turun seketika bila klik kartu lain, plus tombol **`Saran`**) — commit lokal saja, tunggu konfirmasi user sebelum push ke `master`
 - [x] **2AF.8** Tambah halaman **`/about`** (info aplikasi, profil pengembang **Bagas Ramadhan / `bagasrr`**, tautan **KanjiPaham** & **Portfolio**, 4 saluran kontak & sosial media + tombol salin email, serta **Kotak Saran & Laporan Bug** terhubung ke `POST /api/feedback` → tabel Supabase `public.feedback` ber-RLS ketat) — commit lokal, tunggu konfirmasi user sebelum push ke `master`
-- [~] **2AF.9** Setup CI/CD auto-deploy Vercel via GitHub Actions (`.github/workflows/deploy-vercel.yml`) untuk push ke `master`/`main` + set secret `VERCEL_ORG_ID` & `VERCEL_PROJECT_ID` (menunggu `VERCEL_TOKEN` & konfirmasi push user)
+- [x] **2AF.9** Setup CI/CD auto-deploy Vercel via GitHub Actions (`.github/workflows/deploy-vercel.yml`) untuk push ke `master`/`main` + set secret `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_TOKEN` (terverifikasi sukses live run `53081598687`)
 
 ### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
-- [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence
-- [ ] **2B.2** Kontrol Voice di meja: tombol Gabung Voice (izin mic), Mute/Unmute, ring hijau menyala saat bicara, dan mute per-pemain
+- [x] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja (`src/hooks/useVoiceChat.ts`) via Supabase Realtime channel `voice:${roomCode}` (`voice_signal` + Presence) & Google STUN
+- [x] **2B.2** Kontrol Voice di `GameTable.tsx`: tombol Gabung Voice (izin mic), Mute/Unmute Mic, Tutup Voice, ring hijau menyala di avatar saat berbicara (VAD lokal), dan mute per-pemain
 
 ### Phase 2C — Gelombang 3: Akun Opsional (Email OTP + Google OAuth Ber-Flag Env), Custom Avatar & Cloud Winrate
-- [ ] **2C.1** Integrasi Supabase Auth (`@supabase/ssr`) opsional dengan feature flag env (`NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED` & `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`)
-- [ ] **2C.2** Migrasi tabel `public.profiles` + `public.player_stats` (RLS ketat) + bucket Supabase Storage `avatars` untuk upload foto profil custom
-- [ ] **2C.3** Pencatatan winrate server-side untuk akun login + fitur migrasi satu kali dari `localStorage` ke akun saat pertama kali login
+- [x] **2C.1** Integrasi Supabase Auth opsional dengan feature flag env (`NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED` & `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`), `useAuth.ts`, `AuthModal.tsx`, dan `ProfileModal.tsx`
+- [x] **2C.2** Migrasi tabel `public.profiles` + `public.player_stats` (RLS ketat) + bucket Storage `avatars` (`20270101032456_create_profiles_and_stats.sql`) + endpoint `/api/profile` & `/api/profile/avatar`
+- [x] **2C.3** Pencatatan winrate server-side di `store.ts` (`recordServerRoundStats`) untuk akun login + fitur migrasi 1-klik dari `localStorage` (`POST /api/stats/migrate`) + unit test & verifikasi Playwright
 
 ### Backlog Lanjutan
 - [ ] **2.4** Theme Switcher (tambahan tema meja di luar Classic Casino Dark Green)

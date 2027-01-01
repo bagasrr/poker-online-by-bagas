@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AuthModal } from "@/components/AuthModal";
 import { ModeToggle } from "@/components/ModeToggle";
 import { AvatarPicker, PlayerAvatar } from "@/components/PlayerAvatar";
+import { ProfileModal } from "@/components/ProfileModal";
+import { useAuth } from "@/hooks/useAuth";
 import type { PublicRoomSummary, TurnTimerOption } from "@/lib/games/capsa-banting/types";
 import { type AvatarId, DEFAULT_AVATAR_ID } from "@/lib/social/catalog";
 import { type GameStats, getGameStats, getSavedAvatar, getSavedNickname, resetGameStats, saveAvatar, saveNickname, saveRoomSession } from "@/lib/storage/localStats";
@@ -18,7 +21,11 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string }[] = [
 function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const auth = useAuth();
 
+  const [authOpen, setAuthOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [migrateNotice, setMigrateNotice] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
   const [roomCode, setRoomCode] = useState("");
@@ -67,6 +74,14 @@ function HomeContent() {
     }
   }, [searchParams]);
 
+  // Sync saved display name & avatar preset when user is logged into their optional account
+  useEffect(() => {
+    if (auth.profile) {
+      setNickname(auth.profile.displayName);
+      setAvatar(auth.profile.avatarPreset);
+    }
+  }, [auth.profile]);
+
   useEffect(() => {
     void fetchPublicRooms();
     const timer = setInterval(() => {
@@ -97,9 +112,11 @@ function HomeContent() {
     setBusy(true);
     setError(null);
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (auth.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
       const res = await fetch("/api/rooms", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           nickname: clean,
           avatar,
@@ -149,9 +166,11 @@ function HomeContent() {
     setBusy(true);
     setError(null);
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (auth.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
       const res = await fetch(`/api/rooms/${cleanCode}/join`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ nickname: cleanNick, avatar }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -190,13 +209,38 @@ function HomeContent() {
     setConfirmReset(false);
   };
 
+  const activeStats = auth.profile && auth.cloudStats ? auth.cloudStats : stats;
+  const canMigrateLocal = Boolean(auth.profile && !auth.profile.migratedLocalStats && stats.gamesPlayed > 0);
+
   return (
     <main className="min-h-[100dvh] w-full flex flex-col items-center justify-center px-4 py-8 sm:py-10">
       <div className="w-full max-w-4xl space-y-6">
         {/* Hero */}
         <header className="text-center space-y-2">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">Main Bareng Teman • Tanpa Login</p>
+            <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+              {auth.profile ? "Akun Terhubung • Cloud Winrate" : "Main Bareng Teman • Tanpa Login"}
+            </p>
+            {auth.profile ? (
+              <button
+                type="button"
+                data-testid="open-profile-btn"
+                onClick={() => setProfileOpen(true)}
+                className="inline-flex items-center gap-1.5 pl-1 pr-3 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+              >
+                <PlayerAvatar avatar={auth.profile.avatarPreset} avatarUrl={auth.profile.avatarUrl} alt={auth.profile.displayName} size="xs" className="ring-emerald-300" />
+                <span>{auth.profile.displayName}</span>
+              </button>
+            ) : auth.flags.anyEnabled ? (
+              <button
+                type="button"
+                data-testid="open-auth-btn"
+                onClick={() => setAuthOpen(true)}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+              >
+                Masuk (Opsional)
+              </button>
+            ) : null}
             <Link
               href="/about"
               data-testid="about-link"
@@ -233,8 +277,18 @@ function HomeContent() {
 
           <div className="md:col-span-2 panel-card rounded-2xl p-5 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Statistik Big Two</p>
-              {!confirmReset ? (
+              <p className="text-sm font-semibold">
+                {auth.profile ? "Statistik Akun Big Two" : "Statistik Big Two"}
+              </p>
+              {auth.profile ? (
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(true)}
+                  className="text-[11px] font-semibold text-emerald-300 hover:text-emerald-200 transition"
+                >
+                  Edit Profil
+                </button>
+              ) : !confirmReset ? (
                 <button type="button" onClick={() => setConfirmReset(true)} disabled={stats.gamesPlayed === 0} className="text-[11px] font-medium text-[var(--text-muted)] hover:text-red-300 disabled:opacity-40 transition">
                   Reset
                 </button>
@@ -251,21 +305,43 @@ function HomeContent() {
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-black/25 p-2.5">
-                <p className="text-lg font-extrabold">{stats.gamesPlayed}</p>
+                <p className="text-lg font-extrabold">{activeStats.gamesPlayed}</p>
                 <p className="text-[10px] text-[var(--text-muted)]">Main</p>
               </div>
               <div className="rounded-xl bg-black/25 p-2.5">
-                <p className="text-lg font-extrabold text-emerald-400">{stats.gamesWon}</p>
+                <p className="text-lg font-extrabold text-emerald-400">{activeStats.gamesWon}</p>
                 <p className="text-[10px] text-[var(--text-muted)]">Menang</p>
               </div>
               <div className="rounded-xl bg-black/25 p-2.5">
-                <p className="text-lg font-extrabold text-[var(--accent-gold)]">{stats.winRate.toFixed(0)}%</p>
+                <p className="text-lg font-extrabold text-[var(--accent-gold)]">{activeStats.winRate.toFixed(0)}%</p>
                 <p className="text-[10px] text-[var(--text-muted)]">Winrate</p>
               </div>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Rekor menang beruntun: <strong className="text-[var(--text-primary)]">{stats.bestStreak}</strong> • Tersimpan di browser ini.
-            </p>
+            {canMigrateLocal ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-950/60 border border-emerald-400/35 px-2.5 py-1.5">
+                <span className="text-[11px] text-emerald-100">
+                  Pindahkan {stats.gamesPlayed} main lokal ke akun?
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await auth.migrateLocalStats();
+                    setMigrateNotice(res.ok ? res.message : res.error);
+                  }}
+                  className="px-2 py-0.5 rounded bg-emerald-500 text-[#072116] text-[10px] font-extrabold shrink-0"
+                >
+                  Pindahkan
+                </button>
+              </div>
+            ) : (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Rekor menang beruntun: <strong className="text-[var(--text-primary)]">{activeStats.bestStreak}</strong> •{" "}
+                {auth.profile ? "Tersimpan di akun cloud." : "Tersimpan di browser ini."}
+              </p>
+            )}
+            {migrateNotice && (
+              <p className="text-[11px] text-emerald-300 font-semibold">{migrateNotice}</p>
+            )}
           </div>
         </section>
 
@@ -470,6 +546,28 @@ function HomeContent() {
           </Link>
         </footer>
       </div>
+
+      {authOpen && (
+        <AuthModal
+          flags={auth.flags}
+          onClose={() => setAuthOpen(false)}
+          onSendEmailOtp={auth.sendEmailOtp}
+          onVerifyEmailOtp={auth.verifyEmailOtp}
+          onGoogleSignIn={auth.signInWithGoogle}
+        />
+      )}
+
+      {profileOpen && auth.profile && (
+        <ProfileModal
+          profile={auth.profile}
+          cloudStats={auth.cloudStats}
+          onClose={() => setProfileOpen(false)}
+          onUpdateProfile={auth.updateProfile}
+          onUploadAvatar={auth.uploadAvatar}
+          onMigrateLocalStats={auth.migrateLocalStats}
+          onSignOut={auth.signOut}
+        />
+      )}
     </main>
   );
 }
