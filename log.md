@@ -568,5 +568,17 @@
 - **Verifikasi:** `npm run test` (**68/68 passed**, 15 file), `typecheck`, `lint`, `next build` (**0 error, 0 warning**), `graphify update .` (`903 nodes, 2615 edges, 51 communities`), Playwright (`defaultRecommendationEnabled: false`, `recDominoRingCount: 0`, `consoleErrors: []`).
 - **Rilis:** User menyetujui push + Git tag **`v1.0.0`** dari `development` untuk memicu deploy produksi Vercel via GitHub Actions tag-only workflow.
 
+---
+
+## 2027-01-01 — Phase 5D: Meja Bulat Simetris (`jam 3, 5, 7, 9`) & Badge `1st`–`4th`
+
+- **Permintaan User:** Mengganti meja desktop & mobile landscape menjadi **lingkaran/bundar** dengan 4 kursi simetris searah jarum jam (`jam 3, 5, 7, 9`), avatar (termasuk avatar sendiri) menempel tepat di border meja, list kartu lawan mengarah menjauhi border, HUD Combo Callout (`FLUSH!`, `FULL HOUSE!`, dll.) & Turn Timer bebas di sisi atas tanpa menutup avatar, dan badge **`1st` / `2nd` / `3rd` / `4th`** langsung di avatar saat kartu habis. Mobile portrait tetap utuh.
+- **Implementasi:** `TableRimSeat` & circular table `data-testid="round-table-surface"` di `src/components/GameTable.tsx` dan `src/components/DominoTable.tsx`.
+- **Verifikasi Playwright (bundle terisolasi `.next-verify`, agar tidak bentrok dengan `next dev` port `3000`):**
+  - Desktop `1280×800`: meja `356×356` exact circle, `gap3: 10px`, `gap9: 10px`, `midYDiff39: 0px`, `topDiff57: 0px`, `scrollWidth: 1280`, `footerBottom: 788`, `consoleErrors: []`.
+  - Mobile Landscape `844×390`: `round-table-surface` aktif & `mobile-opponent-strip` tersembunyi, `scrollWidth: 844`, `consoleErrors: []`.
+  - Mobile Portrait `360×800`: `mobile-opponent-strip` aktif & `round-table-surface` tersembunyi, `scrollWidth: 360`, `consoleErrors: []`.
+- **Status:** Committed lokal di branch `development` (menunggu konfirmasi user sebelum push/tag rilis baru).
+
 
 

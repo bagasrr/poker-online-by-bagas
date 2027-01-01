@@ -223,6 +223,9 @@
 ### Phase 5C — Toggle Rekomendasi Kartu & Batu di Admin Dashboard (Default: Mati)
 - [x] **5C.1** Migrasi DB Supabase (`card_recommendation_enabled` default `false`), CMS & `/api/admin/settings`, prop `recommendationEnabled` di `GameTable`, `DominoTable`, `page.tsx`, serta sakelar **Rekomendasi Kartu & Batu** di `/admin` + verifikasi unit test, build & Playwright
 
+### Phase 5D — Meja Bulat Simetris (Jam 3, 5, 7, 9) & Badge Peringkat `1st`–`4th`
+- [x] **5D.1** Ubah meja **Desktop & Mobile Landscape** (`GameTable.tsx` & `DominoTable.tsx`) menjadi **lingkaran/bundar** dengan 4 kursi simetris searah jarum jam (`jam 3`, `jam 5`, `jam 7`, `jam 9`), avatar menempel border meja (termasuk avatar sendiri `KAMU`), kartu lawan menjauhi border, HUD Timer/Combo bebas di sisi atas, dan badge `1st`–`4th` langsung di avatar — Mobile Portrait tetap utuh
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins

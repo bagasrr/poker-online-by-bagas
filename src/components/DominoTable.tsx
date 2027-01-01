@@ -333,8 +333,11 @@ export function DominoTable({
         </div>
       </header>
 
-      {/* Mobile Opponents Row */}
-      <div className="px-2.5 pt-2 pb-1 grid grid-cols-3 gap-1.5 max-w-3xl mx-auto w-full shrink-0 md:hidden">
+      {/* Mobile Opponents Row (Portrait only; Desktop & Landscape use round table clock seats) */}
+      <div
+        data-testid="mobile-opponent-strip"
+        className="px-2.5 pt-2 pb-1 grid grid-cols-3 gap-1.5 max-w-3xl mx-auto w-full shrink-0 md:hidden [@media(max-height:460px)]:hidden"
+      >
         {opponents.map((opp) => {
           const isTurn = isPlaying && state.currentTurnSeat === opp.seatIndex;
           const emote = activeEmotes[opp.seatIndex];
@@ -417,86 +420,151 @@ export function DominoTable({
         })}
       </div>
 
-      {/* Main Felt Arena: Desktop 30°-Rotated Diamond + Mobile Classic Oval */}
+      {/* Main Felt Arena: Circular Table (3, 5, 7, 9 o'clock symmetric U-shape) on Desktop & Landscape; Classic Oval on Mobile Portrait */}
       <main className="relative flex-1 min-h-0 px-2.5 sm:px-6 py-1.5 flex items-center justify-center max-w-5xl mx-auto w-full">
-        {/* Desktop 30°-Rotated Diamond Table Surface */}
+        {/* Round Table Surface */}
         <div
-          data-testid="desktop-diamond-table"
-          aria-hidden="true"
-          className="hidden md:block pointer-events-none absolute w-[290px] h-[250px] lg:w-[345px] lg:h-[275px] casino-table-surface rounded-[42px] border-[6px] border-[var(--table-rail-border)]/90 rotate-[30deg] shadow-[0_24px_58px_rgba(0,0,0,0.58)]"
-        />
-
-        {/* Desktop 3-Side Opponents (Top, Left, Right) */}
-        {[
-          { opp: opponents[1], pos: 'top-1 left-1/2 -translate-x-1/2', testId: 'desktop-opp-top' },
-          { opp: opponents[0], pos: 'left-3 lg:left-6 top-1/2 -translate-y-1/2', testId: 'desktop-opp-left' },
-          { opp: opponents[2], pos: 'right-3 lg:right-6 top-1/2 -translate-y-1/2', testId: 'desktop-opp-right' },
-        ].map(({ opp, pos, testId }) => {
-          if (!opp) return null;
-          const isTurn = isPlaying && state.currentTurnSeat === opp.seatIndex;
-          const emote = activeEmotes[opp.seatIndex];
-          const emoteMeta = emote ? getEmoteMeta(emote.emoteId) : null;
-          return (
-            <div
-              key={opp.id}
-              data-testid={testId}
-              className={`hidden md:flex absolute ${pos} z-20 w-[168px] lg:w-[186px] rounded-xl px-2.5 py-2 border items-center gap-2 bg-black/50 backdrop-blur-sm ${
-                isTurn
-                  ? 'border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 bg-amber-500/20'
-                  : 'border-white/15'
-              }`}
-            >
-              {emote && (
-                <div
-                  className={`absolute -top-3 right-1 z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg flex items-center gap-1 ${
-                    emote.tone ?? emoteMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
-                  }`}
-                >
-                  {emote.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={emote.imageUrl} alt={emote.label ?? emote.emoteId} className="w-5 h-5 object-contain" />
-                  ) : (
-                    <span>{emote.emoji ?? emoteMeta?.emoji ?? '✨'}</span>
-                  )}
-                  <span>{emote.label ?? emoteMeta?.text ?? emote.emoteId}</span>
-                </div>
-              )}
-              <PlayerAvatar
-                avatar={opp.avatar}
-                avatarUrl={opp.avatarUrl}
-                alt={opp.nickname}
-                size="sm"
-                className={voice.speakingPeers[opp.id] ? 'ring-emerald-400 ring-2' : ''}
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold truncate flex items-center gap-1">
-                  <span className="truncate">{opp.nickname}</span>
-                  {opp.isVip && (
-                    <Crown className="w-3 h-3 text-[var(--accent-gold)] fill-current shrink-0" aria-hidden="true" />
-                  )}
-                </p>
-                <p className="text-[10px] text-[var(--text-muted)]">
-                  {isLobby ? (opp.isHost ? 'Host' : opp.isBot ? 'Bot Siap' : 'Siap') : `${opp.cardCount} batu`}
-                </p>
-              </div>
-              {isLobby && isHost && opp.id !== state.myPlayerId && (
-                <button
-                  type="button"
-                  onClick={() => void onKick(opp.id)}
-                  aria-label={`Keluarkan ${opp.nickname}`}
-                  className="p-1 rounded bg-red-950/70 text-red-200 hover:bg-red-900"
-                >
-                  <X className="w-3 h-3" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          );
-        })}
-
-        <div className="relative z-10 w-full h-full max-h-[420px] md:max-w-[420px] md:max-h-[300px] rounded-[2rem] border-4 md:border-0 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible">
+          data-testid="round-table-surface"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[280px] h-[280px] lg:w-[356px] lg:h-[356px] [@media(max-height:460px)]:w-[172px] [@media(max-height:460px)]:h-[172px] items-center justify-center shrink-0"
+        >
           <div
             aria-hidden="true"
-            className="md:hidden pointer-events-none absolute inset-0 casino-table-surface rounded-[2rem] -z-10"
+            className="absolute inset-0 rounded-full casino-table-surface border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_24px_60px_rgba(0,0,0,0.62)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 [@media(max-height:460px)]:inset-1.5 rounded-full border border-[var(--accent-gold)]/20"
+          />
+
+          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock */}
+          {[
+            { seatIdx: 0, clockLabel: '3', side: 'right' as const, pos: 'left-[calc(100%+10px)] top-1/2 -translate-y-1/2' },
+            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[88%] top-[76%]' },
+            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[88%] top-[76%]' },
+            { seatIdx: 3, clockLabel: '9', side: 'left' as const, pos: 'right-[calc(100%+10px)] top-1/2 -translate-y-1/2' },
+          ].map(({ seatIdx, clockLabel, side, pos }) => {
+            const p = state.players.find((pl) => pl.seatIndex === seatIdx);
+            const isLeft = side === 'left';
+            const isSeatMe = Boolean(p && !isSpectator && p.id === state.myPlayerId);
+            const isTurn = Boolean(p && isPlaying && state.currentTurnSeat === p.seatIndex);
+            const emote = p ? activeEmotes[p.seatIndex] : undefined;
+            const emoteMeta = emote ? getEmoteMeta(emote.emoteId) : null;
+            const rankIdx = p && !isLobby && p.finishRank ? p.finishRank - 1 : -1;
+            const ordinal = rankIdx >= 0 ? (['1st', '2nd', '3rd', '4th'][rankIdx] ?? `${p!.finishRank}th`) : null;
+            const ordinalClass =
+              rankIdx === 0
+                ? 'bg-[var(--accent-gold)] text-[#0c2118] border-amber-100'
+                : rankIdx === 1
+                  ? 'bg-slate-200 text-slate-900 border-white'
+                  : rankIdx === 2
+                    ? 'bg-amber-700 text-amber-50 border-amber-400'
+                    : 'bg-slate-600 text-white border-slate-400';
+
+            if (!p) {
+              return (
+                <div
+                  key={clockLabel}
+                  data-testid={`clock-seat-${clockLabel}`}
+                  className={`absolute ${pos} z-20 flex items-center gap-2 ${isLeft ? 'flex-row-reverse' : 'flex-row'}`}
+                >
+                  <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-full border-2 border-dashed border-white/25 bg-black/25 flex items-center justify-center shrink-0">
+                    <span className="text-[10px] font-bold text-white/45">{seatIdx + 1}</span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-white/45">Kosong</span>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={clockLabel}
+                data-testid={`clock-seat-${clockLabel}`}
+                className={`absolute ${pos} z-20 flex items-center gap-2 ${isLeft ? 'flex-row-reverse' : 'flex-row'}`}
+              >
+                <div
+                  className={`relative flex items-center gap-2 [@media(max-height:460px)]:gap-1.5 px-2.5 py-1.5 [@media(max-height:460px)]:px-1.5 [@media(max-height:460px)]:py-1 rounded-2xl border backdrop-blur-xs ${
+                    isLeft ? 'flex-row-reverse' : 'flex-row'
+                  } ${
+                    isTurn
+                      ? 'border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 bg-amber-500/20'
+                      : isSeatMe
+                        ? 'border-[var(--accent-gold)]/65 bg-emerald-950/75'
+                        : 'border-white/15 bg-black/55'
+                  }`}
+                >
+                  {emote && (
+                    <div
+                      className={`absolute -top-3 ${isLeft ? 'left-1' : 'right-1'} z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg flex items-center gap-1 ${
+                        emote.tone ?? emoteMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
+                      }`}
+                    >
+                      {emote.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={emote.imageUrl} alt={emote.label ?? emote.emoteId} className="w-5 h-5 object-contain" />
+                      ) : (
+                        <span>{emote.emoji ?? emoteMeta?.emoji ?? '✨'}</span>
+                      )}
+                      <span>{emote.label ?? emoteMeta?.text ?? emote.emoteId}</span>
+                    </div>
+                  )}
+                  <div className="relative shrink-0">
+                    <PlayerAvatar
+                      avatar={p.avatar}
+                      avatarUrl={p.avatarUrl}
+                      alt={p.nickname}
+                      size="sm"
+                      className={`[@media(max-height:460px)]:!w-7 [@media(max-height:460px)]:!h-7 ${
+                        voice.speakingPeers[p.id]
+                          ? 'ring-emerald-400 ring-2'
+                          : isSeatMe
+                            ? 'ring-[var(--accent-gold)]'
+                            : ''
+                      }`}
+                    />
+                    {ordinal && (
+                      <span className={`absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black leading-none border shadow ${ordinalClass}`}>
+                        {ordinal}
+                      </span>
+                    )}
+                  </div>
+                  <div className={`min-w-0 max-w-[96px] [@media(max-height:460px)]:max-w-[74px] ${isLeft ? 'text-right' : 'text-left'}`}>
+                    <p className="text-xs [@media(max-height:460px)]:text-[11px] font-bold truncate flex items-center gap-1">
+                      <span className="truncate">{p.nickname}</span>
+                      {p.isVip && (
+                        <Crown className="w-3 h-3 text-[var(--accent-gold)] fill-current shrink-0" aria-hidden="true" />
+                      )}
+                    </p>
+                    <p className={`text-[10px] text-[var(--text-muted)] flex items-center gap-1 ${isLeft ? 'justify-end' : 'justify-start'}`}>
+                      {isSeatMe && (
+                        <span className="px-1 rounded bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] text-[8px] font-bold">Kamu</span>
+                      )}
+                      <span>
+                        {isLobby
+                          ? p.isHost ? 'Host' : p.isBot ? 'Bot Siap' : 'Siap'
+                          : ordinal ?? `${p.cardCount} batu`}
+                      </span>
+                    </p>
+                  </div>
+                  {isLobby && isHost && !isSeatMe && (
+                    <button
+                      type="button"
+                      onClick={() => void onKick(p.id)}
+                      aria-label={`Keluarkan ${p.nickname}`}
+                      className="p-1 rounded bg-red-950/70 text-red-200 hover:bg-red-900"
+                    >
+                      <X className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="relative md:absolute [@media(max-height:460px)]:absolute z-10 w-full h-full max-h-[420px] md:w-[300px] md:h-[260px] lg:w-[356px] lg:h-[280px] [@media(max-height:460px)]:w-[162px] [@media(max-height:460px)]:h-[152px] rounded-[2rem] md:rounded-full border-4 md:border-0 [@media(max-height:460px)]:border-0 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible">
+          <div
+            aria-hidden="true"
+            className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface rounded-[2rem] -z-10"
           />
           {/* Turn Spotlight Banner */}
           <div className="flex items-center justify-center gap-2 flex-wrap">

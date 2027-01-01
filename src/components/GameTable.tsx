@@ -224,6 +224,225 @@ function OpponentCards({
   );
 }
 
+const ORDINAL_LABELS = ['1st', '2nd', '3rd', '4th'] as const;
+const ORDINAL_BADGE_CLASSES = [
+  'bg-[var(--accent-gold)] text-[#0c2118] border-amber-100',
+  'bg-slate-200 text-slate-900 border-white',
+  'bg-amber-700 text-amber-50 border-amber-400',
+  'bg-slate-600 text-white border-slate-400',
+] as const;
+
+function TableRimSeat({
+  player,
+  seatNumber,
+  clockLabel,
+  side,
+  isMe,
+  isLobby,
+  isHostViewer,
+  isActive,
+  isController,
+  isDevMode,
+  remainingSeconds,
+  emote,
+  inVoice,
+  isSpeaking,
+  isPeerMuted,
+  onTogglePeerMute,
+  busy,
+  hideCount,
+  onKick,
+}: {
+  player: SanitizedPlayer | undefined;
+  seatNumber: number;
+  clockLabel: '3' | '5' | '7' | '9';
+  side: 'left' | 'right';
+  isMe: boolean;
+  isLobby: boolean;
+  isHostViewer: boolean;
+  isActive: boolean;
+  isController: boolean;
+  isDevMode: boolean;
+  remainingSeconds: number | null;
+  emote: RoomEmoteEvent | undefined;
+  inVoice: boolean;
+  isSpeaking: boolean;
+  isPeerMuted: boolean;
+  onTogglePeerMute: (playerId: string) => void;
+  busy: boolean;
+  hideCount: boolean;
+  onKick: (playerId: string) => Promise<void>;
+}) {
+  const isLeft = side === 'left';
+
+  if (!player) {
+    return (
+      <div
+        data-testid={`clock-seat-${clockLabel}`}
+        className={`flex items-center gap-2 ${isLeft ? 'flex-row-reverse' : 'flex-row'}`}
+      >
+        <div className="w-11 h-11 lg:w-12 lg:h-12 [@media(max-height:460px)]:w-8 [@media(max-height:460px)]:h-8 rounded-full border-2 border-dashed border-white/25 bg-black/25 flex items-center justify-center shrink-0">
+          <span className="text-[10px] font-bold text-white/45">{seatNumber}</span>
+        </div>
+        <div className={isLeft ? 'text-right' : 'text-left'}>
+          <p className="text-[11px] font-semibold text-white/50">Kursi {seatNumber}</p>
+          <p className="text-[10px] text-white/35">Kosong</p>
+        </div>
+      </div>
+    );
+  }
+
+  const rankIdx = !isLobby && player.finishRank ? player.finishRank - 1 : -1;
+  const ordinalLabel = rankIdx >= 0 ? ORDINAL_LABELS[rankIdx] ?? `${player.finishRank}th` : null;
+  const ordinalClass = rankIdx >= 0 ? ORDINAL_BADGE_CLASSES[rankIdx] ?? ORDINAL_BADGE_CLASSES[3] : '';
+  const isLowCards =
+    !isLobby && !hideCount && !ordinalLabel && player.cardCount > 0 && player.cardCount <= 2;
+
+  return (
+    <div
+      data-testid={`clock-seat-${clockLabel}`}
+      className={`relative flex items-center gap-2 [@media(max-height:460px)]:gap-1.5 ${
+        isLeft ? 'flex-row-reverse' : 'flex-row'
+      }`}
+    >
+      <EmoteBubble emote={emote} placement={isLeft ? 'left' : 'right'} />
+
+      {/* Avatar Pill Hugging the Table Border */}
+      <div
+        className={`relative flex items-center gap-2 [@media(max-height:460px)]:gap-1.5 px-2 py-1.5 [@media(max-height:460px)]:px-1.5 [@media(max-height:460px)]:py-1 rounded-2xl border transition shrink-0 ${
+          isLeft ? 'flex-row-reverse' : 'flex-row'
+        } ${
+          isActive
+            ? 'bg-amber-500/25 border-[var(--accent-gold)] shadow-[0_0_18px_rgba(212,175,55,0.5)]'
+            : isMe
+              ? 'bg-emerald-950/75 border-[var(--accent-gold)]/65'
+              : isLowCards
+                ? 'bg-red-950/65 border-red-400/65'
+                : 'bg-black/55 border-white/15 backdrop-blur-xs'
+        }`}
+      >
+        <div className="relative shrink-0">
+          <PlayerAvatar
+            avatar={player.avatar}
+            avatarUrl={player.avatarUrl}
+            alt={player.nickname}
+            size="sm"
+            className={`[@media(max-height:460px)]:!w-7 [@media(max-height:460px)]:!h-7 ${
+              isSpeaking
+                ? 'ring-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.95)]'
+                : isActive || isMe
+                  ? 'ring-[var(--accent-gold)]'
+                  : 'ring-white/25'
+            }`}
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[#071913]"
+            style={{ backgroundColor: player.isConnected ? '#2ea96b' : '#dc4c4c' }}
+          />
+          {isController && (
+            <span
+              title="Pemegang kendali meja"
+              aria-label="Pemegang kendali meja"
+              className="absolute -top-2 -left-1.5 text-[var(--accent-gold)] drop-shadow"
+            >
+              <Crown className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            </span>
+          )}
+          {ordinalLabel && (
+            <span
+              data-testid={`rank-badge-${player.seatIndex}`}
+              className={`absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black leading-none border shadow-lg ${ordinalClass}`}
+            >
+              {ordinalLabel}
+            </span>
+          )}
+        </div>
+
+        <div className={`min-w-0 max-w-[92px] lg:max-w-[110px] [@media(max-height:460px)]:max-w-[74px] ${isLeft ? 'text-right' : 'text-left'}`}>
+          <div className={`flex items-center gap-1 min-w-0 ${isLeft ? 'justify-end' : 'justify-start'}`}>
+            <p className="text-[11px] lg:text-xs font-bold truncate text-white">
+              {player.nickname}
+            </p>
+            {inVoice && !isMe && (
+              <button
+                type="button"
+                onClick={() => onTogglePeerMute(player.id)}
+                title={isPeerMuted ? `Bunyikan ${player.nickname}` : `Bisukan ${player.nickname}`}
+                className={`p-0.5 rounded border shrink-0 transition ${
+                  isPeerMuted
+                    ? 'bg-red-950/80 border-red-400/50 text-red-200'
+                    : isSpeaking
+                      ? 'bg-emerald-500/30 border-emerald-300 text-emerald-200'
+                      : 'bg-black/35 border-white/15 text-white/75'
+                }`}
+              >
+                {isPeerMuted ? (
+                  <MicOff className="w-2.5 h-2.5" aria-hidden="true" />
+                ) : (
+                  <Mic className="w-2.5 h-2.5" aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
+
+          <div className={`flex items-center gap-1 mt-0.5 flex-wrap ${isLeft ? 'justify-end' : 'justify-start'}`}>
+            {isMe && (
+              <span className="px-1 py-0 rounded bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] text-[8px] font-extrabold uppercase border border-[var(--accent-gold)]/35">
+                Kamu
+              </span>
+            )}
+            {isLobby ? (
+              <span className="text-[10px] text-emerald-300 font-semibold truncate">
+                {player.isHost ? 'Host' : player.isBot ? 'Bot siap' : 'Siap'}
+              </span>
+            ) : ordinalLabel ? (
+              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black border ${ordinalClass}`}>
+                {ordinalLabel}
+              </span>
+            ) : !player.isConnected ? (
+              <span className="text-[10px] text-red-300 font-semibold">Keluar</span>
+            ) : player.hasPassed ? (
+              <span className="text-[10px] text-amber-300 font-semibold">Pass</span>
+            ) : isLowCards ? (
+              <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold anim-timer-urgent">
+                {player.cardCount === 1 ? '1 KARTU!' : '2 KARTU'}
+              </span>
+            ) : (
+              <span className="text-[10px] text-[var(--text-muted)]">
+                {hideCount ? '—' : `${player.cardCount} kartu`}
+              </span>
+            )}
+            {isActive && remainingSeconds !== null && !isLobby && (
+              <span className="text-[10px] font-extrabold text-[var(--accent-gold)]">
+                {remainingSeconds}d
+              </span>
+            )}
+          </div>
+
+          {isLobby && isHostViewer && !isMe && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void onKick(player.id)}
+              className="mt-0.5 text-[9px] font-semibold text-red-200 hover:text-red-100 underline disabled:opacity-50"
+            >
+              Keluarkan
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Opponent Cards List Extending AWAY from Table Border (never shown for self or finished player) */}
+      {!isMe && !isLobby && !ordinalLabel && !hideCount && (
+        <div className="shrink-0 [@media(max-height:460px)]:hidden">
+          <OpponentCards player={player} compact isDevMode={isDevMode} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OpponentSeat({
   player,
   seatNumber,
@@ -996,121 +1215,87 @@ export function GameTable({
         </div>
       )}
 
-      {/* FELT TABLE ARENA: Desktop 30°-Rotated Diamond (4 sides) + Mobile/Landscape Classic Oval */}
-      <main className="relative flex-1 min-h-0 w-full max-w-[980px] mx-auto flex items-center justify-center gap-2 sm:gap-4 my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
-        {/* Desktop 30°-rotated Diamond Felt Background (upright center controls sit on top) */}
+      {/* FELT TABLE ARENA: Circular Table (3, 5, 7, 9 o'clock symmetric U-shape) on Desktop & Landscape; Classic Oval on Mobile Portrait */}
+      <main className="relative flex-1 min-h-0 w-full max-w-[1180px] mx-auto flex items-center justify-center my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
+        {/* Desktop & Mobile-Landscape Round Table Surface (border hugs avatars directly) */}
         <div
-          data-testid="desktop-diamond-table"
-          aria-hidden="true"
-          className="hidden md:block [@media(max-height:460px)]:hidden pointer-events-none absolute w-[290px] h-[250px] lg:w-[340px] lg:h-[275px] casino-table-surface rounded-[42px] border-[6px] border-[var(--table-rail-border)]/90 rotate-[30deg] shadow-[0_24px_58px_rgba(0,0,0,0.58)]"
-        />
-
-        {/* Desktop Top Side (Seat +2) */}
-        <div
-          data-testid="desktop-seat-top"
-          className="hidden md:flex [@media(max-height:460px)]:hidden absolute top-0 left-1/2 -translate-x-1/2 z-20"
-        >
-          <OpponentSeat
-            player={opp2}
-            seatNumber={seatIndexFor(2) + 1}
-            slotKey="side-top"
-            bubblePlacement="below"
-            isLobby={isLobby}
-            isHostViewer={isHost}
-            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp2?.seatIndex}
-            isController={controllerSeat !== null && controllerSeat === opp2?.seatIndex}
-            isDevMode={isDevMode}
-            remainingSeconds={remainingSeconds}
-            emote={opp2 ? activeEmotes[opp2.seatIndex] : undefined}
-            inVoice={Boolean(opp2 && voice.voicePeerIds.includes(opp2.id))}
-            isSpeaking={Boolean(opp2 && voice.speakingPeers[opp2.id])}
-            isPeerMuted={Boolean(opp2 && voice.mutedPeers[opp2.id])}
-            onTogglePeerMute={voice.togglePeerMute}
-            busy={busy}
-            hideCount={hideOpponentCounts}
-            onKick={onKick}
-          />
-        </div>
-
-        {/* Desktop Left Side (Seat +1) */}
-        <div
-          data-testid="side-rail-left"
-          className="hidden md:flex [@media(max-height:460px)]:hidden absolute left-1 lg:left-4 top-1/2 -translate-y-1/2 z-20"
-        >
-          <OpponentSeat
-            player={opp1}
-            seatNumber={seatIndexFor(1) + 1}
-            slotKey="side-bottom-left"
-            bubblePlacement="right"
-            isLobby={isLobby}
-            isHostViewer={isHost}
-            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp1?.seatIndex}
-            isController={controllerSeat !== null && controllerSeat === opp1?.seatIndex}
-            isDevMode={isDevMode}
-            remainingSeconds={remainingSeconds}
-            emote={opp1 ? activeEmotes[opp1.seatIndex] : undefined}
-            inVoice={Boolean(opp1 && voice.voicePeerIds.includes(opp1.id))}
-            isSpeaking={Boolean(opp1 && voice.speakingPeers[opp1.id])}
-            isPeerMuted={Boolean(opp1 && voice.mutedPeers[opp1.id])}
-            onTogglePeerMute={voice.togglePeerMute}
-            busy={busy}
-            hideCount={hideOpponentCounts}
-            onKick={onKick}
-          />
-        </div>
-
-        {/* Short-Landscape Left Rail (keeps landscape phone usable) */}
-        <div className="hidden [@media(max-height:460px)]:flex flex-col justify-center gap-2 h-full max-h-[340px] py-1 shrink-0">
-          <OpponentSeat
-            player={opp2}
-            seatNumber={seatIndexFor(2) + 1}
-            slotKey="landscape-top-left"
-            bubblePlacement="right"
-            isLobby={isLobby}
-            isHostViewer={isHost}
-            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp2?.seatIndex}
-            isController={controllerSeat !== null && controllerSeat === opp2?.seatIndex}
-            isDevMode={isDevMode}
-            remainingSeconds={remainingSeconds}
-            emote={opp2 ? activeEmotes[opp2.seatIndex] : undefined}
-            inVoice={Boolean(opp2 && voice.voicePeerIds.includes(opp2.id))}
-            isSpeaking={Boolean(opp2 && voice.speakingPeers[opp2.id])}
-            isPeerMuted={Boolean(opp2 && voice.mutedPeers[opp2.id])}
-            onTogglePeerMute={voice.togglePeerMute}
-            busy={busy}
-            hideCount={hideOpponentCounts}
-            onKick={onKick}
-          />
-          <OpponentSeat
-            player={opp1}
-            seatNumber={seatIndexFor(1) + 1}
-            slotKey="landscape-bottom-left"
-            bubblePlacement="right"
-            isLobby={isLobby}
-            isHostViewer={isHost}
-            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp1?.seatIndex}
-            isController={controllerSeat !== null && controllerSeat === opp1?.seatIndex}
-            isDevMode={isDevMode}
-            remainingSeconds={remainingSeconds}
-            emote={opp1 ? activeEmotes[opp1.seatIndex] : undefined}
-            inVoice={Boolean(opp1 && voice.voicePeerIds.includes(opp1.id))}
-            isSpeaking={Boolean(opp1 && voice.speakingPeers[opp1.id])}
-            isPeerMuted={Boolean(opp1 && voice.mutedPeers[opp1.id])}
-            onTogglePeerMute={voice.togglePeerMute}
-            busy={busy}
-            hideCount={hideOpponentCounts}
-            onKick={onKick}
-          />
-        </div>
-
-        {/* Center Upright Table Content (Oval surface on Mobile/Landscape; sits over 30° Diamond on Desktop) */}
-        <section
-          aria-label="Area tengah meja"
-          className="flex-1 min-w-0 h-full max-h-[340px] md:max-w-[390px] md:max-h-[290px] rounded-[32px] sm:rounded-[56px] flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center relative z-10 overflow-hidden md:overflow-visible"
+          data-testid="round-table-surface"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[280px] h-[280px] lg:w-[356px] lg:h-[356px] [@media(max-height:460px)]:w-[172px] [@media(max-height:460px)]:h-[172px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
-            className="md:hidden [@media(max-height:460px)]:block pointer-events-none absolute inset-0 casino-table-surface rounded-[32px] -z-10"
+            className="absolute inset-0 rounded-full casino-table-surface border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_24px_60px_rgba(0,0,0,0.62)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 [@media(max-height:460px)]:inset-1.5 rounded-full border border-[var(--accent-gold)]/20"
+          />
+
+          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock */}
+          {[
+            {
+              seatIdx: 0,
+              clockLabel: '3' as const,
+              side: 'right' as const,
+              pos: 'left-[calc(100%+10px)] top-1/2 -translate-y-1/2',
+            },
+            {
+              seatIdx: 1,
+              clockLabel: '5' as const,
+              side: 'right' as const,
+              pos: 'left-[88%] top-[76%]',
+            },
+            {
+              seatIdx: 2,
+              clockLabel: '7' as const,
+              side: 'left' as const,
+              pos: 'right-[88%] top-[76%]',
+            },
+            {
+              seatIdx: 3,
+              clockLabel: '9' as const,
+              side: 'left' as const,
+              pos: 'right-[calc(100%+10px)] top-1/2 -translate-y-1/2',
+            },
+          ].map(({ seatIdx, clockLabel, side, pos }) => {
+            const p = state.players.find((pl) => pl.seatIndex === seatIdx);
+            const isSeatMe = Boolean(p && !isSpectator && p.id === state.myPlayerId);
+            return (
+              <div key={clockLabel} className={`absolute ${pos} z-20`}>
+                <TableRimSeat
+                  player={p}
+                  seatNumber={seatIdx + 1}
+                  clockLabel={clockLabel}
+                  side={side}
+                  isMe={isSeatMe}
+                  isLobby={isLobby}
+                  isHostViewer={isHost}
+                  isActive={Boolean(p && !isLobby && !isIntro && state.currentTurnSeat === p.seatIndex)}
+                  isController={Boolean(p && controllerSeat !== null && controllerSeat === p.seatIndex)}
+                  isDevMode={isDevMode}
+                  remainingSeconds={remainingSeconds}
+                  emote={p ? activeEmotes[p.seatIndex] : undefined}
+                  inVoice={Boolean(p && voice.voicePeerIds.includes(p.id))}
+                  isSpeaking={Boolean(p && voice.speakingPeers[p.id])}
+                  isPeerMuted={Boolean(p && voice.mutedPeers[p.id])}
+                  onTogglePeerMute={voice.togglePeerMute}
+                  busy={busy}
+                  hideCount={hideOpponentCounts}
+                  onKick={onKick}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Center Upright Table Content (Absolute inside circle on Desktop/Landscape; full oval on Mobile Portrait) */}
+        <section
+          aria-label="Area tengah meja"
+          className="relative md:absolute md:inset-auto w-full h-full max-h-[340px] md:w-[250px] md:h-[250px] lg:w-[308px] lg:h-[308px] [@media(max-height:460px)]:absolute [@media(max-height:460px)]:w-[152px] [@media(max-height:460px)]:h-[152px] rounded-[32px] md:rounded-full [@media(max-height:460px)]:rounded-full flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center z-10 overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible"
+        >
+          <div
+            aria-hidden="true"
+            className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface rounded-[32px] -z-10"
           />
           {/* 1) WAITING / LOBBY LANGSUNG DI MEJA HIJAU */}
           {isLobby && (
@@ -1208,7 +1393,7 @@ export function GameTable({
                     type="button"
                     disabled={!canStart}
                     onClick={() => void onStart()}
-                    className="w-full px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
+                    className="w-full px-4 py-2 sm:py-2.5 [@media(max-height:460px)]:px-2 [@media(max-height:460px)]:py-1.5 [@media(max-height:460px)]:text-[10px] [@media(max-height:460px)]:leading-tight [@media(max-height:460px)]:max-w-[132px] rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
                   >
                     {playerCount < MAX_PLAYERS
                       ? `Menunggu Pemain (${playerCount}/${MAX_PLAYERS})`
@@ -1366,57 +1551,6 @@ export function GameTable({
             </>
           )}
         </section>
-
-        {/* Desktop Right Side (Seat +3) */}
-        <div
-          data-testid="side-rail-right"
-          className="hidden md:flex [@media(max-height:460px)]:hidden absolute right-1 lg:right-4 top-1/2 -translate-y-1/2 z-20"
-        >
-          <OpponentSeat
-            player={opp3}
-            seatNumber={seatIndexFor(3) + 1}
-            slotKey="side-right"
-            bubblePlacement="left"
-            isLobby={isLobby}
-            isHostViewer={isHost}
-            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp3?.seatIndex}
-            isController={controllerSeat !== null && controllerSeat === opp3?.seatIndex}
-            isDevMode={isDevMode}
-            remainingSeconds={remainingSeconds}
-            emote={opp3 ? activeEmotes[opp3.seatIndex] : undefined}
-            inVoice={Boolean(opp3 && voice.voicePeerIds.includes(opp3.id))}
-            isSpeaking={Boolean(opp3 && voice.speakingPeers[opp3.id])}
-            isPeerMuted={Boolean(opp3 && voice.mutedPeers[opp3.id])}
-            onTogglePeerMute={voice.togglePeerMute}
-            busy={busy}
-            hideCount={hideOpponentCounts}
-            onKick={onKick}
-          />
-        </div>
-
-        {/* Short-Landscape Right Rail */}
-        <div className="hidden [@media(max-height:460px)]:flex flex-col justify-center gap-2 h-full max-h-[340px] py-1 shrink-0">
-          <OpponentSeat
-            player={opp3}
-            seatNumber={seatIndexFor(3) + 1}
-            slotKey="landscape-right"
-            bubblePlacement="left"
-            isLobby={isLobby}
-            isHostViewer={isHost}
-            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp3?.seatIndex}
-            isController={controllerSeat !== null && controllerSeat === opp3?.seatIndex}
-            isDevMode={isDevMode}
-            remainingSeconds={remainingSeconds}
-            emote={opp3 ? activeEmotes[opp3.seatIndex] : undefined}
-            inVoice={Boolean(opp3 && voice.voicePeerIds.includes(opp3.id))}
-            isSpeaking={Boolean(opp3 && voice.speakingPeers[opp3.id])}
-            isPeerMuted={Boolean(opp3 && voice.mutedPeers[opp3.id])}
-            onTogglePeerMute={voice.togglePeerMute}
-            busy={busy}
-            hideCount={hideOpponentCounts}
-            onKick={onKick}
-          />
-        </div>
       </main>
 
       {/* Bottom Player Area */}
@@ -1456,7 +1590,7 @@ export function GameTable({
             </button>
           </div>
         ) : isLobby || introPhase === 'countdown' || introPhase === 'shuffle' ? (
-          <div className="w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-black/35 border border-[var(--accent-gold)]/25 flex items-center justify-between gap-3">
+          <div className="md:hidden [@media(max-height:460px)]:hidden w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-black/35 border border-[var(--accent-gold)]/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <PlayerAvatar
                 avatar={me?.avatar}
@@ -1518,7 +1652,7 @@ export function GameTable({
             {/* Turn status + my avatar + sort + live combo preview */}
             <div className="flex flex-wrap items-center justify-between gap-1.5 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <div className="relative shrink-0">
+                <div className="relative shrink-0 md:hidden [@media(max-height:460px)]:hidden">
                   <PlayerAvatar
                     avatar={me?.avatar}
                     avatarUrl={me?.avatarUrl}
