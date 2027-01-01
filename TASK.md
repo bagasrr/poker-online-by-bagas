@@ -166,9 +166,30 @@
 - [x] **2D.1** Rebrand identitas aplikasi ke **`FeltCrew`** (custom SVG favicon `src/app/icon.svg`, metadata OpenGraph/Twitter di `layout.tsx`, halaman `/about`, dan undangan ruangan)
 - [x] **2D.2** Redesign landing page (`src/app/page.tsx`): Top Navbar bersih, Hero ringkas + strip keunggulan (`Voice Chat`, `Stiker Tengil`, `Saran Kartu`, `+Bot`), Identity Bar 1-baris + drawer Avatar, conditional Stats Strip (tanpa kotak `0/0/0%` untuk pengguna baru), tab cepat HP (`Buat Meja | Gabung Kode | Publik`), shortcut live meja publik, dan accordion aturan singkat
 - [x] **2D.3** Verifikasi (`test`, `typecheck`, `lint`, `build`, Playwright above-the-fold Desktop `1280×800` & Mobile `360×800`), `graphify update .`, dan commit lokal (tunggu konfirmasi push user)
-- [x] **2D.4** Konversi logo `Emerald FeltCrew Casino Emblem.png` ke WebP ringan (`public/feltcrew-logo.webp` & `public/feltcrew-icon.webp`) dan pasang di Navbar, halaman `/about`, layar undangan ruangan, serta favicon tab browser & metadata OpenGraph/Twitter
+- [x] **2D.4** Konversi logo `Emerald FeltCrew Casino Emblem.png` ke WebP ringan (`public/feltcrew-logo.webp` & `public/feltcrew-icon.webp`) dan pasang di Navbar, halaman `/about`, layar undangan ruangan, serta favicon tab browser & metadata OpenGraph/Twitter + hapus PNG mentah `2,2 MB` + push & verify live Vercel
+
+---
+
+## Phase 3 — Monetisasi & Pertumbuhan Bisnis *Social Casino* (`docs/ROADMAP.md`)
+
+### Phase 3A — Poin 1: Fondasi Viral, PWA, FeltCoins, Daily Streak & Leaderboard
+- [ ] **3A.1** Tambah **PWA Manifest** (`src/app/manifest.ts`) & konfigurasi *Add to Home Screen* mobile-first
+- [ ] **3A.2** Tambah fitur **"Bagikan Kartu Hasil Ronde"** di `RoundResultModal` (generate gambar PNG hasil ronde via HTML5 Canvas dengan peringkat 1–4, highlight Bomb/sisa kartu & watermark `feltcrew.com`, `navigator.share` + fallback download)
+- [ ] **3A.3** Migrasi DB Supabase & engine **`FeltCoins` + Daily Streak + Leaderboard**: tambah kolom `coins`, `rank_points`, `streak_days`, `last_daily_claim_at` pada `public.profiles` (RLS ketat `service_role` only), reward FeltCoins otomatis tiap akhir ronde di `store.ts`, endpoint `POST /api/daily-claim` & `GET /api/leaderboard`, serta dukungan Guest `localStorage` + migrasi saat login
+- [ ] **3A.4** UI Daily Streak Banner, Badge Saldo `FeltCoins`, Misi Harian & Modal/Halaman **Leaderboard Mingguan** (Tier Rank: *Pemula → Jagoan → Bandar → High Roller → Raja Meja*) + unit test, Playwright Desktop/Mobile & verifikasi
+
+### Phase 3B — Poin 2: Etalase Monetisasi (Toko Kosmetik, Tema Meja, Club Pass *Host-Halo* & QRIS)
+- [ ] **3B.1** Katalog Kosmetik & **Theme Switcher** (`src/lib/shop/catalog.ts` + `[data-theme]` di `globals.css`): Classic Emerald (Gratis), *Royal Gold Casino*, *Neon Cyberpunk*, *Meja Warkop Kayu*, Pack Stiker Tengil Premium, Efek Bomb Emas, & **FeltCrew Club Pass**
+- [ ] **3B.2** Migrasi DB Supabase `public.user_inventory` & `public.orders` (RLS ketat `service_role` only), API `GET/POST /api/shop` (beli dengan FeltCoins & equip tema/efek), serta **Host-Halo Effect** (tema meja & status VIP Host ter-broadcast ke seluruh 4 pemain di ruangan)
+- [ ] **3B.3** Arsitektur Checkout & Webhook **QRIS Payment Gateway** (`POST /api/payments/checkout` & `POST /api/payments/webhook` dengan verifikasi signature server-side; mode Sandbox siap pakai hingga API Key merchant live dipasang)
+- [ ] **3B.4** UI Modal/Halaman **Toko & Club Pass**, unit test, Playwright Desktop/Mobile & verifikasi
+
+### Phase 3C — Poin 3: Ekspansi Game #2 (Multi-Game)
+- [ ] **3C.1** Rancang & bangun pure TypeScript engine Game #2 (**Domino Gaple** atau **Capsa Susun**, sesuai pilihan founder) di `src/lib/games/<gameType>/` + Bot AI + unit test menyeluruh
+- [ ] **3C.2** Integrasikan `gameType` Game #2 ke Room Store, API Routes, daftar Ruangan Publik, & komponen meja responsif Desktop/Mobile
+- [ ] **3C.3** Verifikasi penuh (`test`, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile) + sinkronisasi `docs/ROADMAP.md`, `docs/PRD.md`, dan `docs/contracts/`
 
 ### Backlog Lanjutan
-- [ ] **2.4** Theme Switcher (tambahan tema meja di luar Classic Casino Dark Green)
-- [ ] **2.5** Ekspansi Multi-Game (Capsa Susun / Texas Hold'em)
-- [x] **2.6** Deploy produksi ke Vercel + koneksi project Supabase (`supabase db push`)
+- [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
+- [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins
+- [ ] **4.3** Multi-Bahasa (`ID / EN`) & TURN Server untuk scale Voice Chat global

@@ -404,7 +404,22 @@
   - `src/app/icon.svg`, `src/app/layout.tsx`, `src/app/about/page.tsx`, `src/app/room/[code]/page.tsx`: favicon SVG sekop emas `FeltCrew` + metadata OpenGraph/Twitter + konsistensi copy brand.
   - `src/app/page.tsx`: Top Navbar bersih, Hero ringkas + strip keunggulan, Identity Bar 1 baris dengan drawer Avatar opsional, conditional Stats Bar (tidak memakan layar untuk pengunjung baru `0 main`), tab cepat HP (`Buat Meja | Gabung Kode | Publik`), live shortcut meja publik, dan accordion aturan singkat.
 - **Hasil Verifikasi:** `npm run test` (**40/40 passed**), `typecheck`, `lint`, `build` (`next@15.5.31`) exit 0; Playwright Desktop `1280×800` (`Buat Ruangan` bottom `587px <= 800px`, nol overflow, `stats-bar` tersembunyi untuk tamu baru, drawer avatar berfungsi) & Mobile `360×800` (`Buat Ruangan` bottom `707px <= 800px`, nol overflow, tab cepat HP rapi); inspeksi visual screenshot Desktop & Mobile bersih; `graphify update .` (`582 nodes, 1467 edges, 33 communities`). Commit lokal (menunggu konfirmasi user sebelum push ke `master`).
-- **Update Logo & Favicon WebP (2D.4):** Mengonversi `public/Emerald FeltCrew Casino Emblem.png` (`2,2 MB`) via `sharp` (sudah terpasang) menjadi `public/feltcrew-logo.webp` (`480×320`, `38 KB`, tepi di-feather halus) dan `public/feltcrew-icon.webp` (`128×128`, `4,6 KB`, badge emerald sudut membulat untuk tab browser terang maupun gelap); menghapus `src/app/icon.svg`, memasang `metadataBase`, `icons`, `openGraph.images`, `twitter.images` di `src/app/layout.tsx`, serta menampilkan logo WebP di `src/app/page.tsx`, `src/app/about/page.tsx`, dan `src/app/room/[code]/page.tsx`. Terverifikasi `test` 40/40, `typecheck`, `lint`, `build` (tanpa warning), `graphify update .`, serta Playwright (`<link rel="icon" href="/feltcrew-icon.webp" type="image/webp">` `200 OK`, logo loaded & visual Desktop/Mobile/`/about` bersih). Commit lokal (menunggu konfirmasi push user).
+- **Update Logo & Favicon WebP (2D.4):** Mengonversi `public/Emerald FeltCrew Casino Emblem.png` (`2,2 MB`) via `sharp` (sudah terpasang) menjadi `public/feltcrew-logo.webp` (`480×320`, `38 KB`, tepi di-feather halus) dan `public/feltcrew-icon.webp` (`128×128`, `4,6 KB`, badge emerald sudut membulat untuk tab browser terang maupun gelap); menghapus `src/app/icon.svg`, memasang `metadataBase`, `icons`, `openGraph.images`, `twitter.images` di `src/app/layout.tsx`, serta menampilkan logo WebP di `src/app/page.tsx`, `src/app/about/page.tsx`, dan `src/app/room/[code]/page.tsx`. Terverifikasi `test` 40/40, `typecheck`, `lint`, `build` (tanpa warning), `graphify update .`, serta Playwright (`<link rel="icon" href="/feltcrew-icon.webp" type="image/webp">` `200 OK`, logo loaded & visual Desktop/Mobile/`/about` bersih). File PNG mentah dihapus (`aa4fe17`), seluruh 4 commit di-push ke `origin/master`, dan auto-deploy Vercel (run `53085479311`) sukses & terverifikasi live.
+
+---
+
+## 2027-01-01 — Roadmap Bisnis Social Casino 5-Stage & Proposal Kontrak Phase 3A–3C
+
+### 1. Permintaan User
+- Mencatat rencana strategi bisnis *Social Casino* (100% legal tanpa *cash-out*) sebagai checklist harian yang bisa dipantau tiap kali membuka AI (menunjukkan stage saat ini dan item yang belum selesai).
+- Melanjutkan coding untuk 3 poin eksekusi:
+  - **Phase 3A:** PWA + Kartu Share Hasil Ronde + `FeltCoins`, Daily Streak, Misi Harian & Leaderboard Mingguan.
+  - **Phase 3B:** Toko Kosmetik (Tema Meja, Pack Stiker, Efek Bomb), FeltCrew Club Pass (*Host-Halo*), & Checkout QRIS.
+  - **Phase 3C:** Game #2 Multi-Game (**Domino Gaple** atau **Capsa Susun**).
+
+### 2. Dokumentasi & Proposal Kontrak (Menunggu Konfirmasi User Sebelum Implementasi Schema/API)
+- Membuat `docs/ROADMAP.md`, memperbarui `TASK.md` (Phase 3A–3C) & `AGENTS.md`.
+- Mengajukan persetujuan kontrak schema DB (`public.profiles` kolom `coins`/`rank_points`/`streak_days`/`last_daily_claim_at`/`equipped_theme`/`club_pass_until`, tabel `public.user_inventory` & `public.orders`) serta meminta konfirmasi pilihan **Payment Gateway QRIS** dan **Game #2** sebelum mulai coding Phase 3A → 3B → 3C.
 
 
 

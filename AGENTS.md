@@ -29,6 +29,7 @@ Stack:
 - `supabase/migrations/`: Authoritative Postgres SQL migrations (`public.rooms` with RLS)
 - `docs/`: Central project documentation and authoritative specifications
   - `docs/PRD.md`: Product Requirements Document, Capsa Banting rules, Vercel + Supabase architecture, multi-game roadmap
+  - `docs/ROADMAP.md`: Master Business & Product Roadmap Tracker (Stage 0–5, daily progress monitoring checklist for founder & AI sessions)
   - `docs/contracts/api-and-realtime.md`: Authoritative REST API, Realtime Broadcast, `SanitizedRoomState`, and `localStorage` contracts
 - `TASK.md`: Master project backlog and checklist
 - `log.md`: Traceability log for proposed plans, user approvals, decisions, and completion reports
