@@ -56,6 +56,7 @@ interface GameTableProps {
   countdownSeconds: number | null;
   activeEmotes: Record<number, RoomEmoteEvent>;
   stickers?: CmsSticker[];
+  recommendationEnabled?: boolean;
   voice: UseVoiceChatReturn;
   cloudStats?: CloudGameStats | null;
   busy: boolean;
@@ -425,6 +426,7 @@ export function GameTable({
   countdownSeconds,
   activeEmotes,
   stickers,
+  recommendationEnabled = false,
   voice,
   cloudStats,
   busy,
@@ -612,15 +614,16 @@ export function GameTable({
   );
 
   const recommendedIds = useMemo(() => {
-    if (!isMyTurn || state.myHand.length === 0) return [];
+    if (!recommendationEnabled || !isMyTurn || state.myHand.length === 0) return [];
     const move = recommendMove(state.myHand, targetCombo, state.mustIncludeThreeDiamond);
     return move.type === 'play' ? move.cards.map(cardId) : [];
-  }, [isMyTurn, state.mustIncludeThreeDiamond, state.myHand, targetCombo]);
+  }, [isMyTurn, recommendationEnabled, state.mustIncludeThreeDiamond, state.myHand, targetCombo]);
 
-  // Auto-lift recommended cards ONCE each time player's turn starts
-  const turnRecommendKey = isMyTurn
-    ? `${state.roundNumber}-${state.tablePile.length}-${state.currentTurnSeat}-${state.isFreeTurn ? 'F' : 'R'}`
-    : null;
+  // Auto-lift recommended cards ONCE each time player's turn starts (only when enabled by Admin)
+  const turnRecommendKey =
+    recommendationEnabled && isMyTurn
+      ? `${state.roundNumber}-${state.tablePile.length}-${state.currentTurnSeat}-${state.isFreeTurn ? 'F' : 'R'}`
+      : null;
 
   useEffect(() => {
     if (!turnRecommendKey) {
@@ -681,7 +684,7 @@ export function GameTable({
   };
 
   const applyRecommendation = () => {
-    if (recommendedIds.length === 0) return;
+    if (!recommendationEnabled || recommendedIds.length === 0) return;
     setSelectedIds(recommendedIds);
     setIsRecommendationActive(true);
   };
@@ -1567,7 +1570,7 @@ export function GameTable({
                   >
                     {isRecommendationActive ? `Saran: ${preview.label}` : preview.label}
                   </span>
-                ) : isMyTurn && !isIntro && recommendedIds.length === 0 ? (
+                ) : recommendationEnabled && isMyTurn && !isIntro && recommendedIds.length === 0 ? (
                   <span
                     data-testid="pass-hint"
                     className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-black/45 text-amber-200 border border-amber-400/30 truncate max-w-[165px] sm:max-w-none"
@@ -1586,7 +1589,7 @@ export function GameTable({
               </div>
 
               <div className="flex items-center gap-1">
-                {isMyTurn && !isIntro && recommendedIds.length > 0 && !isRecommendationActive && (
+                {recommendationEnabled && isMyTurn && !isIntro && recommendedIds.length > 0 && !isRecommendationActive && (
                   <button
                     type="button"
                     data-testid="hint-btn"

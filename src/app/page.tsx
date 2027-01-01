@@ -753,10 +753,12 @@ function HomeContent() {
               <Smile className="w-3.5 h-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
               <span>Stiker Ekspresif</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Lightbulb className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-              <span>Saran Kartu</span>
-            </span>
+            {siteSettings.cardRecommendationEnabled && (
+              <span className="inline-flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <span>Saran Kartu</span>
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5">
               <Bot className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
               <span>+Bot Siap</span>

@@ -78,21 +78,21 @@
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1798797279.613299,
-    "seen": 1798797304.537379,
-    "ast_hash": "d61122c5c462a8457c193966b395d635",
+    "mtime": 1798798290.855344,
+    "seen": 1798798332.551435,
+    "ast_hash": "e1e6512a80240a56da3acbbf140ba8b1",
     "semantic_hash": ""
   },
   "src/app/room/[code]/page.tsx": {
-    "mtime": 1798797199.1444888,
-    "seen": 1798797304.537379,
-    "ast_hash": "bd51d5190de9a8325ec76f5a51943815",
+    "mtime": 1798798290.8091457,
+    "seen": 1798798332.5514371,
+    "ast_hash": "0eecabc3387dc39fdef08a3b58f442cb",
     "semantic_hash": ""
   },
   "src/components/GameTable.tsx": {
-    "mtime": 1798797163.5630028,
-    "seen": 1798797304.5373828,
-    "ast_hash": "0b21e60ebbd4015c4b5a5c6445ad365b",
+    "mtime": 1798798290.7294083,
+    "seen": 1798798332.5514472,
+    "ast_hash": "657974b7246dc4cfd028e5bdcd92ba64",
     "semantic_hash": ""
   },
   "src/components/PlayingCard.tsx": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798797463.5717561,
-    "seen": 1798797574.312421,
-    "ast_hash": "365037db50543e936df7c36f6c299c07",
+    "mtime": 1798798302.8464403,
+    "seen": 1798798332.551614,
+    "ast_hash": "82d6a30b1d63e3e673c2399a4a9b372e",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "docs/contracts/api-and-realtime.md": {
-    "mtime": 1798797176.5849545,
-    "seen": 1798797304.5374532,
-    "ast_hash": "86e29b3b916335498f4ce3efb2cd63bc",
+    "mtime": 1798798302.7584984,
+    "seen": 1798798332.5516212,
+    "ast_hash": "b5566b2e0f2934354d9a2c9e9b77f8e9",
     "semantic_hash": ""
   },
   "log.md": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "src/components/DominoTable.tsx": {
-    "mtime": 1798797163.5992072,
-    "seen": 1798797304.537382,
-    "ast_hash": "8a27865b3d890049295de8189df3ff3b",
+    "mtime": 1798798290.7793908,
+    "seen": 1798798332.551445,
+    "ast_hash": "7a7986f35f34f09b0622bb2bb4df274b",
     "semantic_hash": ""
   },
   "src/components/LeaderboardModal.tsx": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "src/app/admin/page.tsx": {
-    "mtime": 1798797163.748934,
-    "seen": 1798797304.537345,
-    "ast_hash": "bb8fdd9f2d48bd5d42f8b9d61adca8a6",
+    "mtime": 1798798290.907176,
+    "seen": 1798798332.551349,
+    "ast_hash": "13769f464dfc4c17bfc2393414b8ffb2",
     "semantic_hash": ""
   },
   "src/app/api/admin/overview/route.ts": {
@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "src/app/api/admin/settings/route.ts": {
-    "mtime": 1798797021.2751594,
-    "seen": 1798797304.537348,
-    "ast_hash": "d0ef0087a696989963a96e146f145622",
+    "mtime": 1798798257.6850479,
+    "seen": 1798798332.551358,
+    "ast_hash": "e6a1b3055d4bb9309020165c29c7287f",
     "semantic_hash": ""
   },
   "src/app/api/admin/shop-items/route.ts": {
@@ -624,15 +624,15 @@
     "semantic_hash": ""
   },
   "src/lib/cms/server.ts": {
-    "mtime": 1798797021.2502437,
-    "seen": 1798797304.5374038,
-    "ast_hash": "3305ba6f64c79b8ba001ee038ee05a72",
+    "mtime": 1798798257.6589003,
+    "seen": 1798798332.551499,
+    "ast_hash": "c5b7627bbe9d314d1fa55c10d6b2242d",
     "semantic_hash": ""
   },
   "src/lib/cms/types.ts": {
-    "mtime": 1798797021.2190764,
-    "seen": 1798797304.537405,
-    "ast_hash": "edb6a652f30a8a1c574605a43ce27f1b",
+    "mtime": 1798798257.607929,
+    "seen": 1798798332.551501,
+    "ast_hash": "73e004c0e6ece92e38aa073d0514fff9",
     "semantic_hash": ""
   },
   "supabase/migrations/20270101055214_phase4_admin_cms_lifetime_vip_and_bot_flag.sql": {
@@ -708,15 +708,21 @@
     "semantic_hash": ""
   },
   "src/lib/config/__tests__/phase5b.test.ts": {
-    "mtime": 1798797225.315285,
-    "seen": 1798797304.537409,
-    "ast_hash": "f080c65dc8515daf3eea7c1840ebda96",
+    "mtime": 1798798302.8077488,
+    "seen": 1798798332.55151,
+    "ast_hash": "07f5ebbb46a83a93ea69dd492917b791",
     "semantic_hash": ""
   },
   "supabase/migrations/20270101170000_phase5b_spectate_and_live_chat.sql": {
     "mtime": 1798797021.200438,
     "seen": 1798797304.537447,
     "ast_hash": "472caa8d654d4f77d1436dc3b2758c2e",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20270101171500_phase5c_card_recommendation_toggle.sql": {
+    "mtime": 1798798257.5682325,
+    "seen": 1798798332.551604,
+    "ast_hash": "cb23a105f4d0336d8286a8c0f2ac6fdf",
     "semantic_hash": ""
   },
   "package-lock.json": {

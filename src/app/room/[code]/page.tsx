@@ -38,6 +38,7 @@ function RoomPageContent({ code }: { code: string }) {
   const [authGateOpen, setAuthGateOpen] = useState(false);
   const [stickers, setStickers] = useState<CmsSticker[]>([]);
   const [liveChatEnabled, setLiveChatEnabled] = useState(true);
+  const [recommendationEnabled, setRecommendationEnabled] = useState(false);
   const resumedRef = useRef(false);
 
   useEffect(() => {
@@ -47,6 +48,9 @@ function RoomPageContent({ code }: { code: string }) {
         if (Array.isArray(data?.stickers)) setStickers(data.stickers);
         if (typeof data?.settings?.liveChatEnabled === 'boolean') {
           setLiveChatEnabled(data.settings.liveChatEnabled);
+        }
+        if (typeof data?.settings?.cardRecommendationEnabled === 'boolean') {
+          setRecommendationEnabled(data.settings.cardRecommendationEnabled);
         }
       })
       .catch(() => {});
@@ -321,6 +325,7 @@ function RoomPageContent({ code }: { code: string }) {
             busy={room.busy}
             activeEmotes={room.activeEmotes}
             stickers={stickers}
+            recommendationEnabled={recommendationEnabled}
             voice={voice}
             onPlayTile={room.playDominoTile}
             onPass={room.passTurn}
@@ -352,6 +357,7 @@ function RoomPageContent({ code }: { code: string }) {
           countdownSeconds={room.countdownSeconds}
           activeEmotes={room.activeEmotes}
           stickers={stickers}
+          recommendationEnabled={recommendationEnabled}
           voice={voice}
           cloudStats={auth.profile ? auth.cloudStats : null}
           busy={room.busy}

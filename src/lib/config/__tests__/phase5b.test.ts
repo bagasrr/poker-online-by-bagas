@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { getSiteSettings, invalidateCmsCache } from '@/lib/cms/server';
+import { DEFAULT_SITE_SETTINGS } from '@/lib/cms/types';
 import { sanitizeRoomForSpectator } from '@/lib/games/capsa-banting/engine';
 import type { RoomState } from '@/lib/games/capsa-banting/types';
 import { createRoom, deleteRoom, listPublicRoomsPaginated } from '@/lib/rooms/store';
@@ -111,6 +113,15 @@ describe('sanitizeRoomForSpectator', () => {
     for (const p of state.players) {
       expect(p.revealedHand).toHaveLength(2);
     }
+  });
+});
+
+describe('card recommendation default setting', () => {
+  it('defaults to false in DEFAULT_SITE_SETTINGS and getSiteSettings fallback', async () => {
+    expect(DEFAULT_SITE_SETTINGS.cardRecommendationEnabled).toBe(false);
+    invalidateCmsCache();
+    const settings = await getSiteSettings();
+    expect(settings.cardRecommendationEnabled).toBe(false);
   });
 });
 

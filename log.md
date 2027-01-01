@@ -559,5 +559,14 @@
 - Memperbarui fallback `metadataBase` di `src/app/layout.tsx` dan `NEXT_PUBLIC_SITE_URL` di `.env.example` menjadi `https://feltcrew.com`.
 - Push **hanya** ke `origin/development` (tidak menyentuh `master` dan tidak membuat tag `v*` dulu).
 
+---
+
+## 2027-01-01 — Phase 5C (Toggle Rekomendasi Kartu & Batu, Default: Mati) & Rilis Tag `v1.0.0`
+
+- **Migrasi Supabase Produksi (`20270101171500_phase5c_card_recommendation_toggle.sql`):** berhasil diterapkan menambah `card_recommendation_enabled boolean not null default false` pada `public.site_settings`.
+- **Implementasi:** `src/lib/cms/types.ts`, `src/lib/cms/server.ts`, `src/app/api/admin/settings/route.ts`, `src/app/room/[code]/page.tsx`, `src/components/GameTable.tsx` (guard auto-lift, tombol `Saran`, & badge `pass-hint`), `src/components/DominoTable.tsx` (guard `recommended`), `src/app/page.tsx` (sembunyikan chip `"Saran Kartu"` saat mati), dan `src/app/admin/page.tsx` (toggle di Ringkasan & CMS).
+- **Verifikasi:** `npm run test` (**68/68 passed**, 15 file), `typecheck`, `lint`, `next build` (**0 error, 0 warning**), `graphify update .` (`903 nodes, 2615 edges, 51 communities`), Playwright (`defaultRecommendationEnabled: false`, `recDominoRingCount: 0`, `consoleErrors: []`).
+- **Rilis:** User menyetujui push + Git tag **`v1.0.0`** dari `development` untuk memicu deploy produksi Vercel via GitHub Actions tag-only workflow.
+
 
 

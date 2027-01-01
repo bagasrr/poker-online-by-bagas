@@ -944,6 +944,30 @@ export default function AdminPortalPage() {
                       {settings.liveChatEnabled ? 'Aktif' : 'Nonaktif'}
                     </button>
                   </div>
+
+                  <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-white">Rekomendasi Kartu &amp; Batu</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">Sorot otomatis &amp; tombol Saran di Big Two dan Gaple</p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="admin-toggle-recommendation"
+                      disabled={busy}
+                      onClick={() =>
+                        void handleSaveSettings({
+                          cardRecommendationEnabled: !settings.cardRecommendationEnabled,
+                        })
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                        settings.cardRecommendationEnabled
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                          : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                      }`}
+                    >
+                      {settings.cardRecommendationEnabled ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                  </div>
                 </div>
               </section>
             </div>
@@ -1007,7 +1031,7 @@ export default function AdminPortalPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="flex items-center justify-between gap-2 rounded-xl bg-black/25 border border-white/10 px-3.5 py-2.5 cursor-pointer">
                     <span className="text-xs font-semibold text-white">Mode Menonton Publik</span>
                     <input
@@ -1026,6 +1050,20 @@ export default function AdminPortalPage() {
                       checked={settings.liveChatEnabled}
                       onChange={(e) =>
                         setSettings((s) => ({ ...s, liveChatEnabled: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-500"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 rounded-xl bg-black/25 border border-white/10 px-3.5 py-2.5 cursor-pointer">
+                    <span className="text-xs font-semibold text-white">Rekomendasi Kartu</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.cardRecommendationEnabled}
+                      onChange={(e) =>
+                        setSettings((s) => ({
+                          ...s,
+                          cardRecommendationEnabled: e.target.checked,
+                        }))
                       }
                       className="w-4 h-4 accent-emerald-500"
                     />

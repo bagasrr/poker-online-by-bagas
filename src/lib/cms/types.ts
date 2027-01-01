@@ -9,6 +9,7 @@ export interface SiteSettings {
   maintenanceMode: boolean;
   spectateEnabled: boolean;
   liveChatEnabled: boolean;
+  cardRecommendationEnabled: boolean;
   enabledGames: Record<GameType, boolean>;
   updatedAt: string;
 }
@@ -41,6 +42,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceMode: false,
   spectateEnabled: true,
   liveChatEnabled: true,
+  cardRecommendationEnabled: false,
   enabledGames: {
     'capsa-banting': true,
     'domino-gaple': true,

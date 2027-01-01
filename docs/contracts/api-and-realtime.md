@@ -245,4 +245,15 @@ export interface SanitizedRoomState {
   - Stiker premium (`isPremium === true`) wajib diverifikasi kepemilikannya di server (`isVip`, `stickers-tengil-pro`, atau `sticker:<id>` di `public.user_inventory`, `403` bila belum dimiliki).
   - Cooldown anti-spam `1500ms` (`429`); broadcast stateless melalui event `room_chat` pada channel `room:<ROOM_CODE>` (+ SSE fallback lokal).
 - **Daftar Ruang Publik (`GET /api/rooms`):**
-  - Saat `spectateEnabled === true`, menyertakan ruang publik berstatus `playing` / penuh dengan flag `canSpectate: true`.
+  - `GET /api/rooms`: saat `spectateEnabled === true`, menyertakan ruang publik berstatus `playing` / penuh dengan flag `canSpectate: true`.
+
+---
+
+## 12. Pembaruan Fase 5C (Toggle Rekomendasi Kartu & Batu)
+
+- **Kolom `public.site_settings` Baru:**
+  - `card_recommendation_enabled boolean not null default false`
+  - Dikembalikan pada `GET /api/config` (`settings.cardRecommendationEnabled`, default **`false`**) dan diubah melalui `PATCH /api/admin/settings` (memanggil `invalidateCmsCache()`).
+- **Perilaku UI:**
+  - Saat `false` (default): **Big Two** tidak mengangkat/menyorot kartu otomatis dan menyembunyikan tombol `Saran` maupun hint `Pass`; **Domino Gaple** tidak menyorot batu otomatis; chip `"Saran Kartu"` di Beranda disembunyikan.
+  - Saat `true`: seluruh bantuan rekomendasi aktif di kedua mode permainan.

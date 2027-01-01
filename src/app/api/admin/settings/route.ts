@@ -51,6 +51,10 @@ export async function PATCH(request: Request): Promise<Response> {
       typeof body.liveChatEnabled === 'boolean'
         ? body.liveChatEnabled
         : current.liveChatEnabled;
+    const cardRecommendationEnabled =
+      typeof body.cardRecommendationEnabled === 'boolean'
+        ? body.cardRecommendationEnabled
+        : current.cardRecommendationEnabled;
 
     const rawGames =
       body.enabledGames && typeof body.enabledGames === 'object'
@@ -77,6 +81,7 @@ export async function PATCH(request: Request): Promise<Response> {
       maintenance_mode: maintenanceMode,
       spectate_enabled: spectateEnabled,
       live_chat_enabled: liveChatEnabled,
+      card_recommendation_enabled: cardRecommendationEnabled,
       enabled_games: enabledGames,
       updated_at: nowIso,
     });
@@ -97,6 +102,7 @@ export async function PATCH(request: Request): Promise<Response> {
         maintenanceMode,
         spectateEnabled,
         liveChatEnabled,
+        cardRecommendationEnabled,
         enabledGames,
         updatedAt: nowIso,
       },

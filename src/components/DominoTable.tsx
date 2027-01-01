@@ -45,6 +45,7 @@ interface DominoTableProps {
   busy: boolean;
   activeEmotes: Record<number, RoomEmoteEvent>;
   stickers?: CmsSticker[];
+  recommendationEnabled?: boolean;
   voice: UseVoiceChatReturn;
   onPlayTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
   onPass: () => Promise<boolean>;
@@ -153,6 +154,7 @@ export function DominoTable({
   busy,
   activeEmotes,
   stickers,
+  recommendationEnabled = false,
   voice,
   onPlayTile,
   onPass,
@@ -191,10 +193,10 @@ export function DominoTable({
 
   const recommended = useMemo(
     () =>
-      isMyTurn
+      recommendationEnabled && isMyTurn
         ? recommendDominoMove(myHand, domino.leftEnd, domino.rightEnd, mustSixSix)
         : null,
-    [domino.leftEnd, domino.rightEnd, isMyTurn, mustSixSix, myHand],
+    [domino.leftEnd, domino.rightEnd, isMyTurn, mustSixSix, myHand, recommendationEnabled],
   );
 
   // Reset selection when turn or board changes

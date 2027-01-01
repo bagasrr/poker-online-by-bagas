@@ -220,6 +220,9 @@
 - [x] **5B.4** UI `LiveChatPanel`, mode read-only penonton di `GameTable` & `DominoTable`, tombol **`Tonton`** di Beranda & invite page, serta toggle **Mode Menonton** & **Live Chat** di `/admin`
 - [x] **5B.5** Unit test, `typecheck`, `lint`, `build`, Playwright E2E, `graphify update .`, update `docs/`, dan commit lokal di `development`
 
+### Phase 5C — Toggle Rekomendasi Kartu & Batu di Admin Dashboard (Default: Mati)
+- [x] **5C.1** Migrasi DB Supabase (`card_recommendation_enabled` default `false`), CMS & `/api/admin/settings`, prop `recommendationEnabled` di `GameTable`, `DominoTable`, `page.tsx`, serta sakelar **Rekomendasi Kartu & Batu** di `/admin` + verifikasi unit test, build & Playwright
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins
