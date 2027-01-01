@@ -17,9 +17,9 @@ import {
   recommendDominoMove,
   sameDominoTile,
 } from '@/lib/games/domino-gaple/rules';
+import type { CmsSticker } from '@/lib/cms/types';
 import {
   EMOTE_LIST,
-  type EmoteId,
   getEmoteMeta,
   type RoomEmoteEvent,
 } from '@/lib/social/catalog';
@@ -33,10 +33,11 @@ interface DominoTableProps {
   countdownSeconds: number | null;
   busy: boolean;
   activeEmotes: Record<number, RoomEmoteEvent>;
+  stickers?: CmsSticker[];
   voice: UseVoiceChatReturn;
   onPlayTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
   onPass: () => Promise<boolean>;
-  onSendEmote: (emoteId: EmoteId) => Promise<boolean>;
+  onSendEmote: (emoteId: string) => Promise<boolean>;
   onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
   onUpdateVisibility: (isPublic: boolean) => Promise<void>;
   onKick: (playerId: string) => Promise<void>;
@@ -140,6 +141,7 @@ export function DominoTable({
   countdownSeconds,
   busy,
   activeEmotes,
+  stickers,
   voice,
   onPlayTile,
   onPass,
@@ -299,9 +301,32 @@ export function DominoTable({
             >
               {emoteMeta && (
                 <div
-                  className={`absolute -top-3 right-1 z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg ${emoteMeta.tone}`}
+                  className={`absolute -top-3 right-1 z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg flex items-center gap-1 ${
+                    emote?.tone ?? emoteMeta.tone
+                  }`}
                 >
-                  {emoteMeta.emoji} {emoteMeta.text}
+                  {emote?.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={emote.imageUrl} alt={emote.label ?? emoteMeta.text} className="w-5 h-5 object-contain" />
+                  ) : (
+                    <span>{emote?.emoji ?? emoteMeta.emoji}</span>
+                  )}
+                  <span>{emote?.label ?? emoteMeta.text}</span>
+                </div>
+              )}
+              {!emoteMeta && emote && (
+                <div
+                  className={`absolute -top-3 right-1 z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg flex items-center gap-1 ${
+                    emote.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
+                  }`}
+                >
+                  {emote.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={emote.imageUrl} alt={emote.label ?? emote.emoteId} className="w-5 h-5 object-contain" />
+                  ) : (
+                    <span>{emote.emoji ?? '✨'}</span>
+                  )}
+                  <span>{emote.label ?? emote.emoteId}</span>
                 </div>
               )}
               <PlayerAvatar
@@ -559,7 +584,21 @@ export function DominoTable({
               </button>
               {emoteOpen && (
                 <div className="absolute bottom-11 right-0 z-30 w-56 rounded-2xl panel-card p-2 grid grid-cols-2 gap-1.5 shadow-2xl">
-                  {EMOTE_LIST.slice(0, 6).map((em) => (
+                  {(stickers && stickers.length > 0
+                    ? stickers
+                    : EMOTE_LIST.slice(0, 6).map((e) => ({
+                        id: e.id,
+                        label: e.text,
+                        emoji: e.emoji,
+                        imageUrl: null,
+                        tone: e.tone,
+                        isPremium: false,
+                        priceCoins: 0,
+                        priceIdr: 0,
+                        isActive: true,
+                        sortOrder: 0,
+                      }))
+                  ).map((em) => (
                     <button
                       key={em.id}
                       type="button"
@@ -567,9 +606,15 @@ export function DominoTable({
                         setEmoteOpen(false);
                         void onSendEmote(em.id);
                       }}
-                      className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border text-left truncate ${em.tone}`}
+                      className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border text-left truncate flex items-center gap-1 ${em.tone}`}
                     >
-                      {em.emoji} {em.text}
+                      {em.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={em.imageUrl} alt={em.label} className="w-5 h-5 object-contain shrink-0" />
+                      ) : (
+                        <span>{em.emoji}</span>
+                      )}
+                      <span className="truncate">{em.label}</span>
                     </button>
                   ))}
                 </div>

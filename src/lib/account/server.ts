@@ -31,6 +31,8 @@ export interface UserProfile {
   avatarPreset: AvatarId;
   avatarUrl: string | null;
   migratedLocalStats: boolean;
+  role: 'user' | 'admin';
+  isLifetimeVip: boolean;
   coins: number;
   rankPoints: number;
   streakDays: number;
@@ -65,6 +67,7 @@ export interface MatchHistoryEntry {
   roundId: string;
   gameType: GameType;
   finishRank: number;
+  hasBots: boolean;
   playersSummary: MatchHistoryPlayerSummary[];
   coinsDelta: number;
   rankPointsDelta: number;
@@ -83,7 +86,15 @@ export interface LeaderboardEntry {
 
 const MAX_RECORDED_ROUNDS = 50;
 const PROFILE_SELECT =
-  'user_id, display_name, avatar_preset, avatar_url, migrated_local_stats, coins, rank_points, streak_days, last_daily_claim_at, daily_quests, equipped_theme, equipped_bomb_fx, club_pass_until';
+  'user_id, display_name, avatar_preset, avatar_url, migrated_local_stats, role, is_lifetime_vip, coins, rank_points, streak_days, last_daily_claim_at, daily_quests, equipped_theme, equipped_bomb_fx, club_pass_until';
+
+/**
+ * Pure helper: only 100% human PvP matches count toward winrate & leaderboard RP.
+ * Bot matches remain recorded in public.match_history with has_bots = true.
+ */
+export function shouldCountForWinrate(players: readonly { isBot?: boolean }[]): boolean {
+  return !players.some((p) => Boolean(p.isBot));
+}
 
 export function computeWinRate(gamesPlayed: number, gamesWon: number): number {
   if (gamesPlayed <= 0) return 0;
@@ -119,6 +130,8 @@ function mapProfileRow(
   inventory: string[],
 ): UserProfile {
   const clubPassUntil = typeof row.club_pass_until === 'string' ? row.club_pass_until : null;
+  const role: 'user' | 'admin' = row.role === 'admin' ? 'admin' : 'user';
+  const isLifetimeVip = Boolean(row.is_lifetime_vip);
   const todayKey = getJakartaDayKey();
   return {
     userId: String(row.user_id),
@@ -127,6 +140,8 @@ function mapProfileRow(
     avatarPreset: sanitizeAvatarId(row.avatar_preset),
     avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
     migratedLocalStats: Boolean(row.migrated_local_stats),
+    role,
+    isLifetimeVip,
     coins: Math.max(0, Number(row.coins ?? 500)),
     rankPoints: Math.max(0, Number(row.rank_points ?? 0)),
     streakDays: Math.max(0, Number(row.streak_days ?? 0)),
@@ -135,9 +150,34 @@ function mapProfileRow(
     equippedTheme: sanitizeTableTheme(row.equipped_theme ?? DEFAULT_THEME_ID),
     equippedBombFx: sanitizeBombFx(row.equipped_bomb_fx ?? DEFAULT_BOMB_FX_ID),
     clubPassUntil,
-    isVip: isClubPassActive(clubPassUntil),
+    isVip: isLifetimeVip || isClubPassActive(clubPassUntil),
     inventory,
   };
+}
+
+/**
+ * Strictly verifies caller is an authenticated admin using public.profiles.role
+ * (NEVER trusts user-editable auth.jwt() user_metadata).
+ */
+export async function requireAdmin(
+  request: Request,
+): Promise<
+  | { ok: true; user: AuthenticatedUser; profile: UserProfile }
+  | { ok: false; status: 401 | 403 | 503; error: string }
+> {
+  const user = await getAuthenticatedUser(request);
+  if (!user) {
+    return { ok: false, status: 401, error: 'Silakan masuk dengan akun admin terlebih dahulu.' };
+  }
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, status: 503, error: 'Layanan database belum aktif.' };
+  }
+  const profile = await getOrCreateProfile(user);
+  if (!profile || profile.role !== 'admin') {
+    return { ok: false, status: 403, error: 'Akses khusus Admin FeltCrew.' };
+  }
+  return { ok: true, user, profile };
 }
 
 export async function getAuthenticatedUser(request: Request): Promise<AuthenticatedUser | null> {
@@ -252,7 +292,9 @@ export async function getUserMatchHistory(userId: string, limit = 30): Promise<M
 
   const { data, error } = await supabase
     .from('match_history')
-    .select('id, room_code, round_id, game_type, finish_rank, players_summary, coins_delta, rank_points_delta, played_at')
+    .select(
+      'id, room_code, round_id, game_type, finish_rank, has_bots, players_summary, coins_delta, rank_points_delta, played_at',
+    )
     .eq('user_id', userId)
     .order('played_at', { ascending: false })
     .limit(Math.min(50, Math.max(1, limit)));
@@ -267,6 +309,7 @@ export async function getUserMatchHistory(userId: string, limit = 30): Promise<M
     roundId: String(row.round_id),
     gameType: (row.game_type === 'domino-gaple' ? 'domino-gaple' : 'capsa-banting') as GameType,
     finishRank: Number(row.finish_rank),
+    hasBots: Boolean(row.has_bots),
     playersSummary: Array.isArray(row.players_summary)
       ? (row.players_summary as MatchHistoryPlayerSummary[])
       : [],
@@ -282,7 +325,7 @@ export async function getLeaderboard(limit = 20): Promise<LeaderboardEntry[]> {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('display_name, avatar_preset, avatar_url, rank_points, coins, club_pass_until')
+    .select('display_name, avatar_preset, avatar_url, rank_points, coins, club_pass_until, is_lifetime_vip')
     .order('rank_points', { ascending: false })
     .order('coins', { ascending: false })
     .limit(Math.min(50, Math.max(1, limit)));
@@ -298,7 +341,9 @@ export async function getLeaderboard(limit = 20): Promise<LeaderboardEntry[]> {
     avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
     rankPoints: Math.max(0, Number(row.rank_points ?? 0)),
     coins: Math.max(0, Number(row.coins ?? 0)),
-    isVip: isClubPassActive(typeof row.club_pass_until === 'string' ? row.club_pass_until : null),
+    isVip:
+      Boolean(row.is_lifetime_vip) ||
+      isClubPassActive(typeof row.club_pass_until === 'string' ? row.club_pass_until : null),
   }));
 }
 
@@ -362,6 +407,8 @@ export async function recordServerRoundStats(room: RoomState): Promise<void> {
 
   const roundKey = `${room.roomCode}:${room.roundNumber}`;
   const nowIso = new Date().toISOString();
+  const countForWinrate = shouldCountForWinrate(room.players);
+  const hasBots = !countForWinrate;
 
   const playersSummary: MatchHistoryPlayerSummary[] = room.players
     .map((p) => {
@@ -386,66 +433,88 @@ export async function recordServerRoundStats(room: RoomState): Promise<void> {
     const rankIdx = room.finishOrder.indexOf(player.id);
     const finishRank = rankIdx >= 0 ? rankIdx + 1 : room.players.length;
 
-    const { data: existing } = await supabase
-      .from('player_stats')
-      .select('games_played, games_won, current_streak, best_streak, recorded_rounds')
-      .eq('user_id', userId)
-      .eq('game_type', room.gameType)
-      .maybeSingle();
-
-    const prev = {
-      gamesPlayed: Number(existing?.games_played ?? 0),
-      gamesWon: Number(existing?.games_won ?? 0),
-      currentStreak: Number(existing?.current_streak ?? 0),
-      bestStreak: Number(existing?.best_streak ?? 0),
-      recordedRounds: Array.isArray(existing?.recorded_rounds)
-        ? (existing.recorded_rounds as string[])
-        : [],
-    };
-
-    const next = applyRoundToStatsRow(prev, roundKey, didWin);
-    if (!next.changed) continue;
-
-    await supabase.from('player_stats').upsert(
-      {
-        user_id: userId,
-        game_type: room.gameType,
-        games_played: next.gamesPlayed,
-        games_won: next.gamesWon,
-        current_streak: next.currentStreak,
-        best_streak: next.bestStreak,
-        recorded_rounds: next.recordedRounds,
-        updated_at: nowIso,
-      },
-      { onConflict: 'user_id,game_type' },
-    );
-
     // Fetch current profile for FeltCoins, rank points, VIP bonus & daily quests
     const { data: prof } = await supabase
       .from('profiles')
-      .select('coins, rank_points, daily_quests, club_pass_until')
+      .select('coins, rank_points, daily_quests, club_pass_until, is_lifetime_vip')
       .eq('user_id', userId)
       .maybeSingle();
 
-    const isVip = isClubPassActive(
-      typeof prof?.club_pass_until === 'string' ? prof.club_pass_until : null,
-    );
-    const reward = computeRoundReward(finishRank, {
+    const isVip =
+      Boolean(prof?.is_lifetime_vip) ||
+      isClubPassActive(typeof prof?.club_pass_until === 'string' ? prof.club_pass_until : null);
+    const baseReward = computeRoundReward(finishRank, {
       usedBomb: bombPlayerIds.has(player.id),
       isVip,
     });
 
-    if (prof) {
-      const nextCoins = Math.max(0, Number(prof.coins ?? 500)) + reward.coinsDelta;
-      const nextRp = Math.max(0, Number(prof.rank_points ?? 0)) + reward.rankPointsDelta;
-      const nextQuests = advanceDailyQuests(prof.daily_quests, didWin);
+    // Bot matches: keep full match record with has_bots=true, award small practice coins, DO NOT touch winrate or RP.
+    const coinsDelta = hasBots ? Math.max(10, Math.round(baseReward.coinsDelta * 0.25)) : baseReward.coinsDelta;
+    const rankPointsDelta = hasBots ? 0 : baseReward.rankPointsDelta;
+
+    if (countForWinrate) {
+      const { data: existing } = await supabase
+        .from('player_stats')
+        .select('games_played, games_won, current_streak, best_streak, recorded_rounds')
+        .eq('user_id', userId)
+        .eq('game_type', room.gameType)
+        .maybeSingle();
+
+      const prev = {
+        gamesPlayed: Number(existing?.games_played ?? 0),
+        gamesWon: Number(existing?.games_won ?? 0),
+        currentStreak: Number(existing?.current_streak ?? 0),
+        bestStreak: Number(existing?.best_streak ?? 0),
+        recordedRounds: Array.isArray(existing?.recorded_rounds)
+          ? (existing.recorded_rounds as string[])
+          : [],
+      };
+
+      const next = applyRoundToStatsRow(prev, roundKey, didWin);
+      if (!next.changed) continue;
+
+      await supabase.from('player_stats').upsert(
+        {
+          user_id: userId,
+          game_type: room.gameType,
+          games_played: next.gamesPlayed,
+          games_won: next.gamesWon,
+          current_streak: next.currentStreak,
+          best_streak: next.bestStreak,
+          recorded_rounds: next.recordedRounds,
+          updated_at: nowIso,
+        },
+        { onConflict: 'user_id,game_type' },
+      );
+
+      if (prof) {
+        const nextCoins = Math.max(0, Number(prof.coins ?? 500)) + coinsDelta;
+        const nextRp = Math.max(0, Number(prof.rank_points ?? 0)) + rankPointsDelta;
+        const nextQuests = advanceDailyQuests(prof.daily_quests, didWin);
+        await supabase
+          .from('profiles')
+          .update({
+            coins: nextCoins,
+            rank_points: nextRp,
+            daily_quests: nextQuests,
+            updated_at: nowIso,
+          })
+          .eq('user_id', userId);
+      }
+    } else if (prof) {
+      // Bot match idempotency: only award practice coins if this round wasn't already saved in match_history
+      const { data: existingHist } = await supabase
+        .from('match_history')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('round_id', roundKey)
+        .maybeSingle();
+      if (existingHist) continue;
 
       await supabase
         .from('profiles')
         .update({
-          coins: nextCoins,
-          rank_points: nextRp,
-          daily_quests: nextQuests,
+          coins: Math.max(0, Number(prof.coins ?? 500)) + coinsDelta,
           updated_at: nowIso,
         })
         .eq('user_id', userId);
@@ -458,9 +527,10 @@ export async function recordServerRoundStats(room: RoomState): Promise<void> {
         round_id: roundKey,
         game_type: room.gameType,
         finish_rank: Math.min(4, Math.max(1, finishRank)),
+        has_bots: hasBots,
         players_summary: playersSummary,
-        coins_delta: reward.coinsDelta,
-        rank_points_delta: reward.rankPointsDelta,
+        coins_delta: coinsDelta,
+        rank_points_delta: rankPointsDelta,
         played_at: nowIso,
       },
       { onConflict: 'user_id,round_id', ignoreDuplicates: true },

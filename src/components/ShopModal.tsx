@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UserProfile } from '@/lib/account/server';
 import {
   canEquipBombFx,
@@ -11,10 +11,12 @@ import {
   type ShopItem,
   type TableThemeId,
 } from '@/lib/shop/catalog';
+import { LoadingModalOverlay, RewardBurstModal } from './ActionFeedbackOverlay';
 
 interface ShopModalProps {
   profile: UserProfile | null;
   accessToken: string | null;
+  catalog?: ShopItem[];
   onProfileUpdated: () => Promise<void>;
   onRequireAuth: () => void;
   onClose: () => void;
@@ -23,19 +25,39 @@ interface ShopModalProps {
 export function ShopModal({
   profile,
   accessToken,
+  catalog: initialCatalog,
   onProfileUpdated,
   onRequireAuth,
   onClose,
 }: ShopModalProps) {
+  const [items, setItems] = useState<ShopItem[]>(
+    initialCatalog && initialCatalog.length > 0 ? initialCatalog : SHOP_CATALOG,
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [sandboxItem, setSandboxItem] = useState<ShopItem | null>(null);
+  const [rewardBurst, setRewardBurst] = useState<{ title: string; subtitle: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    fetch('/api/shop', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { catalog?: ShopItem[] } | null) => {
+        if (active && Array.isArray(data?.catalog) && data.catalog.length > 0) {
+          setItems(data.catalog);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const inventory = profile?.inventory ?? [];
   const isVip = Boolean(profile?.isVip);
-  const clubPassItem = SHOP_CATALOG.find((i) => i.type === 'club_pass');
-  const cosmeticItems = SHOP_CATALOG.filter((i) => i.type !== 'club_pass');
+  const clubPassItem = items.find((i) => i.type === 'club_pass');
+  const cosmeticItems = items.filter((i) => i.type !== 'club_pass');
 
   const handleBuyWithCoins = async (item: ShopItem) => {
     if (!profile || !accessToken) {
@@ -61,6 +83,10 @@ export function ShopModal({
       }
       await onProfileUpdated();
       setNotice(data.message ?? `${item.name} berhasil dibeli!`);
+      setRewardBurst({
+        title: `${item.name} Terbuka!`,
+        subtitle: data.message ?? 'Item sudah masuk ke koleksimu dan siap dipakai di meja.',
+      });
     } finally {
       setBusyId(null);
     }
@@ -135,6 +161,10 @@ export function ShopModal({
         setSandboxItem(null);
         await onProfileUpdated();
         setNotice(data.message ?? `${item.name} berhasil diaktifkan!`);
+        setRewardBurst({
+          title: `${item.name} Aktif!`,
+          subtitle: data.message ?? 'Terima kasih! Item VIP siap dipakai di seluruh meja.',
+        });
         return;
       }
       setSandboxItem(item);
@@ -150,7 +180,7 @@ export function ShopModal({
       aria-labelledby="shop-modal-title"
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+      <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5 anim-modal-pop">
         <header className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)]">
@@ -347,6 +377,17 @@ export function ShopModal({
           })}
         </section>
       </div>
+      <LoadingModalOverlay
+        open={busyId !== null}
+        title="Memproses Toko..."
+        subtitle="Sedang memperbarui koleksi & tampilan mejamu."
+      />
+      <RewardBurstModal
+        open={Boolean(rewardBurst)}
+        title={rewardBurst?.title ?? ''}
+        subtitle={rewardBurst?.subtitle}
+        onClose={() => setRewardBurst(null)}
+      />
     </div>
   );
 }

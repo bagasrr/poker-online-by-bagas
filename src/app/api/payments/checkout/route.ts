@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { resolvePurchasableItem } from '@/lib/cms/server';
 import {
   createMidtransSnapTransaction,
   fulfillPaidItem,
   getMidtransConfig,
 } from '@/lib/payments/midtrans';
 import { jsonNoStore } from '@/lib/rooms/store';
-import { getShopItem } from '@/lib/shop/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const itemId = typeof body.itemId === 'string' ? body.itemId.trim() : '';
-    const item = getShopItem(itemId);
+    const item = await resolvePurchasableItem(itemId);
     if (!item) {
       return jsonNoStore({ error: 'Produk yang dipilih tidak ditemukan.' }, 404);
     }

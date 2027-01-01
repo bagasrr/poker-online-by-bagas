@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { getUserInventory } from '@/lib/account/server';
+import { getCmsStickers } from '@/lib/cms/server';
 import { getRoom, jsonNoStore } from '@/lib/rooms/store';
-import { isValidEmoteId, type RoomEmoteEvent } from '@/lib/social/catalog';
+import type { RoomEmoteEvent } from '@/lib/social/catalog';
 import { broadcastRoomEmote } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-// ponytail: in-memory per-instance cooldown (1.5s) is plenty for casual 4-player emote spam;
+// ponytail: in-memory per-instance cooldown (1.4s) is plenty for casual 4-player emote spam;
 // upgrade to Upstash/Redis rate-limit only if abuse appears across serverless instances.
 const lastEmoteByPlayer = new Map<string, number>();
 const EMOTE_COOLDOWN_MS = 1400;
@@ -22,8 +24,15 @@ export async function POST(
     }
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!isValidEmoteId(body.emoteId)) {
+    const emoteId = typeof body.emoteId === 'string' ? body.emoteId.trim() : '';
+    if (!emoteId) {
       return jsonNoStore({ error: 'Stiker reaksi tidak dikenal.' }, 400);
+    }
+
+    const stickers = await getCmsStickers(false);
+    const sticker = stickers.find((s) => s.id === emoteId);
+    if (!sticker) {
+      return jsonNoStore({ error: 'Stiker reaksi ini tidak tersedia atau sedang dinonaktifkan.' }, 400);
     }
 
     const room = await getRoom(code);
@@ -34,6 +43,18 @@ export async function POST(
     const player = room.players.find((p) => p.token === token);
     if (!player) {
       return jsonNoStore({ error: 'Kamu tidak berada di ruangan ini.' }, 401);
+    }
+
+    // Check entitlement for premium stickers (VIP / Pack owner / individual sticker owner)
+    if (sticker.isPremium && player.userId && !player.isVip) {
+      const inv = await getUserInventory(player.userId);
+      const allowed = inv.includes('stickers-tengil-pro') || inv.includes(`sticker:${sticker.id}`);
+      if (!allowed) {
+        return jsonNoStore(
+          { error: 'Stiker ini khusus VIP atau pemilik Pack Stiker di Toko.' },
+          403,
+        );
+      }
     }
 
     const now = Date.now();
@@ -47,7 +68,11 @@ export async function POST(
       id: randomUUID(),
       seatIndex: player.seatIndex,
       nickname: player.nickname,
-      emoteId: body.emoteId,
+      emoteId: sticker.id,
+      label: sticker.label,
+      emoji: sticker.emoji,
+      imageUrl: sticker.imageUrl,
+      tone: sticker.tone,
       sentAt: now,
     };
 

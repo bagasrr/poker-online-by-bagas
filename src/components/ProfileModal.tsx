@@ -6,6 +6,7 @@ import { getRankTier } from '@/lib/economy/feltcoins';
 import type { AvatarId } from '@/lib/social/catalog';
 import { getGameStats } from '@/lib/storage/localStats';
 import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
+import { InlineSpinner, LoadingModalOverlay } from './ActionFeedbackOverlay';
 
 interface ProfileModalProps {
   profile: UserProfile;
@@ -136,7 +137,7 @@ export function ProfileModal({
       aria-labelledby="profile-modal-title"
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 anim-modal-pop">
         <header className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <PlayerAvatar
@@ -153,7 +154,7 @@ export function ProfileModal({
                 </span>
                 {profile.isVip && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
-                    👑 CLUB PASS VIP
+                    {profile.isLifetimeVip ? '👑 VIP SELAMANYA' : '👑 CLUB PASS VIP'}
                   </span>
                 )}
               </div>
@@ -223,9 +224,10 @@ export function ProfileModal({
         {tab === 'history' ? (
           <section className="space-y-2.5">
             {loadingHistory ? (
-              <p className="text-xs text-center text-[var(--text-muted)] py-8">
-                Memuat riwayat pertandinganmu...
-              </p>
+              <div className="flex flex-col items-center justify-center gap-2 py-8 text-[var(--accent-gold)]">
+                <InlineSpinner className="w-6 h-6" />
+                <p className="text-xs text-[var(--text-muted)]">Memuat riwayat pertandinganmu...</p>
+              </div>
             ) : history.length === 0 ? (
               <div className="rounded-xl border border-dashed border-white/15 bg-black/20 p-6 text-center space-y-1">
                 <p className="text-sm font-semibold">Belum ada riwayat pertandingan</p>
@@ -252,8 +254,8 @@ export function ProfileModal({
                         : 'bg-black/25 border-white/10'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                             isChamp
@@ -264,6 +266,15 @@ export function ProfileModal({
                           {RANK_LABELS[item.finishRank - 1] ?? `Juara ${item.finishRank}`}
                         </span>
                         <span className="text-xs font-bold text-white">{gameLabel}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold border ${
+                            item.hasBots
+                              ? 'bg-slate-500/20 text-slate-200 border-slate-400/30'
+                              : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35'
+                          }`}
+                        >
+                          {item.hasBots ? '🤖 vs Bot' : '⚔️ PvP'}
+                        </span>
                         <span className="text-[10px] font-mono text-[var(--text-muted)]">
                           #{item.roomCode}
                         </span>
@@ -275,7 +286,7 @@ export function ProfileModal({
                         Meja: {item.playersSummary.map((p) => p.nickname).join(', ')}
                       </span>
                       <span className="font-bold text-emerald-300 shrink-0">
-                        +{item.coinsDelta} 🪙 • +{item.rankPointsDelta} RP
+                        +{item.coinsDelta} 🪙{item.hasBots ? ' • Latihan' : ` • +${item.rankPointsDelta} RP`}
                       </span>
                     </div>
                   </div>
@@ -406,6 +417,11 @@ export function ProfileModal({
           </>
         )}
       </div>
+      <LoadingModalOverlay
+        open={busy}
+        title="Menyimpan Profil..."
+        subtitle="Sedang memperbarui data akunmu."
+      />
     </div>
   );
 }

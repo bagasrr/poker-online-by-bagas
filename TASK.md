@@ -189,6 +189,16 @@
 - [x] **3C.2** Integrasikan `domino-gaple` ke Room Store, API Routes (`start`, `action`), pemilih game di Beranda & Ruangan Publik, serta meja responsif `src/components/DominoTable.tsx`
 - [x] **3C.3** Verifikasi penuh (`test` 50/50, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile + live 4-pemain Domino Gaple), `graphify update .` (`731 nodes, 1974 edges`), dan sinkronisasi `docs/ROADMAP.md` & `log.md`
 
+---
+
+## Phase 4 — Super-Admin Lifetime VIP, Portal Admin CMS (`/admin`), Privasi Email, Bot-Winrate Guard & Animasi Loading
+- [x] **4.1** Migrasi DB Supabase: `profiles.role` + `profiles.is_lifetime_vip` (upgrade `bagasramadhan239@gmail.com` → Admin + VIP Selamanya), `match_history.has_bots`, `public.site_settings`, `public.cms_stickers`, `public.cms_shop_items`, & bucket Storage `cms-assets` (RLS ketat `service_role` only)
+- [x] **4.2** Server CMS & Admin APIs (`/api/config`, `/api/admin/settings`, `/api/admin/stickers`, `/api/admin/shop-items`, `/api/admin/upload`, `/api/admin/overview`, `/api/admin/users`, `/api/admin/rooms/[code]`) dengan `requireAdmin` ketat
+- [x] **4.3** Privasi Email 100% di meja & API publik + kecualikan pertandingan vs Bot (`has_bots = true`) dari hitungan Winrate & Leaderboard sambil tetap mencatatnya di `match_history` (terlihat di tab Riwayat dengan badge `vs Bot` / `PvP`)
+- [x] **4.4** Bangun Portal Admin **`/admin`** (5 tab: Ringkasan & Sakelar Game, CMS Website, Upload & Kelola Stiker, Toko & Template Berbayar, Pengguna & VIP) + tombol `⚙️ Admin` khusus admin di Navbar
+- [x] **4.5** Integrasi live CMS ke Beranda, Meja (`Big Two` & `Domino Gaple` mendukung stiker gambar custom + blokir game nonaktif), serta komponen **Loading Modal & Coin Claim Burst Animation** (`ActionFeedbackOverlay.tsx` + `.anim-modal-pop`)
+- [x] **4.6** Unit test, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile (`/`, `/admin`, loading & modal), `graphify update .`, dan sinkronisasi `docs/ROADMAP.md` & `log.md`
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins

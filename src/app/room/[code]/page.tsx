@@ -15,6 +15,7 @@ import {
   peekPendingRoomAction,
   savePendingRoomAction,
 } from '@/lib/auth/pendingAction';
+import type { CmsSticker } from '@/lib/cms/types';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import { getSavedAvatar, getSavedNickname, saveAvatar, saveNickname } from '@/lib/storage/localStats';
 
@@ -31,7 +32,17 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
   const [nickname, setNickname] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
   const [authGateOpen, setAuthGateOpen] = useState(false);
+  const [stickers, setStickers] = useState<CmsSticker[]>([]);
   const resumedRef = useRef(false);
+
+  useEffect(() => {
+    fetch('/api/config', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { stickers?: CmsSticker[] } | null) => {
+        if (Array.isArray(data?.stickers)) setStickers(data.stickers);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setNickname(getSavedNickname());
@@ -252,6 +263,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             countdownSeconds={room.countdownSeconds}
             busy={room.busy}
             activeEmotes={room.activeEmotes}
+            stickers={stickers}
             voice={voice}
             onPlayTile={room.playDominoTile}
             onPass={room.passTurn}
@@ -282,6 +294,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
           introPhase={room.introPhase}
           countdownSeconds={room.countdownSeconds}
           activeEmotes={room.activeEmotes}
+          stickers={stickers}
           voice={voice}
           cloudStats={auth.profile ? auth.cloudStats : null}
           busy={room.busy}

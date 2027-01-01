@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { LoadingModalOverlay } from '@/components/ActionFeedbackOverlay';
 import { AuthModal } from '@/components/AuthModal';
 import { LeaderboardModal } from '@/components/LeaderboardModal';
 import { ModeToggle } from '@/components/ModeToggle';
@@ -15,7 +16,12 @@ import {
   peekPendingRoomAction,
   savePendingRoomAction,
 } from '@/lib/auth/pendingAction';
+import {
+  DEFAULT_SITE_SETTINGS,
+  type SiteSettings,
+} from '@/lib/cms/types';
 import { computeDailyClaim, getRankTier } from '@/lib/economy/feltcoins';
+import type { ShopItem } from '@/lib/shop/catalog';
 import type {
   GameType,
   PublicRoomSummary,
@@ -78,8 +84,28 @@ function HomeContent() {
   });
   const [confirmReset, setConfirmReset] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyText, setBusyText] = useState('Menyiapkan Ruangan...');
   const [error, setError] = useState<string | null>(null);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [cmsCatalog, setCmsCatalog] = useState<ShopItem[]>([]);
   const resumedRef = useRef(false);
+
+  useEffect(() => {
+    fetch('/api/config', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { settings?: SiteSettings; shopItems?: ShopItem[] } | null) => {
+        if (data?.settings) {
+          setSiteSettings(data.settings);
+          setGameType((cur) => {
+            if (data.settings!.enabledGames[cur]) return cur;
+            const firstEnabled = PLAYABLE_GAMES.find((g) => data.settings!.enabledGames[g.id]);
+            return firstEnabled ? firstEnabled.id : cur;
+          });
+        }
+        if (Array.isArray(data?.shopItems)) setCmsCatalog(data.shopItems);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchPublicRooms = useCallback(async () => {
     try {
@@ -133,6 +159,7 @@ function HomeContent() {
       token: string | null;
     }) => {
       setBusy(true);
+      setBusyText('Menyiapkan Ruangan...');
       setError(null);
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -196,6 +223,7 @@ function HomeContent() {
       token: string | null;
     }) => {
       setBusy(true);
+      setBusyText('Menghubungkan ke Meja...');
       setError(null);
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -437,6 +465,16 @@ function HomeContent() {
           >
             Tentang
           </Link>
+          {auth.profile?.role === 'admin' && (
+            <Link
+              href="/admin"
+              data-testid="admin-nav-link"
+              className="px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/45 transition"
+            >
+              <span>⚙️</span>
+              <span className="hidden sm:inline ml-1">Admin</span>
+            </Link>
+          )}
           {auth.profile ? (
             <button
               type="button"
@@ -474,13 +512,37 @@ function HomeContent() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-2 pb-6 space-y-4">
+        {siteSettings.maintenanceMode && (
+          <div
+            role="alert"
+            className="rounded-xl bg-rose-950/85 border border-rose-400/50 px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-rose-100"
+          >
+            🛠️ FeltCrew sedang dalam pemeliharaan sementara. Beberapa permainan mungkin tertahan sebentar.
+          </div>
+        )}
+        {siteSettings.announcementEnabled && siteSettings.announcementText && (
+          <div
+            role="status"
+            data-testid="cms-announcement-banner"
+            className="rounded-xl bg-amber-500/18 border border-[var(--accent-gold)]/55 px-4 py-2 text-center text-xs sm:text-sm font-bold text-amber-100"
+          >
+            📢 {siteSettings.announcementText}
+          </div>
+        )}
+
         {/* Tight Hero + Value Highlights */}
         <header className="text-center space-y-2">
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            Main <span className="text-[var(--accent-gold)]">Big Two &amp; Gaple</span> Bareng Geng
+            {siteSettings.heroTitle === DEFAULT_SITE_SETTINGS.heroTitle ? (
+              <>
+                Main <span className="text-[var(--accent-gold)]">Big Two &amp; Gaple</span> Bareng Geng
+              </>
+            ) : (
+              siteSettings.heroTitle
+            )}
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-xl mx-auto">
-            Ruang kartu online privat &amp; publik langsung di browser — tanpa install, riwayat match terekap otomatis.
+            {siteSettings.heroSubtitle}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-xs font-semibold text-[var(--text-primary)]/90 pt-0.5">
@@ -732,26 +794,30 @@ function HomeContent() {
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   {PLAYABLE_GAMES.map((g) => {
-                    const active = gameType === g.id;
+                    const enabled = siteSettings.enabledGames[g.id];
+                    const active = gameType === g.id && enabled;
                     return (
                       <button
                         key={g.id}
                         type="button"
                         data-testid={`game-${g.id}`}
+                        disabled={!enabled && auth.profile?.role !== 'admin'}
                         onClick={() => setGameType(g.id)}
                         className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
                           active
                             ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
-                            : 'bg-white/5 border-white/15 hover:bg-white/10'
+                            : !enabled
+                              ? 'bg-black/30 border-white/10 text-white/40 cursor-not-allowed'
+                              : 'bg-white/5 border-white/15 hover:bg-white/10'
                         }`}
                       >
                         <p className="font-extrabold">{g.label}</p>
                         <p
                           className={`text-[10px] ${
-                            active ? 'text-[#0c2118]/80' : 'text-[var(--text-muted)]'
+                            active ? 'text-[#0c2118]/80' : !enabled ? 'text-rose-300/80' : 'text-[var(--text-muted)]'
                           }`}
                         >
-                          {g.sub}
+                          {enabled ? g.sub : 'Nonaktif sementara'}
                         </p>
                       </button>
                     );
@@ -1042,6 +1108,7 @@ function HomeContent() {
         <ShopModal
           profile={auth.profile}
           accessToken={auth.accessToken}
+          catalog={cmsCatalog}
           onProfileUpdated={auth.refreshProfile}
           onRequireAuth={() => {
             setShopOpen(false);
@@ -1051,6 +1118,12 @@ function HomeContent() {
           onClose={() => setShopOpen(false)}
         />
       )}
+
+      <LoadingModalOverlay
+        open={busy}
+        title={busyText}
+        subtitle="Menghubungkan ke server meja FeltCrew..."
+      />
     </div>
   );
 }

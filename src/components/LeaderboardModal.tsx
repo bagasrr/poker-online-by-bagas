@@ -10,6 +10,7 @@ import {
   getRankTier,
 } from '@/lib/economy/feltcoins';
 import { PlayerAvatar } from './PlayerAvatar';
+import { InlineSpinner, LoadingModalOverlay, RewardBurstModal } from './ActionFeedbackOverlay';
 
 interface LeaderboardModalProps {
   profile: UserProfile | null;
@@ -32,6 +33,11 @@ export function LeaderboardModal({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [rewardBurst, setRewardBurst] = useState<{
+    title: string;
+    subtitle: string;
+    coinsAmount: number;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -69,7 +75,14 @@ export function LeaderboardModal({
     const res = await onClaimDaily();
     setBusy(false);
     if (!res.ok) setError(res.error);
-    else setNotice(res.message);
+    else {
+      setNotice(res.message);
+      setRewardBurst({
+        title: `Bonus Harian Hari ke-${dailyInfo?.nextStreak ?? 1}!`,
+        subtitle: res.message,
+        coinsAmount: dailyInfo?.rewardCoins ?? 100,
+      });
+    }
   };
 
   const handleQuestClaim = async (questId: string) => {
@@ -77,13 +90,21 @@ export function LeaderboardModal({
       onRequireAuth();
       return;
     }
+    const q = DAILY_QUEST_DEFS.find((d) => d.id === questId);
     setBusy(true);
     setError(null);
     setNotice(null);
     const res = await onClaimQuest(questId);
     setBusy(false);
     if (!res.ok) setError(res.error);
-    else setNotice(res.message);
+    else {
+      setNotice(res.message);
+      setRewardBurst({
+        title: 'Misi Harian Selesai!',
+        subtitle: res.message,
+        coinsAmount: q?.rewardCoins ?? 80,
+      });
+    }
   };
 
   return (
@@ -93,7 +114,7 @@ export function LeaderboardModal({
       aria-labelledby="leaderboard-modal-title"
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 anim-modal-pop">
         <header className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)]">
@@ -180,9 +201,10 @@ export function LeaderboardModal({
             )}
 
             {loading ? (
-              <p className="text-xs text-center text-[var(--text-muted)] py-8">
-                Memuat papan peringkat...
-              </p>
+              <div className="flex flex-col items-center justify-center gap-2 py-8 text-[var(--accent-gold)]">
+                <InlineSpinner className="w-6 h-6" />
+                <p className="text-xs text-[var(--text-muted)]">Memuat papan peringkat...</p>
+              </div>
             ) : entries.length === 0 ? (
               <div className="rounded-xl border border-dashed border-white/15 bg-black/20 p-6 text-center space-y-1">
                 <p className="text-sm font-semibold">Belum ada pemain di Papan Peringkat</p>
@@ -339,6 +361,18 @@ export function LeaderboardModal({
           </div>
         )}
       </div>
+      <LoadingModalOverlay
+        open={busy}
+        title="Mengklaim Hadiah FeltCoins..."
+        subtitle="Sedang menambahkan koin ke akunmu."
+      />
+      <RewardBurstModal
+        open={Boolean(rewardBurst)}
+        title={rewardBurst?.title ?? ''}
+        subtitle={rewardBurst?.subtitle}
+        coinsAmount={rewardBurst?.coinsAmount}
+        onClose={() => setRewardBurst(null)}
+      />
     </div>
   );
 }

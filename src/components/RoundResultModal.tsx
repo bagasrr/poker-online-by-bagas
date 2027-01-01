@@ -33,6 +33,7 @@ export function RoundResultModal({
   const isHost = Boolean(me?.isHost);
   const iAmReady = Boolean(me?.readyForRematch);
   const myRank = state.myFinishRank;
+  const hasBots = state.players.some((p) => Boolean(p.isBot));
   const stats = cloudStats ?? getGameStats(state.gameType);
   const isDomino = state.gameType === 'domino-gaple';
 
@@ -86,7 +87,7 @@ export function RoundResultModal({
       aria-labelledby="round-result-title"
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
     >
-      <div className="w-full max-w-xl max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+      <div className="w-full max-w-xl max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5 anim-modal-pop">
         <header className="text-center space-y-1">
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
             Ronde {state.roundNumber} Selesai
@@ -97,6 +98,11 @@ export function RoundResultModal({
           <p className="text-xs sm:text-sm text-[var(--text-muted)]">
             {state.lastActionText}
           </p>
+          {hasBots && (
+            <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-slate-500/25 text-slate-100 border border-slate-300/30">
+              🤖 Mode Latihan (vs Bot) — Tercatat di Riwayat, tidak dihitung ke Winrate PvP
+            </p>
+          )}
         </header>
 
         <section className="grid grid-cols-3 gap-2 text-center rounded-xl bg-black/25 border border-white/10 p-3">

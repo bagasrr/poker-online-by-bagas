@@ -28,9 +28,9 @@ import {
   sortCardsByRank,
   sortCardsBySuit,
 } from '@/lib/games/capsa-banting/types';
+import type { CmsSticker } from '@/lib/cms/types';
 import {
   EMOTE_LIST,
-  type EmoteId,
   type RoomEmoteEvent,
   getEmoteMeta,
 } from '@/lib/social/catalog';
@@ -45,6 +45,7 @@ interface GameTableProps {
   introPhase: IntroPhase;
   countdownSeconds: number | null;
   activeEmotes: Record<number, RoomEmoteEvent>;
+  stickers?: CmsSticker[];
   voice: UseVoiceChatReturn;
   cloudStats?: CloudGameStats | null;
   busy: boolean;
@@ -56,7 +57,7 @@ interface GameTableProps {
   onRematchReady: () => Promise<void>;
   onPlay: (cards: Card[]) => Promise<boolean>;
   onPass: () => Promise<boolean>;
-  onSendEmote: (emoteId: EmoteId) => Promise<boolean>;
+  onSendEmote: (emoteId: string) => Promise<boolean>;
   onLeave: () => Promise<void>;
   onNotify: (msg: string) => void;
   onModeChanged?: () => void;
@@ -117,8 +118,11 @@ function EmoteBubble({
   placement: 'below' | 'above' | 'right' | 'left';
 }) {
   if (!emote) return null;
-  const meta = getEmoteMeta(emote.emoteId);
-  if (!meta) return null;
+  const fallbackMeta = getEmoteMeta(emote.emoteId);
+  const label = emote.label ?? fallbackMeta?.text ?? emote.emoteId;
+  const emoji = emote.emoji ?? fallbackMeta?.emoji ?? '✨';
+  const tone = emote.tone ?? fallbackMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200';
+  const imageUrl = emote.imageUrl ?? null;
 
   const posClass =
     placement === 'below'
@@ -136,12 +140,17 @@ function EmoteBubble({
       className={`pointer-events-none absolute z-40 whitespace-nowrap ${posClass}`}
     >
       <div
-        className={`flex items-center gap-1 px-2.5 py-1 rounded-full border shadow-xl text-[11px] sm:text-xs font-extrabold anim-emote-pop ${meta.tone}`}
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border shadow-xl text-[11px] sm:text-xs font-extrabold anim-emote-pop ${tone}`}
       >
-        <span aria-hidden="true" className="text-sm sm:text-base leading-none">
-          {meta.emoji}
-        </span>
-        <span>{meta.text}</span>
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl} alt={label} className="w-7 h-7 object-contain rounded" />
+        ) : (
+          <span aria-hidden="true" className="text-sm sm:text-base leading-none">
+            {emoji}
+          </span>
+        )}
+        <span>{label}</span>
       </div>
     </div>
   );
@@ -401,6 +410,7 @@ export function GameTable({
   introPhase,
   countdownSeconds,
   activeEmotes,
+  stickers,
   voice,
   cloudStats,
   busy,
@@ -656,7 +666,7 @@ export function GameTable({
     }
   };
 
-  const handleSendEmote = async (emoteId: EmoteId) => {
+  const handleSendEmote = async (emoteId: string) => {
     if (emoteCooldown) return;
     setEmoteMenuOpen(false);
     setEmoteCooldown(true);
@@ -1458,7 +1468,21 @@ export function GameTable({
                   aria-label="Pilih stiker reaksi"
                   className="absolute bottom-full left-0 mb-2 z-50 panel-card rounded-2xl p-2 shadow-2xl grid grid-cols-3 gap-1.5 w-[272px] sm:w-[300px]"
                 >
-                  {EMOTE_LIST.map((item) => (
+                  {(stickers && stickers.length > 0
+                    ? stickers
+                    : EMOTE_LIST.map((e) => ({
+                        id: e.id,
+                        label: e.text,
+                        emoji: e.emoji,
+                        imageUrl: null,
+                        tone: e.tone,
+                        isPremium: Boolean(e.premiumPackId),
+                        priceCoins: 0,
+                        priceIdr: 0,
+                        isActive: true,
+                        sortOrder: 0,
+                      }))
+                  ).map((item) => (
                     <button
                       key={item.id}
                       type="button"
@@ -1467,11 +1491,16 @@ export function GameTable({
                       onClick={() => void handleSendEmote(item.id)}
                       className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl bg-black/35 hover:bg-white/15 border border-white/10 transition"
                     >
-                      <span aria-hidden="true" className="text-lg leading-none">
-                        {item.emoji}
-                      </span>
-                      <span className="text-[10px] font-bold text-[var(--text-primary)] leading-tight">
-                        {item.text}
+                      {item.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.imageUrl} alt={item.label} className="w-7 h-7 object-contain" />
+                      ) : (
+                        <span aria-hidden="true" className="text-lg leading-none">
+                          {item.emoji}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-bold text-[var(--text-primary)] leading-tight truncate max-w-full">
+                        {item.label}
                       </span>
                     </button>
                   ))}

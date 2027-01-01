@@ -1,6 +1,6 @@
+import { resolvePurchasableItem } from '@/lib/cms/server';
 import { fulfillPaidItem, getMidtransConfig, verifyMidtransSignature } from '@/lib/payments/midtrans';
 import { jsonNoStore } from '@/lib/rooms/store';
-import { getShopItem } from '@/lib/shop/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<Response> {
     const isExpired = txStatus === 'expire';
 
     if (isPaid && order.status !== 'paid') {
-      const item = getShopItem(String(order.item_id));
+      const item = await resolvePurchasableItem(String(order.item_id));
       await supabase
         .from('orders')
         .update({

@@ -119,6 +119,10 @@ export interface RoomEmoteEvent {
   id: string;
   seatIndex: number;
   nickname: string;
-  emoteId: EmoteId;
+  emoteId: string;
+  label?: string;
+  emoji?: string;
+  imageUrl?: string | null;
+  tone?: string;
   sentAt: number;
 }

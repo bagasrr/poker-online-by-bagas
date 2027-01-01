@@ -14,9 +14,7 @@ import {
 import type { DominoSide } from '@/lib/games/domino-gaple/rules';
 import {
   type AvatarId,
-  type EmoteId,
   type RoomEmoteEvent,
-  isValidEmoteId,
 } from '@/lib/social/catalog';
 import {
   clearRoomSession,
@@ -73,7 +71,7 @@ interface UseRoomReturn {
   playCards: (cards: Card[]) => Promise<boolean>;
   playDominoTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
   passTurn: () => Promise<boolean>;
-  sendEmote: (emoteId: EmoteId) => Promise<boolean>;
+  sendEmote: (emoteId: string) => Promise<boolean>;
   leaveRoom: () => Promise<void>;
 }
 
@@ -105,7 +103,8 @@ export function useRoom(rawCode: string): UseRoomReturn {
     if (
       typeof candidate.id !== 'string' ||
       typeof candidate.seatIndex !== 'number' ||
-      !isValidEmoteId(candidate.emoteId)
+      typeof candidate.emoteId !== 'string' ||
+      !candidate.emoteId.trim()
     ) {
       return;
     }
@@ -114,6 +113,12 @@ export function useRoom(rawCode: string): UseRoomReturn {
       seatIndex: candidate.seatIndex,
       nickname: typeof candidate.nickname === 'string' ? candidate.nickname : 'Pemain',
       emoteId: candidate.emoteId,
+      ...(typeof candidate.label === 'string' ? { label: candidate.label } : {}),
+      ...(typeof candidate.emoji === 'string' ? { emoji: candidate.emoji } : {}),
+      ...(typeof candidate.imageUrl === 'string' || candidate.imageUrl === null
+        ? { imageUrl: candidate.imageUrl }
+        : {}),
+      ...(typeof candidate.tone === 'string' ? { tone: candidate.tone } : {}),
       sentAt: typeof candidate.sentAt === 'number' ? candidate.sentAt : Date.now(),
     };
     setActiveEmotes((prev) => ({ ...prev, [event.seatIndex]: event }));
@@ -146,18 +151,21 @@ export function useRoom(rawCode: string): UseRoomReturn {
     setPreview(null);
 
     if (next.roundNumber > 0) {
-      // Guest Mode: record stats locally in localStorage (logged-in accounts record server-side in public.player_stats)
-      const roundKey = `${next.roomCode}:${next.roundNumber}`;
-      const recordIfGuest = async (didWin: boolean) => {
-        const authHeader = await getOptionalAuthHeader();
-        if (!authHeader.Authorization) {
-          recordRoundResult(next.gameType, roundKey, didWin);
+      // Guest Mode: record stats locally ONLY for 100% PvP matches (never inflate winrate with Bot games)
+      const hasBots = next.players.some((p) => Boolean(p.isBot));
+      if (!hasBots) {
+        const roundKey = `${next.roomCode}:${next.roundNumber}`;
+        const recordIfGuest = async (didWin: boolean) => {
+          const authHeader = await getOptionalAuthHeader();
+          if (!authHeader.Authorization) {
+            recordRoundResult(next.gameType, roundKey, didWin);
+          }
+        };
+        if (next.status === 'finished') {
+          void recordIfGuest(next.winnerId === next.myPlayerId);
+        } else if (next.myFinishRank === 1 && next.status === 'playing') {
+          void recordIfGuest(true);
         }
-      };
-      if (next.status === 'finished') {
-        void recordIfGuest(next.winnerId === next.myPlayerId);
-      } else if (next.myFinishRank === 1 && next.status === 'playing') {
-        void recordIfGuest(true);
       }
     }
   }, []);
@@ -585,7 +593,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
   );
 
   const sendEmote = useCallback(
-    async (emoteId: EmoteId): Promise<boolean> => {
+    async (emoteId: string): Promise<boolean> => {
       if (!tokenRef.current) return false;
       try {
         const res = await fetch(`/api/rooms/${roomCode}/emote`, {

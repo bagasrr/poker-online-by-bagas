@@ -435,5 +435,23 @@
   - `graphify update .`: `731 nodes, 1974 edges, 35 communities`.
 - **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
 
+---
+
+## 2027-01-01 — Phase 4: Super-Admin Lifetime VIP, Portal Admin CMS (`/admin`), Privasi Email, Bot-Winrate Guard & Animasi Loading
+
+### 1. Permintaan & Persetujuan User
+- Upgrade akun `bagasramadhan239@gmail.com` menjadi **Admin + VIP Selamanya**.
+- Bangun Portal Admin `/admin` untuk CMS website, upload stiker berbayar/gratis, atur template toko berbayar, kelola pengguna/VIP, dan **sakelar aktif/nonaktif game yang berjalan**.
+- Pastikan **email pemain tetap privat** di meja (hanya `nickname` yang terlihat).
+- Pertandingan **vs Bot** tetap dicatat di Riwayat (`match_history.has_bots = true`), tetapi **tidak dihitung ke Winrate / Leaderboard PvP**.
+- Tambah **loading animation / modal box** dan animasi klaim koin saat fetch/POST/klaim hadiah.
+
+### 2. Implementasi & Verifikasi
+- **Migrasi Supabase Produksi (`20270101055214_phase4_admin_cms_lifetime_vip_and_bot_flag.sql`):** sudah diterapkan ke `Poker Online` (`hpnxuevtsqcwmkrzmmxb`); `bagasramadhan239@gmail.com` terverifikasi `role = 'admin'`, `is_lifetime_vip = true`, `club_pass_until = '2099-12-31 23:59:59+00'`, serta seluruh 5 tabel baru/terubah (`cms_shop_items`, `cms_stickers`, `match_history`, `profiles`, `site_settings`) terverifikasi `rowsecurity = true`.
+- **Server & API:** `src/lib/cms/types.ts`, `src/lib/cms/server.ts`, `src/app/api/config/route.ts`, `src/app/api/admin/{overview,settings,stickers,shop-items,upload,users}/route.ts`, `src/app/api/admin/rooms/[code]/route.ts`, `requireAdmin` (verifikasi `401` sebelum cek DB, dan cek `profiles.role === 'admin'`), `shouldCountForWinrate` di `src/lib/account/server.ts`, dan pembaruan `/api/rooms`, `/api/rooms/[code]/emote`, `/api/shop`, `/api/payments/{checkout,webhook}`.
+- **UI & Animasi:** `src/app/admin/page.tsx` (5 tab), `src/components/ActionFeedbackOverlay.tsx` (`LoadingModalOverlay`, `RewardBurstModal`, `InlineSpinner`), `.anim-modal-pop` & `.anim-coin-burst` di `globals.css`, serta integrasi CMS live & stiker gambar di `page.tsx`, `room/[code]/page.tsx`, `GameTable.tsx`, `DominoTable.tsx`, `LeaderboardModal.tsx`, `ShopModal.tsx`, `ProfileModal.tsx`, `RoundResultModal.tsx`, dan `AuthModal.tsx`.
+- **Hasil Verifikasi:** `npm run test` (**52/52 passed**, 12 file test termasuk `privacy.test.ts`), `typecheck`, `lint`, `build` (**0 warning**), `graphify update .` (`801 nodes, 2257 edges, 44 communities`); Playwright E2E (`/api/config` `200 OK` dengan 10 stiker & 7 item toko; **seluruh 11 endpoint admin ketat `401`** tanpa sesi; Desktop & Mobile `/` dan `/admin` guard nol overflow).
+- **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
+
 
 

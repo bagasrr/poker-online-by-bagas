@@ -1,4 +1,5 @@
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { getSiteSettings } from '@/lib/cms/server';
 import { getAppMode } from '@/lib/config/appMode';
 import { isServerLoginRequired } from '@/lib/config/authFlags';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
@@ -48,6 +49,20 @@ export async function POST(request: Request): Promise<Response> {
     const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
     const isPublic = body.isPublic === true;
     const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
+
+    const settings = await getSiteSettings();
+    if (settings.maintenanceMode && profile?.role !== 'admin') {
+      return jsonNoStore(
+        { error: 'Server sedang dalam pemeliharaan sementara. Coba lagi sebentar ya.' },
+        503,
+      );
+    }
+    if (!settings.enabledGames[gameType] && profile?.role !== 'admin') {
+      return jsonNoStore(
+        { error: 'Mode permainan ini sedang dinonaktifkan sementara oleh Admin.' },
+        403,
+      );
+    }
     const avatar =
       body.avatar !== undefined
         ? sanitizeAvatarId(body.avatar)

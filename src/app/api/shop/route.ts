@@ -1,12 +1,11 @@
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { getCmsShopItems, resolvePurchasableItem } from '@/lib/cms/server';
 import { jsonNoStore } from '@/lib/rooms/store';
 import {
   canEquipBombFx,
   canEquipTheme,
-  getShopItem,
   sanitizeBombFx,
   sanitizeTableTheme,
-  SHOP_CATALOG,
 } from '@/lib/shop/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -15,8 +14,11 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request): Promise<Response> {
   try {
     const user = await getAuthenticatedUser(request);
-    const profile = user ? await getOrCreateProfile(user).catch(() => null) : null;
-    return jsonNoStore({ catalog: SHOP_CATALOG, profile });
+    const [catalog, profile] = await Promise.all([
+      getCmsShopItems(false),
+      user ? getOrCreateProfile(user).catch(() => null) : Promise.resolve(null),
+    ]);
+    return jsonNoStore({ catalog, profile });
   } catch (err) {
     console.error('[GET /api/shop]', err);
     return jsonNoStore({ error: 'Gagal memuat katalog toko.' }, 500);
@@ -94,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
 
     if (action === 'buy-coins') {
       const itemId = typeof body.itemId === 'string' ? body.itemId.trim() : '';
-      const item = getShopItem(itemId);
+      const item = await resolvePurchasableItem(itemId);
       if (!item || item.priceCoins === null) {
         return jsonNoStore(
           { error: 'Item ini tidak dapat dibeli dengan FeltCoins. Gunakan pembayaran QRIS.' },
