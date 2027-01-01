@@ -376,5 +376,11 @@
 - `src/app/about/page.tsx` & `src/app/page.tsx`: halaman `/about` mobile-first bertema Classic Casino Dark Green + link `Tentang & Saran` di Beranda.
 - **Hasil Verifikasi:** `npm run test` (**34/34 passed**), `typecheck`, `lint`, `build` (`next@15.5.31`) exit 0; Playwright Desktop `1280×800` & Mobile `360×800` nol overflow + form Kotak Saran terverifikasi; `graphify update .` (`503 nodes, 1236 edges, 20 communities`). Commit lokal (menunggu konfirmasi user sebelum push ke `master`).
 
+---
+
+## 2027-01-01 — Phase 2AF.9: Setup Auto-Deploy Vercel via GitHub Actions (`master` & `main`)
+- **Kebutuhan:** Koneksi lokal ke `api.vercel.com` sedang timeout dan Vercel GitHub App belum aktif di repo; user meminta setup auto-deploy saat push ke `master`/`main`.
+- **Implementasi:** Membuat `.github/workflows/deploy-vercel.yml` (menjalankan `npm run test && typecheck && lint` lalu `vercel pull/build/deploy --prod` di runner GitHub), serta mengisi secret `VERCEL_ORG_ID` dan `VERCEL_PROJECT_ID` via `gh secret set`. Menunggu user mengisi `VERCEL_TOKEN` sekali di Terminal lalu konfirmasi push ke `master`.
+
 
 

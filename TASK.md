@@ -151,6 +151,7 @@
 - [x] **2AF.6** Tambah aturan **Bomb vs Single 2 langsung akhiri ronde** (direvisi ke standar Global di 2AF.7)
 - [x] **2AF.7** Revisi aturan Bomb ke **Standar Global Big Two** (`Four of a Kind` potong Single `2`, `Straight Flush` potong Single `2` & Pair `2`, lanjut *Free Turn* saat semua Pass) + tambah fitur **Rekomendasi Kartu Otomatis** (kartu naik ter-highlight saat giliranmu, langsung turun seketika bila klik kartu lain, plus tombol **`Saran`**) — commit lokal saja, tunggu konfirmasi user sebelum push ke `master`
 - [x] **2AF.8** Tambah halaman **`/about`** (info aplikasi, profil pengembang **Bagas Ramadhan / `bagasrr`**, tautan **KanjiPaham** & **Portfolio**, 4 saluran kontak & sosial media + tombol salin email, serta **Kotak Saran & Laporan Bug** terhubung ke `POST /api/feedback` → tabel Supabase `public.feedback` ber-RLS ketat) — commit lokal, tunggu konfirmasi user sebelum push ke `master`
+- [~] **2AF.9** Setup CI/CD auto-deploy Vercel via GitHub Actions (`.github/workflows/deploy-vercel.yml`) untuk push ke `master`/`main` + set secret `VERCEL_ORG_ID` & `VERCEL_PROJECT_ID` (menunggu `VERCEL_TOKEN` & konfirmasi push user)
 
 ### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
 - [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence
