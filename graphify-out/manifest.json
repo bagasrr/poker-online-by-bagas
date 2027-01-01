@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1798764932.2920692,
-    "seen": 1798764983.4979122,
-    "ast_hash": "3d1f19af02fb094e82bcb268c0aca2c6",
+    "mtime": 1798771540.3485246,
+    "seen": 1798771557.727006,
+    "ast_hash": "2e03deb37d91f67cd6aacf26a3ccfbde",
     "semantic_hash": ""
   },
   "src/app/room/[code]/page.tsx": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798724867.3092508,
-    "seen": 1798764983.497942,
-    "ast_hash": "5596ffa59222aae4cb5e8266e33e01a1",
+    "mtime": 1798771540.4120216,
+    "seen": 1798771557.727038,
+    "ast_hash": "72780addc5e4366252cd90d61deb4969",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "docs/contracts/api-and-realtime.md": {
-    "mtime": 1798721368.112841,
-    "seen": 1798721397.571724,
-    "ast_hash": "fb01666c63ca814f3be1b9a54d667b8c",
+    "mtime": 1798771540.3755798,
+    "seen": 1798771557.72704,
+    "ast_hash": "308d143312ef3e2106866f68a679ade8",
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798724756.778144,
-    "seen": 1798724772.609449,
-    "ast_hash": "809a09a2ef05af3f16363a2db51408c4",
+    "mtime": 1798771540.4553254,
+    "seen": 1798771557.72704,
+    "ast_hash": "b3d25113b308f4adaf57d56be35c1d61",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -303,6 +303,36 @@
     "mtime": 1798721169.957427,
     "seen": 1798721185.18935,
     "ast_hash": "786f6271014651301bf833ac5d8da02b",
+    "semantic_hash": ""
+  },
+  "src/app/about/page.tsx": {
+    "mtime": 1798771518.536997,
+    "seen": 1798771557.7269928,
+    "ast_hash": "7dea6be02a82579489e5510138f45aa8",
+    "semantic_hash": ""
+  },
+  "src/app/api/feedback/route.ts": {
+    "mtime": 1798771518.5132666,
+    "seen": 1798771557.726994,
+    "ast_hash": "a8fdcd636df9e3a7bd1e2df72d6bf7f7",
+    "semantic_hash": ""
+  },
+  "src/lib/feedback/__tests__/validate.test.ts": {
+    "mtime": 1798771518.482849,
+    "seen": 1798771557.727017,
+    "ast_hash": "45381d865b6d694875856868b6655099",
+    "semantic_hash": ""
+  },
+  "src/lib/feedback/validate.ts": {
+    "mtime": 1798771518.4570472,
+    "seen": 1798771557.7270179,
+    "ast_hash": "00bfe6a6a5ebc5b6b38495292f54ef1b",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20270101024352_create_feedback.sql": {
+    "mtime": 1798771445.2861862,
+    "seen": 1798771557.727034,
+    "ast_hash": "5ee94c8e82be1b605d74ae03f4cb7ec3",
     "semantic_hash": ""
   },
   "package-lock.json": {

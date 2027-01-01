@@ -150,6 +150,7 @@
 - [x] **2AF.5** Aktifkan tombol **`+ Tambah Bot`** di semua mode termasuk `prod` (menambah tepat 1 Bot acak per klik dengan nama & avatar unik, kartu Bot tetap tertutup di `prod`), verifikasi & deploy produksi Vercel
 - [x] **2AF.6** Tambah aturan **Bomb vs Single 2 langsung akhiri ronde** (direvisi ke standar Global di 2AF.7)
 - [x] **2AF.7** Revisi aturan Bomb ke **Standar Global Big Two** (`Four of a Kind` potong Single `2`, `Straight Flush` potong Single `2` & Pair `2`, lanjut *Free Turn* saat semua Pass) + tambah fitur **Rekomendasi Kartu Otomatis** (kartu naik ter-highlight saat giliranmu, langsung turun seketika bila klik kartu lain, plus tombol **`Saran`**) — commit lokal saja, tunggu konfirmasi user sebelum push ke `master`
+- [x] **2AF.8** Tambah halaman **`/about`** (info aplikasi, profil pengembang **Bagas Ramadhan / `bagasrr`**, tautan **KanjiPaham** & **Portfolio**, 4 saluran kontak & sosial media + tombol salin email, serta **Kotak Saran & Laporan Bug** terhubung ke `POST /api/feedback` → tabel Supabase `public.feedback` ber-RLS ketat) — commit lokal, tunggu konfirmasi user sebelum push ke `master`
 
 ### Phase 2B — Gelombang 2: Voice Chat di Meja (WebRTC Mesh Audio + Supabase Signaling)
 - [ ] **2B.1** Integrasi WebRTC Mesh Audio-Only di meja via Supabase Realtime Broadcast (`voice_signal`) + Presence

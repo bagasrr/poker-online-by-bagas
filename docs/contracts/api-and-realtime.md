@@ -177,3 +177,14 @@ export interface SanitizedRoomState {
   - Tersedia untuk Host di lobby pada semua mode (`prod`, `test`, `dev`).
   - Setiap klik menambahkan tepat **1 Bot acak** (nama & avatar unik yang belum dipakai di ruangan) ke kursi kosong pertama hingga 4/4 pemain.
   - Pada mode `prod` dan `test`, kartu tangan Bot tetap 100% tertutup (hanya tampil bagian belakang kartu) hingga ronde selesai.
+
+---
+
+## 8. Pembaruan Halaman `/about` & Kotak Saran (`POST /api/feedback`)
+
+- **Tabel Postgres `public.feedback`:**
+  - Kolom: `id bigint generated always as identity primary key`, `name text`, `category text check (category in ('saran','bug','fitur','lainnya'))`, `message text check (char_length(message) between 5 and 1000)`, `contact text`, `created_at timestamptz`.
+  - **RLS aktif penuh** dengan `revoke all` untuk `anon`/`authenticated`, dan `grant insert, select` khusus `service_role` (+ usage pada sequence `feedback_id_seq`).
+- **Endpoint `POST /api/feedback`:**
+  - Body: `{ "name"?: string, "category": "saran" | "bug" | "fitur" | "lainnya", "message": string, "contact"?: string }`
+  - Validasi panjang pesan `5–1000` karakter, cooldown anti-spam `15 detik` per IP (`429`), menyimpan ke `public.feedback` (atau memori lokal saat env Supabase kosong), dan mengembalikan `201 { ok: true, message }`.

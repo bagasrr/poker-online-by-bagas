@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ModeToggle } from "@/components/ModeToggle";
@@ -196,6 +197,13 @@ function HomeContent() {
         <header className="text-center space-y-2">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <p className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">Main Bareng Teman • Tanpa Login</p>
+            <Link
+              href="/about"
+              data-testid="about-link"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-black/35 hover:bg-black/50 text-[var(--text-primary)] border border-white/20 hover:border-[var(--accent-gold)]/50 transition"
+            >
+              Tentang &amp; Saran
+            </Link>
             <ModeToggle />
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
@@ -453,6 +461,14 @@ function HomeContent() {
             </div>
           )}
         </section>
+
+        <footer className="text-center text-xs text-[var(--text-muted)] pt-1 pb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <span>Dibuat oleh Bagas Ramadhan (bagasrr)</span>
+          <span>•</span>
+          <Link href="/about" className="text-[var(--accent-gold)] hover:underline font-semibold">
+            Tentang, Kontak &amp; Kotak Saran
+          </Link>
+        </footer>
       </div>
     </main>
   );

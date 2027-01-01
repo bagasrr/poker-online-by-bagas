@@ -363,5 +363,18 @@
   - Menambahkan **Rekomendasi Kartu Otomatis** di semua giliran pemain (membalas meja, pembuka `3♦`, maupun *Free Turn*): kartu rekomendasi otomatis ter-highlight naik seperti selected (dengan ring hijau emerald & badge `Saran: ...`), dan **seketika langsung turun** bila pemain memilih kartu lain atau membatalkan, plus tombol kecil **`Saran`** untuk memanggil ulang.
 - **Implementasi:** `combos.ts` (`canBeat` Pair 2 oleh Straight Flush), `engine.ts` (Global Free Turn + `cutTwo`), `bot.ts` (export pure `recommendMove`), `PlayingCard.tsx` (`recommended` highlight), `GameTable.tsx` (auto-lift sekali per giliran + instant drop saat klik kartu lain + tombol `Saran`), `engine.test.ts`, `page.tsx`, `docs/PRD.md`.
 
+---
+
+## 2027-01-01 — Phase 2AF.8: Halaman `/about` (Profil Pengembang, Kontak & Kotak Saran)
+
+### 1. Permintaan & Keputusan User
+- Menambah halaman `/about` dengan profil **Bagas Ramadhan (`bagasrr`)** diambil dari `https://kanjipaham.vercel.app/info`, tautan **KanjiPaham** & **Portfolio (`www.bagasrr.my.id`)**, 4 kontak sosial (LinkedIn, GitHub, Instagram, Email + tombol salin), serta **Kotak Saran** yang tersimpan aman ke tabel Supabase **`public.feedback`**.
+
+### 2. Implementasi
+- `supabase/migrations/20270101024352_create_feedback.sql`: tabel `public.feedback` (`bigint identity`, RLS aktif, 0 policy publik, `service_role` only) — sudah diterapkan ke project Supabase **Poker Online** (`hpnxuevtsqcwmkrzmmxb`).
+- `src/lib/feedback/validate.ts`, `__tests__/validate.test.ts`, `src/app/api/feedback/route.ts`: validasi input, cooldown 15d anti-spam, penyimpanan ke Supabase Postgres (fallback in-memory lokal).
+- `src/app/about/page.tsx` & `src/app/page.tsx`: halaman `/about` mobile-first bertema Classic Casino Dark Green + link `Tentang & Saran` di Beranda.
+- **Hasil Verifikasi:** `npm run test` (**34/34 passed**), `typecheck`, `lint`, `build` (`next@15.5.31`) exit 0; Playwright Desktop `1280×800` & Mobile `360×800` nol overflow + form Kotak Saran terverifikasi; `graphify update .` (`503 nodes, 1236 edges, 20 communities`). Commit lokal (menunggu konfirmasi user sebelum push ke `master`).
+
 
 
