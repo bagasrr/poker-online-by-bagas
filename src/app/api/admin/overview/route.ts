@@ -1,5 +1,7 @@
 import { requireAdmin } from '@/lib/account/server';
+import { buildPaginationMeta, parsePagination } from '@/lib/admin/pagination';
 import { getSiteSettings } from '@/lib/cms/server';
+import { isPaymentEnabled } from '@/lib/config/authFlags';
 import type { RoomState } from '@/lib/games/capsa-banting/types';
 import { jsonNoStore } from '@/lib/rooms/store';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
@@ -13,13 +15,19 @@ export async function GET(request: Request): Promise<Response> {
     const supabase = getSupabaseServerClient();
     if (!supabase) return jsonNoStore({ error: 'Database belum aktif.' }, 503);
 
-    const [
-      settings,
-      usersCountRes,
-      vipCountRes,
-      roomsRes,
-      feedbackRes,
-    ] = await Promise.all([
+    const { searchParams } = new URL(request.url);
+    const roomPage = parsePagination(searchParams, {
+      pageKey: 'roomPage',
+      pageSizeKey: 'roomPageSize',
+      defaultPageSize: 10,
+    });
+    const feedbackPage = parsePagination(searchParams, {
+      pageKey: 'feedbackPage',
+      pageSizeKey: 'feedbackPageSize',
+      defaultPageSize: 10,
+    });
+
+    const [settings, usersCountRes, vipCountRes, roomsRes, feedbackRes] = await Promise.all([
       getSiteSettings(),
       supabase.from('profiles').select('user_id', { count: 'exact', head: true }),
       supabase
@@ -28,14 +36,14 @@ export async function GET(request: Request): Promise<Response> {
         .or(`is_lifetime_vip.eq.true,club_pass_until.gt.${new Date().toISOString()}`),
       supabase
         .from('rooms')
-        .select('code, game_type, state, updated_at')
+        .select('code, game_type, state, updated_at', { count: 'exact' })
         .order('updated_at', { ascending: false })
-        .limit(40),
+        .range(roomPage.from, roomPage.to),
       supabase
         .from('feedback')
-        .select('id, name, contact, category, message, created_at')
+        .select('id, name, contact, category, message, created_at', { count: 'exact' })
         .order('created_at', { ascending: false })
-        .limit(30),
+        .range(feedbackPage.from, feedbackPage.to),
     ]);
 
     const rooms = (roomsRes.data ?? []).map((row) => {
@@ -61,16 +69,26 @@ export async function GET(request: Request): Promise<Response> {
       createdAt: String(row.created_at),
     }));
 
+    const roomsTotal = roomsRes.count ?? rooms.length;
+    const feedbackTotal = feedbackRes.count ?? feedbacks.length;
+
     return jsonNoStore({
       settings,
+      paymentEnabled: isPaymentEnabled(),
       metrics: {
         totalUsers: usersCountRes.count ?? 0,
         vipUsers: vipCountRes.count ?? 0,
-        activeRooms: rooms.length,
-        totalFeedback: feedbacks.length,
+        activeRooms: roomsTotal,
+        totalFeedback: feedbackTotal,
       },
       rooms,
+      roomsPagination: buildPaginationMeta(roomPage.page, roomPage.pageSize, roomsTotal),
       feedbacks,
+      feedbacksPagination: buildPaginationMeta(
+        feedbackPage.page,
+        feedbackPage.pageSize,
+        feedbackTotal,
+      ),
     });
   } catch (err) {
     console.error('[GET /api/admin/overview]', err);

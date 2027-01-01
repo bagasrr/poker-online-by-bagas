@@ -107,7 +107,28 @@ function fallbackStickers(): CmsSticker[] {
 
 export type CmsShopItemRecord = ShopItem & { isActive: boolean; sortOrder: number };
 
+// ponytail: per-instance 30s TTL cache + CDN s-maxage on /api/config; upgrade to Redis if strict cross-region instant invalidation is needed.
+const CMS_CACHE_TTL_MS = 30_000;
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+let settingsCache: CacheEntry<SiteSettings> | null = null;
+let activeStickersCache: CacheEntry<CmsSticker[]> | null = null;
+let activeShopItemsCache: CacheEntry<CmsShopItemRecord[]> | null = null;
+
+export function invalidateCmsCache(): void {
+  settingsCache = null;
+  activeStickersCache = null;
+  activeShopItemsCache = null;
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
+  const now = Date.now();
+  if (settingsCache && settingsCache.expiresAt > now) {
+    return settingsCache.value;
+  }
+
   const supabase = getSupabaseServerClient();
   if (!supabase) return DEFAULT_SITE_SETTINGS;
 
@@ -120,10 +141,17 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     .maybeSingle();
 
   if (error || !data) return DEFAULT_SITE_SETTINGS;
-  return mapSettingsRow(data as Record<string, unknown>);
+  const mapped = mapSettingsRow(data as Record<string, unknown>);
+  settingsCache = { value: mapped, expiresAt: now + CMS_CACHE_TTL_MS };
+  return mapped;
 }
 
 export async function getCmsStickers(includeInactive = false): Promise<CmsSticker[]> {
+  const now = Date.now();
+  if (!includeInactive && activeStickersCache && activeStickersCache.expiresAt > now) {
+    return activeStickersCache.value;
+  }
+
   const supabase = getSupabaseServerClient();
   if (!supabase) return fallbackStickers();
 
@@ -141,10 +169,19 @@ export async function getCmsStickers(includeInactive = false): Promise<CmsSticke
 
   const { data, error } = await query;
   if (error || !data) return fallbackStickers();
-  return data.map((row) => mapStickerRow(row as Record<string, unknown>));
+  const mapped = data.map((row) => mapStickerRow(row as Record<string, unknown>));
+  if (!includeInactive) {
+    activeStickersCache = { value: mapped, expiresAt: now + CMS_CACHE_TTL_MS };
+  }
+  return mapped;
 }
 
 export async function getCmsShopItems(includeInactive = false): Promise<CmsShopItemRecord[]> {
+  const now = Date.now();
+  if (!includeInactive && activeShopItemsCache && activeShopItemsCache.expiresAt > now) {
+    return activeShopItemsCache.value;
+  }
+
   const supabase = getSupabaseServerClient();
   if (!supabase) {
     return SHOP_CATALOG.map((item, idx) => ({
@@ -173,7 +210,11 @@ export async function getCmsShopItems(includeInactive = false): Promise<CmsShopI
       sortOrder: (idx + 1) * 10,
     }));
   }
-  return data.map((row) => mapShopItemRow(row as Record<string, unknown>));
+  const mapped = data.map((row) => mapShopItemRow(row as Record<string, unknown>));
+  if (!includeInactive) {
+    activeShopItemsCache = { value: mapped, expiresAt: now + CMS_CACHE_TTL_MS };
+  }
+  return mapped;
 }
 
 /**

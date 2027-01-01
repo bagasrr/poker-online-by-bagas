@@ -11,7 +11,7 @@ import {
   createRoom,
   generateRoomCode,
   jsonNoStore,
-  listPublicRooms,
+  listPublicRoomsPaginated,
   validateGameType,
   validateNickname,
   validateTurnTimer,
@@ -19,10 +19,16 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
-    const rooms = await listPublicRooms();
-    return jsonNoStore({ rooms });
+    const { searchParams } = new URL(request.url);
+    const offsetRaw = Number(searchParams.get('offset') ?? '0');
+    const limitRaw = Number(searchParams.get('limit') ?? '10');
+    const offset = Number.isFinite(offsetRaw) ? Math.max(0, Math.floor(offsetRaw)) : 0;
+    const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, Math.floor(limitRaw))) : 10;
+
+    const result = await listPublicRoomsPaginated({ offset, limit });
+    return jsonNoStore(result);
   } catch (err) {
     console.error('[GET /api/rooms]', err);
     return jsonNoStore({ error: 'Gagal memuat daftar ruangan aktif.' }, 500);

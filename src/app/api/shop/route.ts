@@ -1,5 +1,6 @@
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getCmsShopItems, resolvePurchasableItem } from '@/lib/cms/server';
+import { isPaymentEnabled } from '@/lib/config/authFlags';
 import { jsonNoStore } from '@/lib/rooms/store';
 import {
   canEquipBombFx,
@@ -18,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
       getCmsShopItems(false),
       user ? getOrCreateProfile(user).catch(() => null) : Promise.resolve(null),
     ]);
-    return jsonNoStore({ catalog, profile });
+    return jsonNoStore({ catalog, profile, paymentEnabled: isPaymentEnabled() });
   } catch (err) {
     console.error('[GET /api/shop]', err);
     return jsonNoStore({ error: 'Gagal memuat katalog toko.' }, 500);

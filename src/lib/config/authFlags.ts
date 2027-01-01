@@ -75,3 +75,11 @@ export function isServerLoginRequired(): boolean {
   if (!supabaseReady) return false;
   return parseFlag(process.env.NEXT_PUBLIC_REQUIRE_LOGIN, true);
 }
+
+/**
+ * Payment feature gate controlled by PAYMENT_ENABLE env var (default: false).
+ * When false, QRIS checkout is disabled and the UI shows "Maaf Pembayaran Belum Tersedia".
+ */
+export function isPaymentEnabled(envValue: string | undefined = process.env.PAYMENT_ENABLE): boolean {
+  return parseFlag(envValue, false);
+}

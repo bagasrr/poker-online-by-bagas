@@ -202,7 +202,19 @@
 - [x] **4.8** Tambah mode **Urut: Kombo** (`partitionCardsByCombo` & `sortCardsByCombo` di `combos.ts`, siklus tombol `Nilai → Kembang → Kombo`, pemisah grup halus di Desktop & ringkasan kombo di `GameTable.tsx`, unit test & Playwright Desktop/Mobile)
 - [x] **4.9** Integrasi **Google Identity Services (GIS) Popup** + `supabase.auth.signInWithIdToken` (`GoogleSignInButton.tsx`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`) agar layar login Google menampilkan brand **FeltCrew** (bukan `supabase.co`) secara gratis dengan fallback redirect otomatis
 
+### Phase 5 — Desktop 30° Diamond Table, Admin Sidebar + CRUD, Optimasi Query, Infinite Scroll, Kinetic Title, `PAYMENT_ENABLE` & `lucide-react` (Branch `development`)
+- [x] **5.1** Buat branch `development` & ubah CI/CD Vercel (`.github/workflows/deploy-vercel.yml`) agar **hanya deploy saat push Git tag `v*`** (bukan merge ke `master`)
+- [x] **5.2** Tambah env flag `PAYMENT_ENABLE` (default `false`), enforce `503` di `/api/payments/checkout`, ekspos di `/api/config` & `/api/shop`, serta popup **`"Maaf Pembayaran Belum Tersedia"`** di `ShopModal`
+- [x] **5.3** Install **`lucide-react`** & ganti ikon emotikon struktural di Navbar, Beranda, `GameTable`, `DominoTable`, Modal, `/about`, dan `/admin`
+- [x] **5.4** Bangun **`KineticGameTitle`** (Split-Flap / Vertical Letter Roll: `POKER BIG TWO` → `POKER TEXAS HOLDEM` → `DOMINO GAPLE`), rapikan Top Navbar dengan menu dropdown ringkas, dan terapkan CTA marketing strategist (`Main Sekarang — Gratis`, `Gabung Meja Publik`, `Buat Meja & Ajak Teman`)
+- [x] **5.5** Ubah layout meja **Desktop** (`Big Two` & `Domino Gaple`) menjadi **diamond / persegi miring `30°`** dengan 1 pemain di tiap 4 sisi (mobile tetap ringkas & bebas overflow)
+- [x] **5.6** Implementasi **Infinite Scroll** (awal `10`, muat berikutnya saat scroll via `IntersectionObserver`) untuk daftar **Ruangan Publik Aktif**
+- [x] **5.7** Optimasi database & query: migrasi index Supabase, caching TTL 30d + invalidasi pada CMS `/api/config`, serta pagination server-side di `/api/admin/{overview,users,stickers,shop-items}`
+- [x] **5.8** Redesign **Portal Admin (`/admin`)** menjadi dashboard sidebar profesional (zero emotikon, Bahasa Indonesia formal, client cache, pagination bar) dengan Detail View & form CRUD lengkap untuk CMS Website, Katalog Tema/Toko, dan Koleksi Stiker
+- [x] **5.9** Update kontrak docs, unit test, `typecheck`, `lint`, `build`, `graphify update .`, verifikasi Playwright (`1280×800` & `360×800`), dan commit lokal di branch `development`
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins
 - [ ] **4.3** Multi-Bahasa (`ID / EN`) & TURN Server untuk scale Voice Chat global
+- [ ] **6.1** Upgrade visual meja 3D interaktif menggunakan **Three.js** *(pending terakhir)*

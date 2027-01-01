@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { resolvePurchasableItem } from '@/lib/cms/server';
+import { isPaymentEnabled } from '@/lib/config/authFlags';
 import {
   createMidtransSnapTransaction,
   fulfillPaidItem,
@@ -16,6 +17,12 @@ export async function POST(request: Request): Promise<Response> {
     const user = await getAuthenticatedUser(request);
     if (!user) {
       return jsonNoStore({ error: 'Silakan masuk dengan akun Google terlebih dahulu.' }, 401);
+    }
+    if (!isPaymentEnabled()) {
+      return jsonNoStore(
+        { error: 'Maaf Pembayaran Belum Tersedia', code: 'PAYMENT_DISABLED' },
+        503,
+      );
     }
     const supabase = getSupabaseServerClient();
     if (!supabase) {

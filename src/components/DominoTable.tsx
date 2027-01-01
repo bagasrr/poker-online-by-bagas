@@ -1,5 +1,15 @@
 'use client';
 
+import {
+  Crown,
+  Globe,
+  Link2,
+  Lock,
+  Mic,
+  MicOff,
+  Smile,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { UseVoiceChatReturn } from '@/hooks/useVoiceChat';
 import {
@@ -251,8 +261,9 @@ export function DominoTable({
             Domino Gaple {state.roundNumber > 0 ? `• R${state.roundNumber}` : ''}
           </span>
           {state.hostIsVip && (
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-[var(--accent-gold)] text-[#0c2118] shrink-0">
-              👑 VIP
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-[var(--accent-gold)] text-[#0c2118] shrink-0">
+              <Crown className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+              <span>VIP</span>
             </span>
           )}
           <ModeToggle compact />
@@ -263,7 +274,7 @@ export function DominoTable({
             <button
               type="button"
               onClick={() => (voice.joined ? voice.toggleMicMute() : void voice.joinVoice())}
-              className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
                 voice.joined
                   ? voice.micMuted
                     ? 'bg-red-950/70 text-red-200 border-red-400/40'
@@ -271,7 +282,24 @@ export function DominoTable({
                   : 'bg-black/35 text-[var(--text-muted)] border-white/15 hover:text-white'
               }`}
             >
-              {voice.joined ? (voice.micMuted ? '🔇 Mic' : '🎙️ Live') : '🎙️ Voice'}
+              {voice.joined ? (
+                voice.micMuted ? (
+                  <>
+                    <MicOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Mic</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Live</span>
+                  </>
+                )
+              ) : (
+                <>
+                  <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Voice</span>
+                </>
+              )}
             </button>
           )}
           <button
@@ -284,8 +312,8 @@ export function DominoTable({
         </div>
       </header>
 
-      {/* Opponents Row */}
-      <div className="px-2.5 pt-2 pb-1 grid grid-cols-3 gap-1.5 max-w-3xl mx-auto w-full shrink-0">
+      {/* Mobile Opponents Row */}
+      <div className="px-2.5 pt-2 pb-1 grid grid-cols-3 gap-1.5 max-w-3xl mx-auto w-full shrink-0 md:hidden">
         {opponents.map((opp) => {
           const isTurn = isPlaying && state.currentTurnSeat === opp.seatIndex;
           const emote = activeEmotes[opp.seatIndex];
@@ -337,9 +365,11 @@ export function DominoTable({
                 className={voice.speakingPeers[opp.id] ? 'ring-emerald-400 ring-2' : ''}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold truncate">
-                  {opp.nickname}
-                  {opp.isVip ? ' 👑' : ''}
+                <p className="text-[11px] font-bold truncate flex items-center gap-1">
+                  <span className="truncate">{opp.nickname}</span>
+                  {opp.isVip && (
+                    <Crown className="w-3 h-3 text-[var(--accent-gold)] fill-current shrink-0" aria-hidden="true" />
+                  )}
                 </p>
                 <p className="text-[10px] text-[var(--text-muted)]">
                   {isLobby
@@ -356,9 +386,9 @@ export function DominoTable({
                   type="button"
                   onClick={() => void onKick(opp.id)}
                   aria-label={`Keluarkan ${opp.nickname}`}
-                  className="text-[10px] px-1.5 py-0.5 rounded bg-red-950/70 text-red-200 hover:bg-red-900"
+                  className="p-1 rounded bg-red-950/70 text-red-200 hover:bg-red-900"
                 >
-                  ✕
+                  <X className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -366,9 +396,87 @@ export function DominoTable({
         })}
       </div>
 
-      {/* Main Felt Arena */}
-      <main className="flex-1 min-h-0 px-2.5 sm:px-6 py-1.5 flex flex-col items-center justify-center max-w-5xl mx-auto w-full">
-        <div className="w-full h-full max-h-[420px] rounded-[2rem] casino-table-surface border-4 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between relative overflow-hidden">
+      {/* Main Felt Arena: Desktop 30°-Rotated Diamond + Mobile Classic Oval */}
+      <main className="relative flex-1 min-h-0 px-2.5 sm:px-6 py-1.5 flex items-center justify-center max-w-5xl mx-auto w-full">
+        {/* Desktop 30°-Rotated Diamond Table Surface */}
+        <div
+          data-testid="desktop-diamond-table"
+          aria-hidden="true"
+          className="hidden md:block pointer-events-none absolute w-[290px] h-[250px] lg:w-[345px] lg:h-[275px] casino-table-surface rounded-[42px] border-[6px] border-[var(--table-rail-border)]/90 rotate-[30deg] shadow-[0_24px_58px_rgba(0,0,0,0.58)]"
+        />
+
+        {/* Desktop 3-Side Opponents (Top, Left, Right) */}
+        {[
+          { opp: opponents[1], pos: 'top-1 left-1/2 -translate-x-1/2', testId: 'desktop-opp-top' },
+          { opp: opponents[0], pos: 'left-3 lg:left-6 top-1/2 -translate-y-1/2', testId: 'desktop-opp-left' },
+          { opp: opponents[2], pos: 'right-3 lg:right-6 top-1/2 -translate-y-1/2', testId: 'desktop-opp-right' },
+        ].map(({ opp, pos, testId }) => {
+          if (!opp) return null;
+          const isTurn = isPlaying && state.currentTurnSeat === opp.seatIndex;
+          const emote = activeEmotes[opp.seatIndex];
+          const emoteMeta = emote ? getEmoteMeta(emote.emoteId) : null;
+          return (
+            <div
+              key={opp.id}
+              data-testid={testId}
+              className={`hidden md:flex absolute ${pos} z-20 w-[168px] lg:w-[186px] rounded-xl px-2.5 py-2 border items-center gap-2 bg-black/50 backdrop-blur-sm ${
+                isTurn
+                  ? 'border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 bg-amber-500/20'
+                  : 'border-white/15'
+              }`}
+            >
+              {emote && (
+                <div
+                  className={`absolute -top-3 right-1 z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg flex items-center gap-1 ${
+                    emote.tone ?? emoteMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
+                  }`}
+                >
+                  {emote.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={emote.imageUrl} alt={emote.label ?? emote.emoteId} className="w-5 h-5 object-contain" />
+                  ) : (
+                    <span>{emote.emoji ?? emoteMeta?.emoji ?? '✨'}</span>
+                  )}
+                  <span>{emote.label ?? emoteMeta?.text ?? emote.emoteId}</span>
+                </div>
+              )}
+              <PlayerAvatar
+                avatar={opp.avatar}
+                avatarUrl={opp.avatarUrl}
+                alt={opp.nickname}
+                size="sm"
+                className={voice.speakingPeers[opp.id] ? 'ring-emerald-400 ring-2' : ''}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold truncate flex items-center gap-1">
+                  <span className="truncate">{opp.nickname}</span>
+                  {opp.isVip && (
+                    <Crown className="w-3 h-3 text-[var(--accent-gold)] fill-current shrink-0" aria-hidden="true" />
+                  )}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)]">
+                  {isLobby ? (opp.isHost ? 'Host' : opp.isBot ? 'Bot Siap' : 'Siap') : `${opp.cardCount} batu`}
+                </p>
+              </div>
+              {isLobby && isHost && opp.id !== state.myPlayerId && (
+                <button
+                  type="button"
+                  onClick={() => void onKick(opp.id)}
+                  aria-label={`Keluarkan ${opp.nickname}`}
+                  className="p-1 rounded bg-red-950/70 text-red-200 hover:bg-red-900"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+
+        <div className="relative z-10 w-full h-full max-h-[420px] md:max-w-[420px] md:max-h-[300px] rounded-[2rem] border-4 md:border-0 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible">
+          <div
+            aria-hidden="true"
+            className="md:hidden pointer-events-none absolute inset-0 casino-table-surface rounded-[2rem] -z-10"
+          />
           {/* Turn Spotlight Banner */}
           <div className="flex items-center justify-center gap-2 flex-wrap">
             {isPlaying && (
@@ -407,18 +515,29 @@ export function DominoTable({
                 <button
                   type="button"
                   onClick={() => void copyInviteLink()}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/20"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/20"
                 >
-                  📋 Salin Link Undangan
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Salin Link Undangan</span>
                 </button>
                 {isHost && (
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void onUpdateVisibility(!state.isPublic)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/20"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/20"
                   >
-                    {state.isPublic ? '🌐 Publik' : '🔒 Privat'}
+                    {state.isPublic ? (
+                      <>
+                        <Globe className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                        <span>Publik</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                        <span>Privat</span>
+                      </>
+                    )}
                   </button>
                 )}
                 {isHost && state.players.length < MAX_PLAYERS && (
@@ -578,9 +697,10 @@ export function DominoTable({
               <button
                 type="button"
                 onClick={() => setEmoteOpen((v) => !v)}
-                className="px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15"
               >
-                😹 Stiker
+                <Smile className="w-3.5 h-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+                <span>Stiker</span>
               </button>
               {emoteOpen && (
                 <div className="absolute bottom-11 right-0 z-30 w-56 rounded-2xl panel-card p-2 grid grid-cols-2 gap-1.5 shadow-2xl">

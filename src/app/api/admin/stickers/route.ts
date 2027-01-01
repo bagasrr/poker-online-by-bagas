@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/account/server';
-import { getCmsStickers } from '@/lib/cms/server';
+import { buildPaginationMeta, parsePagination } from '@/lib/admin/pagination';
+import { getCmsStickers, invalidateCmsCache } from '@/lib/cms/server';
 import { jsonNoStore } from '@/lib/rooms/store';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -17,8 +18,27 @@ function sanitizeSlug(raw: string): string {
 export async function GET(request: Request): Promise<Response> {
   const guard = await requireAdmin(request);
   if (!guard.ok) return jsonNoStore({ error: guard.error }, guard.status);
-  const stickers = await getCmsStickers(true);
-  return jsonNoStore({ stickers });
+
+  const { searchParams } = new URL(request.url);
+  const { page, pageSize, from, to } = parsePagination(searchParams, { defaultPageSize: 10 });
+  const q = searchParams.get('q')?.trim().toLowerCase() ?? '';
+  const statusFilter = searchParams.get('status') ?? 'all';
+
+  const all = await getCmsStickers(true);
+  const filtered = all.filter((item) => {
+    if (statusFilter === 'active' && !item.isActive) return false;
+    if (statusFilter === 'inactive' && item.isActive) return false;
+    if (q && !item.label.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) {
+      return false;
+    }
+    return true;
+  });
+
+  const stickers = filtered.slice(from, to + 1);
+  return jsonNoStore({
+    stickers,
+    pagination: buildPaginationMeta(page, pageSize, filtered.length),
+  });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -71,8 +91,9 @@ export async function POST(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal menambahkan stiker baru.' }, 500);
     }
 
+    invalidateCmsCache();
     const stickers = await getCmsStickers(true);
-    return jsonNoStore({ message: `Stiker "${label}" berhasil ditambahkan!`, stickers }, 201);
+    return jsonNoStore({ message: `Stiker "${label}" berhasil ditambahkan.`, stickers }, 201);
   } catch (err) {
     console.error('[POST /api/admin/stickers]', err);
     return jsonNoStore({ error: 'Gagal menambahkan stiker baru.' }, 500);
@@ -101,6 +122,12 @@ export async function PATCH(request: Request): Promise<Response> {
     else if (typeof body.imageUrl === 'string' && body.imageUrl.trim().startsWith('https://')) {
       updates.image_url = body.imageUrl.trim();
     }
+    if (typeof body.tone === 'string' && body.tone.trim()) {
+      updates.tone = body.tone.trim().slice(0, 120);
+    }
+    if (body.sortOrder !== undefined && Number.isFinite(Number(body.sortOrder))) {
+      updates.sort_order = Math.floor(Number(body.sortOrder));
+    }
     if (typeof body.isPremium === 'boolean') updates.is_premium = body.isPremium;
     if (typeof body.isActive === 'boolean') updates.is_active = body.isActive;
     if (body.priceCoins !== undefined) {
@@ -120,8 +147,9 @@ export async function PATCH(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal memperbarui stiker.' }, 500);
     }
 
+    invalidateCmsCache();
     const stickers = await getCmsStickers(true);
-    return jsonNoStore({ message: 'Stiker berhasil diperbarui!', stickers });
+    return jsonNoStore({ message: 'Stiker berhasil diperbarui.', stickers });
   } catch (err) {
     console.error('[PATCH /api/admin/stickers]', err);
     return jsonNoStore({ error: 'Gagal memperbarui stiker.' }, 500);
@@ -144,6 +172,7 @@ export async function DELETE(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal menghapus stiker.' }, 500);
     }
 
+    invalidateCmsCache();
     const stickers = await getCmsStickers(true);
     return jsonNoStore({ message: 'Stiker berhasil dihapus.', stickers });
   } catch (err) {

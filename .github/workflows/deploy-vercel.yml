@@ -2,9 +2,8 @@ name: Deploy Production to Vercel
 
 on:
   push:
-    branches:
-      - master
-      - main
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 concurrency:

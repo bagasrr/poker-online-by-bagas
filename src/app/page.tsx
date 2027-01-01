@@ -1,10 +1,30 @@
 'use client';
 
+import {
+  Bot,
+  Coins,
+  Gift,
+  Info,
+  Lightbulb,
+  Megaphone,
+  Menu,
+  Mic,
+  Play,
+  RefreshCw,
+  Settings,
+  ShoppingBag,
+  Smile,
+  Trophy,
+  Users,
+  Wrench,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LoadingModalOverlay } from '@/components/ActionFeedbackOverlay';
 import { AuthModal } from '@/components/AuthModal';
+import { KineticGameTitle } from '@/components/KineticGameTitle';
 import { LeaderboardModal } from '@/components/LeaderboardModal';
 import { ModeToggle } from '@/components/ModeToggle';
 import { AvatarPicker, PlayerAvatar } from '@/components/PlayerAvatar';
@@ -73,7 +93,12 @@ function HomeContent() {
   const [turnTimer, setTurnTimer] = useState<TurnTimerOption>(20);
   const [isPublic, setIsPublic] = useState(false);
   const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
+  const [publicTotal, setPublicTotal] = useState(0);
+  const [publicHasMore, setPublicHasMore] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(true);
+  const [loadingMoreRooms, setLoadingMoreRooms] = useState(false);
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const [paymentEnabled, setPaymentEnabled] = useState(false);
   const [stats, setStats] = useState<GameStats>({
     gamesPlayed: 0,
     gamesWon: 0,
@@ -89,37 +114,111 @@ function HomeContent() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [cmsCatalog, setCmsCatalog] = useState<ShopItem[]>([]);
   const resumedRef = useRef(false);
+  const publicSentinelRef = useRef<HTMLDivElement | null>(null);
+  const navMenuRef = useRef<HTMLDivElement | null>(null);
+  const publicRoomsCountRef = useRef(10);
 
   useEffect(() => {
-    fetch('/api/config', { cache: 'no-store' })
+    publicRoomsCountRef.current = Math.max(10, publicRooms.length);
+  }, [publicRooms.length]);
+
+  useEffect(() => {
+    if (!navMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (navMenuRef.current && !navMenuRef.current.contains(e.target as Node)) {
+        setNavMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [navMenuOpen]);
+
+  useEffect(() => {
+    fetch('/api/config')
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { settings?: SiteSettings; shopItems?: ShopItem[] } | null) => {
-        if (data?.settings) {
-          setSiteSettings(data.settings);
-          setGameType((cur) => {
-            if (data.settings!.enabledGames[cur]) return cur;
-            const firstEnabled = PLAYABLE_GAMES.find((g) => data.settings!.enabledGames[g.id]);
-            return firstEnabled ? firstEnabled.id : cur;
-          });
-        }
-        if (Array.isArray(data?.shopItems)) setCmsCatalog(data.shopItems);
-      })
+      .then(
+        (
+          data: {
+            settings?: SiteSettings;
+            shopItems?: ShopItem[];
+            paymentEnabled?: boolean;
+          } | null,
+        ) => {
+          if (data?.settings) {
+            setSiteSettings(data.settings);
+            setGameType((cur) => {
+              if (data.settings!.enabledGames[cur]) return cur;
+              const firstEnabled = PLAYABLE_GAMES.find((g) => data.settings!.enabledGames[g.id]);
+              return firstEnabled ? firstEnabled.id : cur;
+            });
+          }
+          if (Array.isArray(data?.shopItems)) setCmsCatalog(data.shopItems);
+          if (typeof data?.paymentEnabled === 'boolean') setPaymentEnabled(data.paymentEnabled);
+        },
+      )
       .catch(() => {});
   }, []);
 
-  const fetchPublicRooms = useCallback(async () => {
+  const fetchPublicRooms = useCallback(async (opts?: { append?: boolean; refreshCount?: number }) => {
+    const append = opts?.append === true;
+    const limit = append ? 10 : Math.min(50, Math.max(10, opts?.refreshCount ?? 10));
+    const offset = append ? publicRoomsCountRef.current : 0;
+
+    if (append) setLoadingMoreRooms(true);
     try {
-      const res = await fetch('/api/rooms', { cache: 'no-store' });
-      const data = (await res.json().catch(() => ({}))) as { rooms?: PublicRoomSummary[] };
+      const res = await fetch(`/api/rooms?offset=${offset}&limit=${limit}`, { cache: 'no-store' });
+      const data = (await res.json().catch(() => ({}))) as {
+        rooms?: PublicRoomSummary[];
+        total?: number;
+        hasMore?: boolean;
+      };
       if (res.ok && Array.isArray(data.rooms)) {
-        setPublicRooms(data.rooms);
+        const incoming = data.rooms;
+        setPublicRooms((prev) => {
+          if (!append) return incoming;
+          const seen = new Set(prev.map((r) => r.roomCode));
+          const merged = [...prev];
+          for (const rm of incoming) {
+            if (!seen.has(rm.roomCode)) {
+              seen.add(rm.roomCode);
+              merged.push(rm);
+            }
+          }
+          return merged;
+        });
+        setPublicTotal(typeof data.total === 'number' ? data.total : incoming.length);
+        setPublicHasMore(Boolean(data.hasMore));
       }
     } catch {
       // Ignore transient refresh failure
     } finally {
-      setLoadingRooms(false);
+      if (append) setLoadingMoreRooms(false);
+      else setLoadingRooms(false);
     }
   }, []);
+
+  useEffect(() => {
+    const sentinel = publicSentinelRef.current;
+    if (!sentinel || !publicHasMore || loadingMoreRooms || loadingRooms) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void fetchPublicRooms({ append: true });
+        }
+      },
+      { rootMargin: '140px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [fetchPublicRooms, loadingMoreRooms, loadingRooms, publicHasMore, publicRooms.length]);
 
   useEffect(() => {
     setNickname(getSavedNickname());
@@ -143,7 +242,7 @@ function HomeContent() {
     void fetchPublicRooms();
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void fetchPublicRooms();
+        void fetchPublicRooms({ refreshCount: publicRoomsCountRef.current });
       }
     }, 10_000);
     return () => clearInterval(timer);
@@ -415,162 +514,242 @@ function HomeContent() {
     document.getElementById('public-rooms')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleHeroPrimaryCta = () => {
+    setMobileTab('create');
+    const panel = document.getElementById('play-panel');
+    panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => {
+      document.getElementById('nickname-input')?.focus();
+    }, 220);
+  };
+
   return (
     <div className="min-h-[100dvh] w-full flex flex-col">
-      {/* Clean Top Navbar */}
-      <nav className="w-full max-w-4xl mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/feltcrew-logo.webp"
-            alt="FeltCrew"
-            width={480}
-            height={320}
-            decoding="async"
-            fetchPriority="high"
-            className="h-10 sm:h-12 w-auto object-contain shrink-0 select-none"
-          />
-          <ModeToggle compact />
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            data-testid="open-leaderboard-btn"
-            onClick={() => setLeaderboardOpen(true)}
-            className="relative px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold bg-black/30 hover:bg-black/45 text-[var(--text-primary)] border border-white/15 hover:border-[var(--accent-gold)]/50 transition"
-          >
-            <span>🏆</span>
-            <span className="hidden sm:inline ml-1">Rank</span>
-            {canClaimDaily && (
-              <span
-                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071913]"
-                aria-label="Bonus harian siap diklaim"
-              />
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="open-shop-btn"
-            onClick={() => setShopOpen(true)}
-            className="px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-[var(--accent-gold)] border border-[var(--accent-gold)]/40 transition"
-          >
-            <span>🛍️</span>
-            <span className="hidden sm:inline ml-1">Toko</span>
-          </button>
-          <Link
-            href="/about"
-            data-testid="about-link"
-            className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-black/30 hover:bg-black/45 text-[var(--text-primary)] border border-white/15 hover:border-[var(--accent-gold)]/45 transition"
-          >
-            Tentang
+      {/* Clean Frosted Top Navbar */}
+      <nav className="sticky top-0 z-30 w-full bg-[#061611]/80 backdrop-blur-md border-b border-white/10">
+        <div className="w-full max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 min-w-0 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/feltcrew-logo.webp"
+              alt="FeltCrew"
+              width={480}
+              height={320}
+              decoding="async"
+              fetchPriority="high"
+              className="h-9 sm:h-11 w-auto object-contain shrink-0 select-none"
+            />
           </Link>
-          {auth.profile?.role === 'admin' && (
-            <Link
-              href="/admin"
-              data-testid="admin-nav-link"
-              className="px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/45 transition"
-            >
-              <span>⚙️</span>
-              <span className="hidden sm:inline ml-1">Admin</span>
-            </Link>
-          )}
-          {auth.profile ? (
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              data-testid="open-profile-btn"
-              onClick={() => setProfileOpen(true)}
-              className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+              data-testid="open-leaderboard-btn"
+              onClick={() => setLeaderboardOpen(true)}
+              className="relative inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 hover:border-[var(--accent-gold)]/45 transition"
+              aria-label="Peringkat dan Bonus Harian"
             >
-              <PlayerAvatar
-                avatar={auth.profile.avatarPreset}
-                avatarUrl={auth.profile.avatarUrl}
-                alt={auth.profile.displayName}
-                size="xs"
-                className="ring-emerald-300"
-              />
-              <span className="max-w-[74px] truncate">{auth.profile.displayName}</span>
-              <span className="hidden sm:inline text-[11px] font-extrabold text-[var(--accent-gold)]">
-                🪙{auth.profile.coins.toLocaleString('id-ID')}
-              </span>
+              <Trophy className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+              <span className="hidden sm:inline">Peringkat</span>
+              {canClaimDaily && (
+                <span
+                  className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071913]"
+                  aria-label="Bonus harian siap diklaim"
+                />
+              )}
             </button>
-          ) : auth.flags.anyEnabled ? (
+
             <button
               type="button"
-              data-testid="open-auth-btn"
-              onClick={() => {
-                setAuthReason(null);
-                setAuthOpen(true);
-              }}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+              data-testid="open-shop-btn"
+              onClick={() => setShopOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 hover:border-[var(--accent-gold)]/45 transition"
+              aria-label="Toko Kosmetik"
             >
-              Masuk
+              <ShoppingBag className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+              <span className="hidden sm:inline">Toko</span>
             </button>
-          ) : null}
+
+            {auth.profile ? (
+              <button
+                type="button"
+                data-testid="open-profile-btn"
+                onClick={() => setProfileOpen(true)}
+                className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 border border-emerald-400/35 transition"
+              >
+                <PlayerAvatar
+                  avatar={auth.profile.avatarPreset}
+                  avatarUrl={auth.profile.avatarUrl}
+                  alt={auth.profile.displayName}
+                  size="xs"
+                  className="ring-emerald-300"
+                />
+                <span className="max-w-[70px] truncate">{auth.profile.displayName}</span>
+                <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--accent-gold)]">
+                  <Coins className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{auth.profile.coins.toLocaleString('id-ID')}</span>
+                </span>
+              </button>
+            ) : auth.flags.anyEnabled ? (
+              <button
+                type="button"
+                data-testid="open-auth-btn"
+                onClick={() => {
+                  setAuthReason(null);
+                  setAuthOpen(true);
+                }}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+              >
+                Masuk
+              </button>
+            ) : null}
+
+            <div className="relative" ref={navMenuRef}>
+              <button
+                type="button"
+                data-testid="nav-menu-btn"
+                aria-expanded={navMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Menu lainnya"
+                onClick={() => setNavMenuOpen((o) => !o)}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 transition"
+              >
+                {navMenuOpen ? (
+                  <X className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Menu className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+
+              {navMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="nav-menu-dropdown"
+                  className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#091f17] border border-white/15 shadow-2xl p-2 space-y-1 z-40"
+                >
+                  <Link
+                    href="/about"
+                    role="menuitem"
+                    data-testid="about-link"
+                    onClick={() => setNavMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[var(--text-primary)] hover:bg-white/10 transition"
+                  >
+                    <Info className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+                    <span>Tentang &amp; Kotak Saran</span>
+                  </Link>
+                  {auth.profile?.role === 'admin' && (
+                    <Link
+                      href="/admin"
+                      role="menuitem"
+                      data-testid="admin-nav-link"
+                      onClick={() => setNavMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-sky-200 hover:bg-sky-500/15 transition"
+                    >
+                      <Settings className="w-4 h-4 text-sky-300" aria-hidden="true" />
+                      <span>Portal Admin</span>
+                    </Link>
+                  )}
+                  <div className="pt-1.5 mt-1 border-t border-white/10 px-2 pb-1 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[var(--text-muted)]">Mode</span>
+                    <ModeToggle compact />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </nav>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-2 pb-6 space-y-4">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-3 pb-6 space-y-4">
         {siteSettings.maintenanceMode && (
           <div
             role="alert"
-            className="rounded-xl bg-rose-950/85 border border-rose-400/50 px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-rose-100"
+            className="rounded-xl bg-rose-950/85 border border-rose-400/50 px-4 py-2.5 flex items-center justify-center gap-2 text-center text-xs sm:text-sm font-bold text-rose-100"
           >
-            🛠️ FeltCrew sedang dalam pemeliharaan sementara. Beberapa permainan mungkin tertahan sebentar.
+            <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>FeltCrew sedang dalam pemeliharaan sementara. Beberapa permainan mungkin tertahan sebentar.</span>
           </div>
         )}
         {siteSettings.announcementEnabled && siteSettings.announcementText && (
           <div
             role="status"
             data-testid="cms-announcement-banner"
-            className="rounded-xl bg-amber-500/18 border border-[var(--accent-gold)]/55 px-4 py-2 text-center text-xs sm:text-sm font-bold text-amber-100"
+            className="rounded-xl bg-amber-500/15 border border-[var(--accent-gold)]/50 px-4 py-2 flex items-center justify-center gap-2 text-center text-xs sm:text-sm font-semibold text-amber-100"
           >
-            📢 {siteSettings.announcementText}
+            <Megaphone className="w-4 h-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+            <span>{siteSettings.announcementText}</span>
           </div>
         )}
 
-        {/* Tight Hero + Value Highlights */}
-        <header className="text-center space-y-2">
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+        {/* Marketing Strategist Hero + Kinetic Split-Flap Title + Clear Primary CTA */}
+        <header className="text-center space-y-3 pt-1">
+          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-gold)]/90">
+            Meja Kartu Online Bersama Teman
+          </p>
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight flex justify-center">
             {siteSettings.heroTitle === DEFAULT_SITE_SETTINGS.heroTitle ? (
-              <>
-                Main <span className="text-[var(--accent-gold)]">Big Two &amp; Gaple</span> Bareng Geng
-              </>
+              <KineticGameTitle />
             ) : (
               siteSettings.heroTitle
             )}
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-xl mx-auto">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-xl mx-auto leading-relaxed">
             {siteSettings.heroSubtitle}
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-xs font-semibold text-[var(--text-primary)]/90 pt-0.5">
-            <span>🎙️ Voice Chat di Meja</span>
-            <span className="text-white/25" aria-hidden="true">•</span>
-            <span>😹 Stiker Tengil</span>
-            <span className="text-white/25" aria-hidden="true">•</span>
-            <span>💡 Saran Kartu</span>
-            <span className="text-white/25" aria-hidden="true">•</span>
-            <span>🤖 +Bot Siap</span>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-1 max-w-md sm:max-w-none mx-auto">
+            <button
+              type="button"
+              data-testid="hero-primary-cta"
+              onClick={handleHeroPrimaryCta}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition shadow-[0_8px_24px_rgba(212,175,55,0.28)]"
+            >
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+              <span>Main Sekarang — Gratis</span>
+            </button>
+            <button
+              type="button"
+              data-testid="hero-secondary-cta"
+              onClick={jumpToPublicRooms}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/20 hover:border-emerald-400/50 transition"
+            >
+              <Users className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+              <span>Gabung Meja Publik</span>
+              {publicTotal > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">
+                  {publicTotal}
+                </span>
+              )}
+            </button>
           </div>
 
-          {publicRooms.length > 0 && (
-            <div className="pt-0.5">
-              <button
-                type="button"
-                onClick={jumpToPublicRooms}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                <span>{publicRooms.length} Meja Publik Terbuka →</span>
-              </button>
-            </div>
-          )}
+          <p className="text-[11px] text-[var(--text-muted)]/90">
+            Main bareng 4 teman • Voice chat di meja • Gratis tanpa install
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs font-medium text-[var(--text-primary)]/85 pt-0.5">
+            <span className="inline-flex items-center gap-1.5">
+              <Mic className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+              <span>Voice Chat di Meja</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Smile className="w-3.5 h-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+              <span>Stiker Ekspresif</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+              <span>Saran Kartu</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Bot className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+              <span>+Bot Siap</span>
+            </span>
+          </div>
         </header>
 
         {/* Compact 1-Row Identity Bar (Avatar + Nickname + Expandable Picker) */}
-        <section className="panel-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <section id="play-panel" className="panel-card rounded-2xl p-3.5 sm:p-4 space-y-3 scroll-mt-20">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
@@ -634,8 +813,9 @@ function HomeContent() {
                 </span>
               )}
               {auth.profile && (
-                <span className="font-extrabold text-[var(--accent-gold)]">
-                  🪙 {auth.profile.coins.toLocaleString('id-ID')}
+                <span className="inline-flex items-center gap-1 font-extrabold text-[var(--accent-gold)]">
+                  <Coins className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{auth.profile.coins.toLocaleString('id-ID')}</span>
                 </span>
               )}
               <span>
@@ -655,9 +835,10 @@ function HomeContent() {
                 <button
                   type="button"
                   onClick={() => setLeaderboardOpen(true)}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--accent-gold)] text-[#0c2118] text-[11px] font-extrabold hover:bg-[var(--accent-gold-hover)] transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--accent-gold)] text-[#0c2118] text-[11px] font-extrabold hover:bg-[var(--accent-gold-hover)] transition"
                 >
-                  🎁 Klaim Harian
+                  <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Klaim Harian</span>
                 </button>
               )}
               {canMigrateLocal ? (
@@ -767,7 +948,7 @@ function HomeContent() {
                 : 'text-[var(--text-muted)] hover:text-white'
             }`}
           >
-            Publik ({publicRooms.length})
+            Publik ({publicTotal})
           </button>
         </div>
 
@@ -901,7 +1082,7 @@ function HomeContent() {
               onClick={() => void handleCreateRoom()}
               className="w-full py-3 rounded-xl font-extrabold text-sm sm:text-base bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition shadow-lg"
             >
-              {busy ? 'Menyiapkan Ruangan...' : 'Buat Ruangan'}
+              {busy ? 'Menyiapkan Ruangan...' : 'Buat Meja & Ajak Teman'}
             </button>
           </div>
 
@@ -974,8 +1155,11 @@ function HomeContent() {
             <div>
               <h2 className="text-base sm:text-lg font-bold flex items-center gap-2">
                 <span>Ruangan Publik Aktif</span>
-                <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
-                  {publicRooms.length}
+                <span
+                  data-testid="public-rooms-total"
+                  className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35"
+                >
+                  {publicTotal}
                 </span>
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
@@ -984,10 +1168,11 @@ function HomeContent() {
             </div>
             <button
               type="button"
-              onClick={() => void fetchPublicRooms()}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition shrink-0"
+              onClick={() => void fetchPublicRooms({ refreshCount: publicRoomsCountRef.current })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition shrink-0"
             >
-              Segarkan
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Segarkan</span>
             </button>
           </div>
 
@@ -1006,50 +1191,74 @@ function HomeContent() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {publicRooms.map((rm) => (
-                <div
-                  key={rm.roomCode}
-                  data-testid={`public-room-${rm.roomCode}`}
-                  className="rounded-xl bg-black/30 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--accent-gold)]/50 transition"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <PlayerAvatar
-                      avatar={rm.hostAvatar}
-                      avatarUrl={rm.hostAvatarUrl}
-                      alt={rm.hostNickname}
-                      size="sm"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold truncate flex items-center gap-1.5">
-                        <span className="truncate">Meja {rm.hostNickname}</span>
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/10 text-[var(--accent-gold)] shrink-0">
-                          {rm.gameType === 'domino-gaple' ? 'Gaple' : 'Big Two'}
-                        </span>
-                      </p>
-                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-                        <span className="font-mono font-bold text-[var(--accent-gold)]">
-                          {rm.roomCode}
-                        </span>
-                        <span>•</span>
-                        <span>{rm.turnTimerSeconds === null ? 'Bebas' : `${rm.turnTimerSeconds}d`}</span>
-                        <span>•</span>
-                        <span className="text-emerald-300 font-semibold">
-                          {rm.playerCount}/{rm.maxPlayers} pemain
-                        </span>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {publicRooms.map((rm) => (
+                  <div
+                    key={rm.roomCode}
+                    data-testid={`public-room-${rm.roomCode}`}
+                    className="rounded-xl bg-black/30 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--accent-gold)]/50 transition"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <PlayerAvatar
+                        avatar={rm.hostAvatar}
+                        avatarUrl={rm.hostAvatarUrl}
+                        alt={rm.hostNickname}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold truncate flex items-center gap-1.5">
+                          <span className="truncate">Meja {rm.hostNickname}</span>
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/10 text-[var(--accent-gold)] shrink-0">
+                            {rm.gameType === 'domino-gaple' ? 'Gaple' : 'Big Two'}
+                          </span>
+                        </p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                          <span className="font-mono font-bold text-[var(--accent-gold)]">
+                            {rm.roomCode}
+                          </span>
+                          <span>•</span>
+                          <span>{rm.turnTimerSeconds === null ? 'Bebas' : `${rm.turnTimerSeconds}d`}</span>
+                          <span>•</span>
+                          <span className="text-emerald-300 font-semibold">
+                            {rm.playerCount}/{rm.maxPlayers} pemain
+                          </span>
+                        </div>
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void joinByCode(rm.roomCode)}
+                      className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 transition shrink-0"
+                    >
+                      Gabung
+                    </button>
                   </div>
+                ))}
+              </div>
+
+              <div
+                ref={publicSentinelRef}
+                data-testid="public-rooms-sentinel"
+                className="flex flex-col items-center justify-center gap-2 pt-1"
+              >
+                {publicHasMore ? (
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={() => void joinByCode(rm.roomCode)}
-                    className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 transition shrink-0"
+                    data-testid="load-more-rooms-btn"
+                    disabled={loadingMoreRooms}
+                    onClick={() => void fetchPublicRooms({ append: true })}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 border border-white/15 text-[var(--text-primary)] disabled:opacity-50 transition"
                   >
-                    Gabung
+                    {loadingMoreRooms ? 'Memuat ruangan berikutnya...' : 'Muat Lebih Banyak'}
                   </button>
-                </div>
-              ))}
+                ) : (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Semua ruangan publik telah ditampilkan ({publicRooms.length}/{publicTotal}).
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </section>
@@ -1110,6 +1319,7 @@ function HomeContent() {
           profile={auth.profile}
           accessToken={auth.accessToken}
           catalog={cmsCatalog}
+          paymentEnabled={paymentEnabled}
           onProfileUpdated={auth.refreshProfile}
           onRequireAuth={() => {
             setShopOpen(false);

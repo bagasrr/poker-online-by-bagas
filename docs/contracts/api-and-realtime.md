@@ -207,3 +207,21 @@ export interface SanitizedRoomState {
   - `POST /api/profile/avatar` (`multipart/form-data`, unggah foto profil custom ke bucket `avatars`).
   - `POST /api/stats/migrate` (migrasi satu kali statistik `localStorage` ke `public.player_stats`).
   - Pencatatan winrate akun berjalan **otomatis server-side** di `mutateRoom` saat ruangan bertransisi ke `status === 'finished'` (deduplikasi `roomCode:roundNumber`).
+
+---
+
+## 10. Pembaruan Fase 5 (Pagination, Infinite Scroll, Cache CMS & `PAYMENT_ENABLE`)
+
+- **`GET /api/rooms?offset=0&limit=10`:**
+  - Mendukung pagination *offset/limit* (`offset >= 0`, `limit` default `10`, maks `50`).
+  - Respons: `{ rooms: PublicRoomSummary[], total: number, offset: number, limit: number, hasMore: boolean }`.
+- **`PAYMENT_ENABLE` (default `false`):**
+  - `GET /api/config` & `GET /api/shop` menyertakan field boolean `paymentEnabled`.
+  - `POST /api/payments/checkout` menolak transaksi dengan HTTP `503` `{ error: "Maaf Pembayaran Belum Tersedia", code: "PAYMENT_DISABLED" }` saat `PAYMENT_ENABLE !== 'true'`.
+- **Cache Konfigurasi CMS (`GET /api/config`):**
+  - Header `Cache-Control: public, max-age=10, s-maxage=30, stale-while-revalidate=60` dipadukan dengan TTL cache server `30s` (`invalidateCmsCache()` dipanggil otomatis pada setiap mutasi admin settings/stickers/shop-items).
+- **Pagination Endpoint Admin (`GET /api/admin/*`, wajib JWT Admin):**
+  - `/api/admin/overview`: `roomPage`, `roomPageSize`, `feedbackPage`, `feedbackPageSize` → mengembalikan `roomsPagination`, `feedbacksPagination`, dan `paymentEnabled`.
+  - `/api/admin/users`: `page`, `pageSize`, `q` → mengembalikan `{ users, pagination }`.
+  - `/api/admin/stickers`: `page`, `pageSize`, `q`, `status` (`all | active | inactive`) → mengembalikan `{ stickers, pagination }`.
+  - `/api/admin/shop-items`: `page`, `pageSize`, `q`, `type` (`all | theme | sticker_pack | bomb_fx | club_pass`) → mengembalikan `{ items, pagination }`.

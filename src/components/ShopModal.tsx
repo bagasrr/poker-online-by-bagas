@@ -1,5 +1,14 @@
 'use client';
 
+import {
+  Check,
+  Coins,
+  CreditCard,
+  Crown,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { UserProfile } from '@/lib/account/server';
 import {
@@ -17,6 +26,7 @@ interface ShopModalProps {
   profile: UserProfile | null;
   accessToken: string | null;
   catalog?: ShopItem[];
+  paymentEnabled?: boolean;
   onProfileUpdated: () => Promise<void>;
   onRequireAuth: () => void;
   onClose: () => void;
@@ -26,6 +36,7 @@ export function ShopModal({
   profile,
   accessToken,
   catalog: initialCatalog,
+  paymentEnabled: initialPaymentEnabled = false,
   onProfileUpdated,
   onRequireAuth,
   onClose,
@@ -33,6 +44,8 @@ export function ShopModal({
   const [items, setItems] = useState<ShopItem[]>(
     initialCatalog && initialCatalog.length > 0 ? initialCatalog : SHOP_CATALOG,
   );
+  const [paymentEnabled, setPaymentEnabled] = useState<boolean>(initialPaymentEnabled);
+  const [paymentUnavailableOpen, setPaymentUnavailableOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [sandboxItem, setSandboxItem] = useState<ShopItem | null>(null);
   const [rewardBurst, setRewardBurst] = useState<{ title: string; subtitle: string } | null>(null);
@@ -40,12 +53,20 @@ export function ShopModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setPaymentEnabled(initialPaymentEnabled);
+  }, [initialPaymentEnabled]);
+
+  useEffect(() => {
     let active = true;
     fetch('/api/shop', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { catalog?: ShopItem[] } | null) => {
-        if (active && Array.isArray(data?.catalog) && data.catalog.length > 0) {
+      .then((data: { catalog?: ShopItem[]; paymentEnabled?: boolean } | null) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.catalog) && data.catalog.length > 0) {
           setItems(data.catalog);
+        }
+        if (typeof data.paymentEnabled === 'boolean') {
+          setPaymentEnabled(data.paymentEnabled);
         }
       })
       .catch(() => {});
@@ -122,6 +143,10 @@ export function ShopModal({
   };
 
   const handleQrisCheckout = async (item: ShopItem, confirmSandbox = false) => {
+    if (!paymentEnabled) {
+      setPaymentUnavailableOpen(true);
+      return;
+    }
     if (!profile || !accessToken) {
       onRequireAuth();
       return;
@@ -144,10 +169,15 @@ export function ShopModal({
       const data = (await res.json().catch(() => ({}))) as {
         mode?: 'sandbox' | 'midtrans';
         status?: string;
+        code?: string;
         redirectUrl?: string;
         message?: string;
         error?: string;
       };
+      if (res.status === 503 || data.code === 'PAYMENT_DISABLED') {
+        setPaymentUnavailableOpen(true);
+        return;
+      }
       if (!res.ok) {
         setError(data.error ?? 'Gagal membuka pembayaran QRIS.');
         return;
@@ -174,36 +204,39 @@ export function ShopModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="shop-modal-title"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-    >
+    <>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="shop-modal-title"
+        className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      >
       <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5 anim-modal-pop">
         <header className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)]">
-              Toko Kosmetik &amp; VIP
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)] flex items-center gap-1.5">
+              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Toko Kosmetik &amp; VIP</span>
             </p>
             <h2 id="shop-modal-title" className="text-xl font-extrabold mt-0.5">
               Buat Mejamu Makin Berkelas
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Saldo kamu:{' '}
-              <strong className="text-[var(--accent-gold)]">
-                🪙 {(profile?.coins ?? 0).toLocaleString('id-ID')} FeltCoins
-              </strong>{' '}
-              • 100% hiburan kosmetik, tanpa judi uang asli.
+            <p className="text-xs text-[var(--text-muted)] mt-0.5 flex flex-wrap items-center gap-1">
+              <span>Saldo kamu:</span>
+              <strong className="text-[var(--accent-gold)] inline-flex items-center gap-1">
+                <Coins className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{(profile?.coins ?? 0).toLocaleString('id-ID')} FeltCoins</span>
+              </strong>
+              <span>• 100% hiburan kosmetik, tanpa judi uang asli.</span>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold shrink-0"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </header>
 
@@ -254,8 +287,9 @@ export function ShopModal({
           <section className="rounded-2xl bg-gradient-to-br from-amber-500/25 via-yellow-600/15 to-black/60 border border-[var(--accent-gold)]/60 p-4 sm:p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
-                  {clubPassItem.badge} • HOST-HALO EFFECT
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
+                  <Crown className="w-3 h-3" aria-hidden="true" />
+                  <span>{clubPassItem.badge} • HOST-HALO EFFECT</span>
                 </span>
                 <h3 className="text-lg font-extrabold">{clubPassItem.name}</h3>
                 <p className="text-xs text-amber-100/90 leading-relaxed max-w-md">
@@ -269,11 +303,22 @@ export function ShopModal({
                 </p>
                 <button
                   type="button"
+                  data-testid="shop-qris-club-pass-btn"
                   disabled={busyId !== null}
                   onClick={() => void handleQrisCheckout(clubPassItem)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition shadow-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition shadow-lg"
                 >
-                  {isVip ? '👑 Perpanjang via QRIS' : 'Aktifkan via QRIS / e-Wallet'}
+                  {isVip ? (
+                    <>
+                      <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Perpanjang via QRIS</span>
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Aktifkan via QRIS / e-Wallet</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -290,9 +335,16 @@ export function ShopModal({
             type="button"
             disabled={!profile || profile.equippedTheme === 'classic-green' || busyId !== null}
             onClick={() => void handleEquip({ themeId: 'classic-green' })}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 disabled:opacity-50 transition"
           >
-            {profile?.equippedTheme === 'classic-green' ? 'Terpasang ✓' : 'Pasang'}
+            {profile?.equippedTheme === 'classic-green' ? (
+              <>
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Terpasang</span>
+              </>
+            ) : (
+              'Pasang'
+            )}
           </button>
         </section>
 
@@ -318,8 +370,18 @@ export function ShopModal({
                       {item.badge}
                     </span>
                     {owned && (
-                      <span className="text-[10px] font-extrabold text-emerald-300">
-                        {isVip && !inventory.includes(item.id) ? 'VIP Terbuka' : 'Dimiliki ✓'}
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-300">
+                        {isVip && !inventory.includes(item.id) ? (
+                          <>
+                            <Sparkles className="w-3 h-3" aria-hidden="true" />
+                            <span>VIP Terbuka</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                            <span>Dimiliki</span>
+                          </>
+                        )}
                       </span>
                     )}
                   </div>
@@ -340,13 +402,21 @@ export function ShopModal({
                               : { bombFxId: item.bombFxId },
                           )
                         }
-                        className="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-55 transition"
+                        className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-55 transition"
                       >
-                        {isEquipped ? 'Sedang Terpasang ✓' : 'Pasang Sekarang'}
+                        {isEquipped ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Sedang Terpasang</span>
+                          </>
+                        ) : (
+                          'Pasang Sekarang'
+                        )}
                       </button>
                     ) : (
-                      <span className="flex-1 text-center py-2 rounded-xl text-xs font-bold bg-black/35 text-emerald-200 border border-emerald-400/30">
-                        Aktif di Meja ✓
+                      <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-bold bg-black/35 text-emerald-200 border border-emerald-400/30">
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Aktif di Meja</span>
                       </span>
                     )
                   ) : (
@@ -356,18 +426,21 @@ export function ShopModal({
                           type="button"
                           disabled={busyId !== null}
                           onClick={() => void handleBuyWithCoins(item)}
-                          className="flex-1 py-2 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition"
+                          className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition"
                         >
-                          🪙 {item.priceCoins.toLocaleString('id-ID')}
+                          <Coins className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{item.priceCoins.toLocaleString('id-ID')}</span>
                         </button>
                       )}
                       <button
                         type="button"
+                        data-testid={`shop-qris-${item.id}`}
                         disabled={busyId !== null}
                         onClick={() => void handleQrisCheckout(item)}
-                        className="px-3 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/25 disabled:opacity-50 transition"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/25 disabled:opacity-50 transition"
                       >
-                        QRIS {formatIdr(item.priceIdr)}
+                        <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>QRIS {formatIdr(item.priceIdr)}</span>
                       </button>
                     </>
                   )}
@@ -376,6 +449,7 @@ export function ShopModal({
             );
           })}
         </section>
+      </div>
       </div>
       <LoadingModalOverlay
         open={busyId !== null}
@@ -388,6 +462,38 @@ export function ShopModal({
         subtitle={rewardBurst?.subtitle}
         onClose={() => setRewardBurst(null)}
       />
-    </div>
+      {paymentUnavailableOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-unavailable-title"
+          data-testid="payment-unavailable-modal"
+          className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-sm panel-card rounded-2xl p-6 text-center space-y-4 shadow-2xl anim-modal-pop">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/45 flex items-center justify-center text-[var(--accent-gold)]">
+              <CreditCard className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 id="payment-unavailable-title" className="text-lg font-extrabold text-[var(--text-primary)]">
+                Maaf Pembayaran Belum Tersedia
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+                Layanan pembayaran QRIS sedang dinonaktifkan sementara. Kamu tetap bisa membuka item
+                pilihanmu menggunakan saldo FeltCoins dari bonus harian dan misi bermain.
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="payment-unavailable-close-btn"
+              onClick={() => setPaymentUnavailableOpen(false)}
+              className="w-full py-2.5 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition"
+            >
+              Mengerti
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

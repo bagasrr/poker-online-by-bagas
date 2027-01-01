@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/account/server';
-import { getCmsShopItems } from '@/lib/cms/server';
+import { buildPaginationMeta, parsePagination } from '@/lib/admin/pagination';
+import { getCmsShopItems, invalidateCmsCache } from '@/lib/cms/server';
 import { jsonNoStore } from '@/lib/rooms/store';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -19,8 +20,26 @@ function sanitizeSlug(raw: string): string {
 export async function GET(request: Request): Promise<Response> {
   const guard = await requireAdmin(request);
   if (!guard.ok) return jsonNoStore({ error: guard.error }, guard.status);
-  const items = await getCmsShopItems(true);
-  return jsonNoStore({ items });
+
+  const { searchParams } = new URL(request.url);
+  const { page, pageSize, from, to } = parsePagination(searchParams, { defaultPageSize: 10 });
+  const q = searchParams.get('q')?.trim().toLowerCase() ?? '';
+  const typeFilter = searchParams.get('type') ?? 'all';
+
+  const all = await getCmsShopItems(true);
+  const filtered = all.filter((item) => {
+    if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+    if (q && !item.name.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) {
+      return false;
+    }
+    return true;
+  });
+
+  const items = filtered.slice(from, to + 1);
+  return jsonNoStore({
+    items,
+    pagination: buildPaginationMeta(page, pageSize, filtered.length),
+  });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -76,8 +95,9 @@ export async function POST(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal menambahkan item toko.' }, 500);
     }
 
+    invalidateCmsCache();
     const items = await getCmsShopItems(true);
-    return jsonNoStore({ message: `"${name}" berhasil ditambahkan ke Toko!`, items }, 201);
+    return jsonNoStore({ message: `"${name}" berhasil ditambahkan ke Toko.`, items }, 201);
   } catch (err) {
     console.error('[POST /api/admin/shop-items]', err);
     return jsonNoStore({ error: 'Gagal menambahkan item toko.' }, 500);
@@ -96,13 +116,30 @@ export async function PATCH(request: Request): Promise<Response> {
     if (!id) return jsonNoStore({ error: 'ID item wajib diisi.' }, 400);
 
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (typeof body.type === 'string' && VALID_TYPES.has(body.type)) {
+      updates.type = body.type;
+    }
     if (typeof body.name === 'string' && body.name.trim().length >= 3) {
       updates.name = body.name.trim().slice(0, 60);
     }
     if (typeof body.tagline === 'string') updates.tagline = body.tagline.trim().slice(0, 90);
     if (typeof body.description === 'string') updates.description = body.description.trim().slice(0, 240);
     if (typeof body.badge === 'string') updates.badge = body.badge.trim().slice(0, 24);
-    if (body.priceCoins === null) updates.price_coins = null;
+    if (typeof body.previewGradient === 'string' && body.previewGradient.trim()) {
+      updates.preview_gradient = body.previewGradient.trim().slice(0, 120);
+    }
+    if (body.themeId === null) updates.theme_id = null;
+    else if (typeof body.themeId === 'string') updates.theme_id = body.themeId.trim() || null;
+    if (body.bombFxId === null) updates.bomb_fx_id = null;
+    else if (typeof body.bombFxId === 'string') updates.bomb_fx_id = body.bombFxId.trim() || null;
+    if (body.clubPassDays === null || body.clubPassDays === '') updates.club_pass_days = null;
+    else if (body.clubPassDays !== undefined && Number.isFinite(Number(body.clubPassDays))) {
+      updates.club_pass_days = Math.max(1, Math.floor(Number(body.clubPassDays)));
+    }
+    if (body.sortOrder !== undefined && Number.isFinite(Number(body.sortOrder))) {
+      updates.sort_order = Math.floor(Number(body.sortOrder));
+    }
+    if (body.priceCoins === null || body.priceCoins === '') updates.price_coins = null;
     else if (body.priceCoins !== undefined) {
       updates.price_coins = Math.max(0, Math.floor(Number(body.priceCoins) || 0));
     }
@@ -117,8 +154,9 @@ export async function PATCH(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal memperbarui item toko.' }, 500);
     }
 
+    invalidateCmsCache();
     const items = await getCmsShopItems(true);
-    return jsonNoStore({ message: 'Item toko berhasil diperbarui!', items });
+    return jsonNoStore({ message: 'Item toko berhasil diperbarui.', items });
   } catch (err) {
     console.error('[PATCH /api/admin/shop-items]', err);
     return jsonNoStore({ error: 'Gagal memperbarui item toko.' }, 500);
@@ -141,6 +179,7 @@ export async function DELETE(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal menghapus item toko.' }, 500);
     }
 
+    invalidateCmsCache();
     const items = await getCmsShopItems(true);
     return jsonNoStore({ message: 'Item toko berhasil dihapus.', items });
   } catch (err) {

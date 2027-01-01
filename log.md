@@ -503,5 +503,35 @@
 - **Hasil Verifikasi:** `npm run test` (**59/59 passed**, 13 file test), `typecheck`, `lint`, `build` (**0 warning**), dan `graphify update .` (`831 nodes, 2342 edges, 43 communities`).
 - **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
 
+---
+
+## 2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`)
+
+### 1. Permintaan User (12 Poin)
+1. Meja desktop berbentuk diamond/persegi miring `30°` dengan 1 pemain di tiap sisi (mobile tetap aman).
+2. Redesign `/admin` dengan sidebar dashboard profesional (minim emotikon, wording formal Bahasa Indonesia).
+3. Detail View & CRUD form lengkap untuk setiap tema/produk, stiker, dan CMS website di `/admin`.
+4. Optimasi fetching data: caching, database indexing, dan server-side pagination di `/admin`.
+5. Infinite scroll untuk daftar **Ruangan Publik Aktif** (awal `10`, muat lagi saat scroll).
+6. Audit homepage & CTA marketing strategist + judul animasi **Split-Flap / Vertical Letter Roll** (`POKER BIG TWO` → `POKER TEXAS HOLDEM` → `DOMINO GAPLE` tanpa `POKER`).
+7. Env flag `PAYMENT_ENABLE` (default `false`); bila `false` tampilkan popup **`"Maaf Pembayaran Belum Tersedia"`**.
+8. Rapikan Top Navbar agar tidak penuh tombol.
+9. Audit UI/UX & ganti ikon emotikon struktural dengan React icons (**`lucide-react`**).
+10. Gunakan branch **`development`** (buat dari `master`).
+11. Pipeline Vercel hanya terpicu saat push Git tag **`v*`** (bukan merge ke `master`).
+12. Upgrade visual 3D **Three.js** dicatat sebagai item backlog pending terakhir.
+
+### 2. Konfirmasi User
+- Menyetujui seluruh rancangan & CTA rekomendasi marketing strategist (`Main Sekarang — Gratis`, `Gabung Meja Publik`, `Buat Meja & Ajak Teman`).
+- Memilih **`lucide-react`** untuk library ikon.
+- Menyetujui pola tag deploy **`v*`**.
+- Meminta `public/Emerald FeltCrew Casino Emblem.png` **tidak dihapus** (tetap disimpan).
+- Status: **Selesai & Terverifikasi di branch `development`** (Commit #1 lokal).
+
+### 3. Laporan Penyelesaian Phase 5
+- **Migrasi Supabase Produksi (`20270101160000_phase5_indexes_and_query_optimization.sql`):** berhasil diterapkan ke `Poker Online` (`hpnxuevtsqcwmkrzmmxb`) menambah index pagination untuk `rooms`, `profiles`, `cms_stickers`, `cms_shop_items`, dan `orders`.
+- **Implementasi Utama:** `.github/workflows/deploy-vercel.yml` (tag-only `v*`), `lucide-react`, `isPaymentEnabled()` + `ShopModal` `payment-unavailable-modal` (di luar `backdrop-blur-sm` parent), `KineticGameTitle` + `flap-roll`, navbar menu dropdown + CTA marketing strategist, meja desktop **diamond `30°`** (`GameTable.tsx` & `DominoTable.tsx` dengan layer felt mobile terpisah), infinite scroll `listPublicRoomsPaginated` (`offset`, `limit=10`, `total`, `hasMore`), TTL cache + `invalidateCmsCache()` + `Cache-Control: s-maxage=30` di `/api/config`, pagination admin (`src/lib/admin/pagination.ts`), serta redesign `/admin` sidebar dashboard + `AdminCrudDrawers.tsx` (zero emotikon).
+- **Verifikasi:** `npm run test` (**64/64 passed**, 14 file), `typecheck`, `lint`, `next build` (**0 warning**), Playwright Desktop `1280×800` & Mobile `360×800` (**0 console error, 0 overflow**, `rotate: 30deg` terverifikasi visual di Big Two & Domino Gaple, infinite scroll `10→12`, popup `"Maaf Pembayaran Belum Tersedia"` jernih, seluruh 5 endpoint admin `401`).
+
 
 

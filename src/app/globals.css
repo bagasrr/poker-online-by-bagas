@@ -532,6 +532,26 @@ body {
   animation: coin-burst 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes flap-roll {
+  0% {
+    transform: perspective(260px) rotateX(-78deg) translateY(-6px);
+    opacity: 0.25;
+  }
+  58% {
+    transform: perspective(260px) rotateX(10deg) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(260px) rotateX(0deg) translateY(0);
+    opacity: 1;
+  }
+}
+
+.anim-flap-roll {
+  transform-origin: center top;
+  animation: flap-roll 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-countdown-pop,
   .anim-shuffle-left,
@@ -553,7 +573,8 @@ body {
   .anim-timer-urgent,
   .anim-emote-pop,
   .anim-modal-pop,
-  .anim-coin-burst {
+  .anim-coin-burst,
+  .anim-flap-roll {
     animation: none;
   }
 }

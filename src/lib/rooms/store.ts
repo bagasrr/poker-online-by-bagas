@@ -172,13 +172,30 @@ export async function touchPlayerHeartbeat(
   return { ok: true, alive: true };
 }
 
+export interface PaginatedPublicRoomsResult {
+  rooms: PublicRoomSummary[];
+  total: number;
+  offset: number;
+  limit: number;
+  hasMore: boolean;
+}
+
 /**
- * Lists active public rooms currently waiting for players in lobby.
+ * Lists active public rooms currently waiting for players in lobby with offset/limit pagination.
  * Reconciles and purges abandoned rooms automatically; NEVER returns hands or tokens.
  */
-export async function listPublicRooms(now = Date.now()): Promise<PublicRoomSummary[]> {
+export async function listPublicRoomsPaginated(options?: {
+  offset?: number;
+  limit?: number;
+  now?: number;
+}): Promise<PaginatedPublicRoomsResult> {
+  const now = options?.now ?? Date.now();
+  const offset = Math.max(0, Math.floor(options?.offset ?? 0));
+  const limit = Math.min(50, Math.max(1, Math.floor(options?.limit ?? 10)));
+
   await cleanupStaleRooms(now);
 
+  // ponytail: reconciles up to 120 recent rooms in app code; promote is_public & status columns if >120 concurrent lobbies.
   const supabase = getSupabaseServerClient();
   let candidates: RoomState[] = [];
   if (!supabase) {
@@ -188,7 +205,7 @@ export async function listPublicRooms(now = Date.now()): Promise<PublicRoomSumma
       .from('rooms')
       .select('state')
       .order('updated_at', { ascending: false })
-      .limit(50);
+      .limit(120);
 
     if (error) throw new Error(`Gagal memuat daftar ruangan: ${error.message}`);
     candidates = (data ?? [])
@@ -235,10 +252,25 @@ export async function listPublicRooms(now = Date.now()): Promise<PublicRoomSumma
   }
 
   // Show rooms closest to starting (3/4, 2/4, 1/4) first, then newest
-  return summaries.sort((a, b) => {
+  summaries.sort((a, b) => {
     if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
     return b.createdAt - a.createdAt;
   });
+
+  const total = summaries.length;
+  const pageRooms = summaries.slice(offset, offset + limit);
+  return {
+    rooms: pageRooms,
+    total,
+    offset,
+    limit,
+    hasMore: offset + pageRooms.length < total,
+  };
+}
+
+export async function listPublicRooms(now = Date.now()): Promise<PublicRoomSummary[]> {
+  const res = await listPublicRoomsPaginated({ offset: 0, limit: 50, now });
+  return res.rooms;
 }
 
 export async function createRoom(room: RoomState): Promise<RoomState> {

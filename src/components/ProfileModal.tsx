@@ -1,5 +1,6 @@
 'use client';
 
+import { Coins, Crown, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CloudGameStats, MatchHistoryEntry, UserProfile } from '@/lib/account/server';
 import { getRankTier } from '@/lib/economy/feltcoins';
@@ -153,16 +154,18 @@ export function ProfileModal({
                   {tier.badge} {tier.name}
                 </span>
                 {profile.isVip && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
-                    {profile.isLifetimeVip ? '👑 VIP SELAMANYA' : '👑 CLUB PASS VIP'}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
+                    <Crown className="w-3 h-3 fill-current" aria-hidden="true" />
+                    <span>{profile.isLifetimeVip ? 'VIP SELAMANYA' : 'CLUB PASS VIP'}</span>
                   </span>
                 )}
               </div>
               <h2 id="profile-modal-title" className="text-lg font-extrabold truncate mt-0.5">
                 {profile.displayName}
               </h2>
-              <p className="text-xs text-[var(--accent-gold)] font-bold">
-                🪙 {profile.coins.toLocaleString('id-ID')} FeltCoins • {profile.rankPoints} RP
+              <p className="text-xs text-[var(--accent-gold)] font-bold flex items-center gap-1">
+                <Coins className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{profile.coins.toLocaleString('id-ID')} FeltCoins • {profile.rankPoints} RP</span>
               </p>
             </div>
           </div>
@@ -170,9 +173,9 @@ export function ProfileModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold shrink-0"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </header>
 
@@ -286,7 +289,11 @@ export function ProfileModal({
                         Meja: {item.playersSummary.map((p) => p.nickname).join(', ')}
                       </span>
                       <span className="font-bold text-emerald-300 shrink-0">
-                        +{item.coinsDelta} 🪙{item.hasBots ? ' • Latihan' : ` • +${item.rankPointsDelta} RP`}
+                        <span className="inline-flex items-center gap-1">
+                          <span>+{item.coinsDelta}</span>
+                          <Coins className="w-3 h-3" aria-hidden="true" />
+                          <span>{item.hasBots ? '• Latihan' : `• +${item.rankPointsDelta} RP`}</span>
+                        </span>
                       </span>
                     </div>
                   </div>

@@ -1,5 +1,14 @@
 'use client';
 
+import {
+  Crown,
+  Mic,
+  MicOff,
+  Smile,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UseVoiceChatReturn } from '@/hooks/useVoiceChat';
 import type { CloudGameStats } from '@/lib/account/server';
@@ -321,9 +330,9 @@ function OpponentSeat({
             <span
               title="Pemegang kendali meja"
               aria-label="Pemegang kendali meja"
-              className="absolute -top-2 -left-1.5 text-xs leading-none drop-shadow"
+              className="absolute -top-2 -left-1.5 text-[var(--accent-gold)] drop-shadow"
             >
-              👑
+              <Crown className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             </span>
           )}
         </div>
@@ -337,7 +346,7 @@ function OpponentSeat({
                 onClick={() => onTogglePeerMute(player.id)}
                 title={isPeerMuted ? `Bunyikan suara ${player.nickname}` : `Bisukan suara ${player.nickname}`}
                 aria-label={isPeerMuted ? `Bunyikan suara ${player.nickname}` : `Bisukan suara ${player.nickname}`}
-                className={`text-[10px] leading-none px-1 py-0.5 rounded border shrink-0 transition ${
+                className={`p-0.5 rounded border shrink-0 transition ${
                   isPeerMuted
                     ? 'bg-red-950/80 border-red-400/50 text-red-200'
                     : isSpeaking
@@ -345,7 +354,11 @@ function OpponentSeat({
                       : 'bg-black/35 border-white/15 text-white/75 hover:bg-white/15'
                 }`}
               >
-                {isPeerMuted ? '🔇' : '🎙️'}
+                {isPeerMuted ? (
+                  <MicOff className="w-3 h-3" aria-hidden="true" />
+                ) : (
+                  <Mic className="w-3 h-3" aria-hidden="true" />
+                )}
               </button>
             )}
             {isActive && remainingSeconds !== null && !isLobby && (
@@ -815,7 +828,11 @@ export function GameTable({
                       : 'bg-emerald-600/30 border-emerald-400/45 text-emerald-200'
                 }`}
               >
-                <span aria-hidden="true">{voice.micMuted ? '🔇' : '🎙️'}</span>
+                {voice.micMuted ? (
+                  <MicOff className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
                 <span className="hidden sm:inline">{voice.micMuted ? 'Mute' : 'Mic On'}</span>
               </button>
               <button
@@ -824,9 +841,10 @@ export function GameTable({
                 onClick={voice.leaveVoice}
                 title="Keluar Voice Chat"
                 aria-label="Keluar Voice Chat"
-                className="px-2 h-7 rounded-lg text-[11px] font-semibold bg-red-950/70 hover:bg-red-900/80 text-red-200 border border-red-400/40 transition"
+                className="inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-semibold bg-red-950/70 hover:bg-red-900/80 text-red-200 border border-red-400/40 transition"
               >
-                <span className="sm:hidden">✕ Mic</span>
+                <X className="w-3 h-3 sm:hidden" aria-hidden="true" />
+                <span className="sm:hidden">Mic</span>
                 <span className="hidden sm:inline">Tutup Voice</span>
               </button>
             </>
@@ -839,7 +857,7 @@ export function GameTable({
               title="Gabung Voice Chat meja"
               className="px-2 h-7 rounded-lg flex items-center gap-1 text-[11px] font-semibold bg-black/30 hover:bg-emerald-600/30 border border-white/15 hover:border-emerald-400/45 transition disabled:opacity-50"
             >
-              <span aria-hidden="true">🎙️</span>
+              <Mic className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{voice.joining ? 'Menyambung...' : 'Voice'}</span>
             </button>
           )}
@@ -850,9 +868,13 @@ export function GameTable({
             aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
             aria-pressed={!muted}
             title={muted ? 'Nyalakan suara' : 'Matikan suara'}
-            className="w-7 h-7 sm:w-8 sm:h-7 rounded-lg flex items-center justify-center text-xs sm:text-sm bg-black/30 hover:bg-black/45 border border-white/15 transition"
+            className="w-7 h-7 sm:w-8 sm:h-7 rounded-lg flex items-center justify-center bg-black/30 hover:bg-black/45 border border-white/15 transition"
           >
-            <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
+            {muted ? (
+              <VolumeX className="w-3.5 h-3.5 text-red-300" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 text-emerald-200" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -956,18 +978,25 @@ export function GameTable({
         </div>
       )}
 
-      {/* FELT TABLE ARENA: Texas Hold'em Side Rails (Desktop + Landscape) + Wide Unobstructed Green Oval */}
-      <main className="flex-1 min-h-0 flex items-center justify-between gap-2 sm:gap-4 my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
-        {/* Desktop & Landscape Left Rail (clockwise: Seat +2 upper-left, Seat +1 lower-left) */}
+      {/* FELT TABLE ARENA: Desktop 30°-Rotated Diamond (4 sides) + Mobile/Landscape Classic Oval */}
+      <main className="relative flex-1 min-h-0 w-full max-w-[980px] mx-auto flex items-center justify-center gap-2 sm:gap-4 my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
+        {/* Desktop 30°-rotated Diamond Felt Background (upright center controls sit on top) */}
         <div
-          data-testid="side-rail-left"
-          className="hidden md:flex [@media(max-height:460px)]:flex flex-col justify-between [@media(max-height:460px)]:justify-center gap-2 h-full max-h-[340px] py-1 shrink-0"
+          data-testid="desktop-diamond-table"
+          aria-hidden="true"
+          className="hidden md:block [@media(max-height:460px)]:hidden pointer-events-none absolute w-[290px] h-[250px] lg:w-[340px] lg:h-[275px] casino-table-surface rounded-[42px] border-[6px] border-[var(--table-rail-border)]/90 rotate-[30deg] shadow-[0_24px_58px_rgba(0,0,0,0.58)]"
+        />
+
+        {/* Desktop Top Side (Seat +2) */}
+        <div
+          data-testid="desktop-seat-top"
+          className="hidden md:flex [@media(max-height:460px)]:hidden absolute top-0 left-1/2 -translate-x-1/2 z-20"
         >
           <OpponentSeat
             player={opp2}
             seatNumber={seatIndexFor(2) + 1}
-            slotKey="side-top-left"
-            bubblePlacement="right"
+            slotKey="side-top"
+            bubblePlacement="below"
             isLobby={isLobby}
             isHostViewer={isHost}
             isActive={!isLobby && !isIntro && state.currentTurnSeat === opp2?.seatIndex}
@@ -983,6 +1012,13 @@ export function GameTable({
             hideCount={hideOpponentCounts}
             onKick={onKick}
           />
+        </div>
+
+        {/* Desktop Left Side (Seat +1) */}
+        <div
+          data-testid="side-rail-left"
+          className="hidden md:flex [@media(max-height:460px)]:hidden absolute left-1 lg:left-4 top-1/2 -translate-y-1/2 z-20"
+        >
           <OpponentSeat
             player={opp1}
             seatNumber={seatIndexFor(1) + 1}
@@ -1005,11 +1041,59 @@ export function GameTable({
           />
         </div>
 
-        {/* Center Green Felt Oval */}
+        {/* Short-Landscape Left Rail (keeps landscape phone usable) */}
+        <div className="hidden [@media(max-height:460px)]:flex flex-col justify-center gap-2 h-full max-h-[340px] py-1 shrink-0">
+          <OpponentSeat
+            player={opp2}
+            seatNumber={seatIndexFor(2) + 1}
+            slotKey="landscape-top-left"
+            bubblePlacement="right"
+            isLobby={isLobby}
+            isHostViewer={isHost}
+            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp2?.seatIndex}
+            isController={controllerSeat !== null && controllerSeat === opp2?.seatIndex}
+            isDevMode={isDevMode}
+            remainingSeconds={remainingSeconds}
+            emote={opp2 ? activeEmotes[opp2.seatIndex] : undefined}
+            inVoice={Boolean(opp2 && voice.voicePeerIds.includes(opp2.id))}
+            isSpeaking={Boolean(opp2 && voice.speakingPeers[opp2.id])}
+            isPeerMuted={Boolean(opp2 && voice.mutedPeers[opp2.id])}
+            onTogglePeerMute={voice.togglePeerMute}
+            busy={busy}
+            hideCount={hideOpponentCounts}
+            onKick={onKick}
+          />
+          <OpponentSeat
+            player={opp1}
+            seatNumber={seatIndexFor(1) + 1}
+            slotKey="landscape-bottom-left"
+            bubblePlacement="right"
+            isLobby={isLobby}
+            isHostViewer={isHost}
+            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp1?.seatIndex}
+            isController={controllerSeat !== null && controllerSeat === opp1?.seatIndex}
+            isDevMode={isDevMode}
+            remainingSeconds={remainingSeconds}
+            emote={opp1 ? activeEmotes[opp1.seatIndex] : undefined}
+            inVoice={Boolean(opp1 && voice.voicePeerIds.includes(opp1.id))}
+            isSpeaking={Boolean(opp1 && voice.speakingPeers[opp1.id])}
+            isPeerMuted={Boolean(opp1 && voice.mutedPeers[opp1.id])}
+            onTogglePeerMute={voice.togglePeerMute}
+            busy={busy}
+            hideCount={hideOpponentCounts}
+            onKick={onKick}
+          />
+        </div>
+
+        {/* Center Upright Table Content (Oval surface on Mobile/Landscape; sits over 30° Diamond on Desktop) */}
         <section
           aria-label="Area tengah meja"
-          className="flex-1 min-w-0 h-full max-h-[340px] sm:max-h-[390px] casino-table-surface rounded-[32px] sm:rounded-[56px] flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center relative overflow-hidden"
+          className="flex-1 min-w-0 h-full max-h-[340px] md:max-w-[390px] md:max-h-[290px] rounded-[32px] sm:rounded-[56px] flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center relative z-10 overflow-hidden md:overflow-visible"
         >
+          <div
+            aria-hidden="true"
+            className="md:hidden [@media(max-height:460px)]:block pointer-events-none absolute inset-0 casino-table-surface rounded-[32px] -z-10"
+          />
           {/* 1) WAITING / LOBBY LANGSUNG DI MEJA HIJAU */}
           {isLobby && (
             <div className="flex flex-col items-center justify-center gap-2 sm:gap-3 max-w-sm w-full px-1">
@@ -1265,15 +1349,39 @@ export function GameTable({
           )}
         </section>
 
-        {/* Desktop & Landscape Right Rail (Seat +3) */}
+        {/* Desktop Right Side (Seat +3) */}
         <div
           data-testid="side-rail-right"
-          className="hidden md:flex [@media(max-height:460px)]:flex flex-col justify-center gap-2 h-full max-h-[340px] py-1 shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:hidden absolute right-1 lg:right-4 top-1/2 -translate-y-1/2 z-20"
         >
           <OpponentSeat
             player={opp3}
             seatNumber={seatIndexFor(3) + 1}
             slotKey="side-right"
+            bubblePlacement="left"
+            isLobby={isLobby}
+            isHostViewer={isHost}
+            isActive={!isLobby && !isIntro && state.currentTurnSeat === opp3?.seatIndex}
+            isController={controllerSeat !== null && controllerSeat === opp3?.seatIndex}
+            isDevMode={isDevMode}
+            remainingSeconds={remainingSeconds}
+            emote={opp3 ? activeEmotes[opp3.seatIndex] : undefined}
+            inVoice={Boolean(opp3 && voice.voicePeerIds.includes(opp3.id))}
+            isSpeaking={Boolean(opp3 && voice.speakingPeers[opp3.id])}
+            isPeerMuted={Boolean(opp3 && voice.mutedPeers[opp3.id])}
+            onTogglePeerMute={voice.togglePeerMute}
+            busy={busy}
+            hideCount={hideOpponentCounts}
+            onKick={onKick}
+          />
+        </div>
+
+        {/* Short-Landscape Right Rail */}
+        <div className="hidden [@media(max-height:460px)]:flex flex-col justify-center gap-2 h-full max-h-[340px] py-1 shrink-0">
+          <OpponentSeat
+            player={opp3}
+            seatNumber={seatIndexFor(3) + 1}
+            slotKey="landscape-right"
             bubblePlacement="left"
             isLobby={isLobby}
             isHostViewer={isHost}
@@ -1378,9 +1486,9 @@ export function GameTable({
                     <span
                       title="Kamu pegang kendali meja"
                       aria-label="Kamu pegang kendali meja"
-                      className="absolute -top-2 -left-1 text-[10px] leading-none"
+                      className="absolute -top-2 -left-1 text-[var(--accent-gold)]"
                     >
-                      👑
+                      <Crown className="w-3 h-3 fill-current" aria-hidden="true" />
                     </span>
                   )}
                 </div>
@@ -1555,9 +1663,9 @@ export function GameTable({
                 aria-label="Kirim stiker reaksi"
                 aria-expanded={emoteMenuOpen}
                 title="Kirim stiker reaksi"
-                className="w-11 h-11 [@media(max-height:460px)]:w-9 [@media(max-height:460px)]:h-9 rounded-xl flex items-center justify-center text-lg bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-40 transition shrink-0"
+                className="w-11 h-11 [@media(max-height:460px)]:w-9 [@media(max-height:460px)]:h-9 rounded-xl flex items-center justify-center bg-white/10 hover:bg-white/20 border border-white/20 text-[var(--accent-gold)] disabled:opacity-40 transition shrink-0"
               >
-                <span aria-hidden="true">😹</span>
+                <Smile className="w-5 h-5" aria-hidden="true" />
               </button>
 
               <button

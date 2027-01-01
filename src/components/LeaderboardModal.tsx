@@ -1,5 +1,6 @@
 'use client';
 
+import { Coins, Gift, Trophy, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { LeaderboardEntry, UserProfile } from '@/lib/account/server';
 import {
@@ -128,9 +129,9 @@ export function LeaderboardModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold shrink-0"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </header>
 
@@ -139,24 +140,26 @@ export function LeaderboardModal({
           <button
             type="button"
             onClick={() => setTab('rank')}
-            className={`py-2 rounded-lg text-xs font-extrabold transition ${
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-extrabold transition ${
               tab === 'rank'
                 ? 'bg-[var(--accent-gold)] text-[#0c2118]'
                 : 'text-[var(--text-muted)] hover:text-white'
             }`}
           >
-            🏆 Top 20 Raja Meja
+            <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Top 20 Raja Meja</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('daily')}
-            className={`py-2 rounded-lg text-xs font-extrabold transition ${
+            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-extrabold transition ${
               tab === 'daily'
                 ? 'bg-[var(--accent-gold)] text-[#0c2118]'
                 : 'text-[var(--text-muted)] hover:text-white'
             }`}
           >
-            🎁 Bonus &amp; Misi Harian
+            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Bonus &amp; Misi Harian</span>
           </button>
         </div>
 
@@ -182,8 +185,9 @@ export function LeaderboardModal({
                     </span>
                     <span className="text-xs font-bold text-white">{profile.rankPoints} RP</span>
                   </div>
-                  <span className="text-xs font-extrabold text-[var(--accent-gold)]">
-                    🪙 {profile.coins.toLocaleString('id-ID')} FeltCoins
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--accent-gold)]">
+                    <Coins className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{profile.coins.toLocaleString('id-ID')} FeltCoins</span>
                   </span>
                 </div>
                 <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -252,8 +256,10 @@ export function LeaderboardModal({
                               </span>
                             )}
                           </p>
-                          <p className="text-[10px] text-[var(--text-muted)]">
-                            {tier.badge} {tier.name} • 🪙 {item.coins.toLocaleString('id-ID')}
+                          <p className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
+                            <span>{tier.badge} {tier.name} •</span>
+                            <Coins className="w-3 h-3 text-[var(--accent-gold)]" aria-hidden="true" />
+                            <span>{item.coins.toLocaleString('id-ID')}</span>
                           </p>
                         </div>
                       </div>

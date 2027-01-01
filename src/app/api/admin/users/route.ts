@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/account/server';
+import { buildPaginationMeta, parsePagination } from '@/lib/admin/pagination';
 import { jsonNoStore } from '@/lib/rooms/store';
 import { isClubPassActive } from '@/lib/shop/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
@@ -12,14 +13,29 @@ export async function GET(request: Request): Promise<Response> {
     const supabase = getSupabaseServerClient();
     if (!supabase) return jsonNoStore({ error: 'Database belum aktif.' }, 503);
 
-    const q = new URL(request.url).searchParams.get('q')?.trim().toLowerCase() ?? '';
-    const [{ data: profiles, error }, authList] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select('user_id, display_name, role, is_lifetime_vip, coins, rank_points, club_pass_until, created_at')
-        .order('created_at', { ascending: false })
-        .limit(100),
-      supabase.auth.admin.listUsers({ page: 1, perPage: 100 }),
+    const { searchParams } = new URL(request.url);
+    const { page, pageSize, from, to } = parsePagination(searchParams, { defaultPageSize: 10 });
+    const q = searchParams.get('q')?.trim().toLowerCase() ?? '';
+
+    const authListPromise = supabase.auth.admin.listUsers({ page: 1, perPage: 200 });
+    let profilesQuery = supabase
+      .from('profiles')
+      .select(
+        'user_id, display_name, role, is_lifetime_vip, coins, rank_points, club_pass_until, created_at',
+        { count: 'exact' },
+      )
+      .order('created_at', { ascending: false });
+
+    if (q) {
+      // ponytail: searches display_name via ILIKE + email in auth list page 1 (200 users); add synced email column on profiles or RPC when >200 users.
+      profilesQuery = profilesQuery.range(0, 199);
+    } else {
+      profilesQuery = profilesQuery.range(from, to);
+    }
+
+    const [{ data: profiles, count, error }, authList] = await Promise.all([
+      profilesQuery,
+      authListPromise,
     ]);
 
     if (error) {
@@ -32,35 +48,41 @@ export async function GET(request: Request): Promise<Response> {
       if (u.email) emailById.set(u.id, u.email);
     }
 
-    const users = (profiles ?? [])
-      .map((row) => {
-        const userId = String(row.user_id);
-        const email = emailById.get(userId) ?? null;
-        const clubPassUntil = typeof row.club_pass_until === 'string' ? row.club_pass_until : null;
-        const isLifetimeVip = Boolean(row.is_lifetime_vip);
-        return {
-          userId,
-          email,
-          displayName: String(row.display_name ?? 'Pemain'),
-          role: row.role === 'admin' ? 'admin' : 'user',
-          isLifetimeVip,
-          isVip: isLifetimeVip || isClubPassActive(clubPassUntil),
-          clubPassUntil,
-          coins: Number(row.coins ?? 0),
-          rankPoints: Number(row.rank_points ?? 0),
-          createdAt: String(row.created_at),
-        };
-      })
-      .filter((u) => {
-        if (!q) return true;
-        return (
-          u.displayName.toLowerCase().includes(q) ||
-          (u.email?.toLowerCase().includes(q) ?? false)
-        );
-      })
-      .slice(0, 50);
+    const mapped = (profiles ?? []).map((row) => {
+      const userId = String(row.user_id);
+      const email = emailById.get(userId) ?? null;
+      const clubPassUntil = typeof row.club_pass_until === 'string' ? row.club_pass_until : null;
+      const isLifetimeVip = Boolean(row.is_lifetime_vip);
+      return {
+        userId,
+        email,
+        displayName: String(row.display_name ?? 'Pemain'),
+        role: row.role === 'admin' ? 'admin' : 'user',
+        isLifetimeVip,
+        isVip: isLifetimeVip || isClubPassActive(clubPassUntil),
+        clubPassUntil,
+        coins: Number(row.coins ?? 0),
+        rankPoints: Number(row.rank_points ?? 0),
+        createdAt: String(row.created_at),
+      };
+    });
 
-    return jsonNoStore({ users });
+    if (q) {
+      const filtered = mapped.filter(
+        (u) =>
+          u.displayName.toLowerCase().includes(q) ||
+          (u.email?.toLowerCase().includes(q) ?? false),
+      );
+      return jsonNoStore({
+        users: filtered.slice(from, to + 1),
+        pagination: buildPaginationMeta(page, pageSize, filtered.length),
+      });
+    }
+
+    return jsonNoStore({
+      users: mapped,
+      pagination: buildPaginationMeta(page, pageSize, count ?? mapped.length),
+    });
   } catch (err) {
     console.error('[GET /api/admin/users]', err);
     return jsonNoStore({ error: 'Gagal memuat daftar pengguna.' }, 500);

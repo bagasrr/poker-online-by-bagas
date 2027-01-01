@@ -1,5 +1,5 @@
 import { requireAdmin } from '@/lib/account/server';
-import { getSiteSettings } from '@/lib/cms/server';
+import { getSiteSettings, invalidateCmsCache } from '@/lib/cms/server';
 import type { GameType } from '@/lib/games/capsa-banting/types';
 import { jsonNoStore } from '@/lib/rooms/store';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
@@ -76,8 +76,9 @@ export async function PATCH(request: Request): Promise<Response> {
       return jsonNoStore({ error: 'Gagal menyimpan pengaturan website.' }, 500);
     }
 
+    invalidateCmsCache();
     return jsonNoStore({
-      message: 'Pengaturan website berhasil diperbarui!',
+      message: 'Pengaturan website berhasil diperbarui.',
       settings: {
         heroTitle,
         heroSubtitle,
