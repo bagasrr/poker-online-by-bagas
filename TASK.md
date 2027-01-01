@@ -198,6 +198,7 @@
 - [x] **4.4** Bangun Portal Admin **`/admin`** (5 tab: Ringkasan & Sakelar Game, CMS Website, Upload & Kelola Stiker, Toko & Template Berbayar, Pengguna & VIP) + tombol `⚙️ Admin` khusus admin di Navbar
 - [x] **4.5** Integrasi live CMS ke Beranda, Meja (`Big Two` & `Domino Gaple` mendukung stiker gambar custom + blokir game nonaktif), serta komponen **Loading Modal & Coin Claim Burst Animation** (`ActionFeedbackOverlay.tsx` + `.anim-modal-pop`)
 - [x] **4.6** Unit test, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile (`/`, `/admin`, loading & modal), `graphify update .`, dan sinkronisasi `docs/ROADMAP.md` & `log.md`
+- [x] **4.7** Bugfix Voice Chat full-mesh antar sesama non-host (`src/lib/voice/mesh.ts`, `src/hooks/useVoiceChat.ts`): sinyal `hello`/`bye`/`nudge`, buffer `earlyIce`, polite-peer glare rollback, DOM-mounted `<audio>` + autoplay retry, watchdog 3d, dan env opsional `NEXT_PUBLIC_VOICE_ICE_SERVERS`
 
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table

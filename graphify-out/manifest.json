@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798784221.0781097,
-    "seen": 1798784241.5441852,
-    "ast_hash": "bcbc43d3c531c1d116fc2455b45b7ac0",
+    "mtime": 1798786209.7807965,
+    "seen": 1798786233.704983,
+    "ast_hash": "31f12b2f979f53492b2671cfd0dbb85c",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798778325.442836,
-    "seen": 1798784241.544188,
-    "ast_hash": "51e9bbd444b3c6d80ef46aaecae377cd",
+    "mtime": 1798784346.7335942,
+    "seen": 1798786233.7049868,
+    "ast_hash": "27942a7a2d6bddd0418d2526d86d82f4",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -378,9 +378,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useVoiceChat.ts": {
-    "mtime": 1798774088.6834812,
-    "seen": 1798774192.3358212,
-    "ast_hash": "944f4dbc7ccf726f4f0e69f651d02670",
+    "mtime": 1798786209.7212021,
+    "seen": 1798786233.704937,
+    "ast_hash": "bf7bfdfc47694a6df66bc3a81d318986",
     "semantic_hash": ""
   },
   "src/lib/account/__tests__/stats.test.ts": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "src/lib/account/server.ts": {
-    "mtime": 1798784058.5565023,
-    "seen": 1798784241.54414,
-    "ast_hash": "399407ec70208a0b7c36487f2fb30632",
+    "mtime": 1798784281.7347643,
+    "seen": 1798786233.70494,
+    "ast_hash": "37c2cbcb193b0fad9a71afae03a4add4",
     "semantic_hash": ""
   },
   "src/lib/config/__tests__/authFlags.test.ts": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "docs/ROADMAP.md": {
-    "mtime": 1798778325.3995306,
-    "seen": 1798784241.5441868,
-    "ast_hash": "5f55561c447e7a9b53e4b62887daac68",
+    "mtime": 1798784346.7004983,
+    "seen": 1798786233.7049851,
+    "ast_hash": "cb1e71699c0f4e041fb52de5036e62fd",
     "semantic_hash": ""
   },
   "src/app/admin/page.tsx": {
@@ -639,6 +639,18 @@
     "mtime": 1798782837.3439317,
     "seen": 1798784241.544181,
     "ast_hash": "a90c208d2430a6db771d6c0bfd445670",
+    "semantic_hash": ""
+  },
+  "src/lib/voice/__tests__/mesh.test.ts": {
+    "mtime": 1798786180.9623392,
+    "seen": 1798786233.704973,
+    "ast_hash": "903a81782eada56cdf59c0eb06d961be",
+    "semantic_hash": ""
+  },
+  "src/lib/voice/mesh.ts": {
+    "mtime": 1798786180.9359984,
+    "seen": 1798786233.7049742,
+    "ast_hash": "f690c8f0b4fa49e44fb626322836a890",
     "semantic_hash": ""
   },
   "package-lock.json": {

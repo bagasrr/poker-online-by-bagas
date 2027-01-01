@@ -453,5 +453,25 @@
 - **Hasil Verifikasi:** `npm run test` (**52/52 passed**, 12 file test termasuk `privacy.test.ts`), `typecheck`, `lint`, `build` (**0 warning**), `graphify update .` (`801 nodes, 2257 edges, 44 communities`); Playwright E2E (`/api/config` `200 OK` dengan 10 stiker & 7 item toko; **seluruh 11 endpoint admin ketat `401`** tanpa sesi; Desktop & Mobile `/` dan `/admin` guard nol overflow).
 - **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
 
+---
+
+## 2027-01-01 — Bugfix Voice Chat Full-Mesh (Non-Host Hanya Terhubung ke Host)
+
+### 1. Laporan Bug & Akar Masalah
+- **Gejala:** Saat open mic, Host bisa terhubung dengan suara semua pemain, tetapi pemain non-host hanya bisa mendengar/ngobrol dengan Host saja (tidak saling terhubung ke sesama non-host).
+- **Akar Masalah (`src/hooks/useVoiceChat.ts`):**
+  1. Offer hanya dikirim **satu kali** saat `presence: sync`. Saat pemain C baru subscribe, offer dari pemain B sering terkirim lebih dulu dan terbuang; karena `peersRef.current.has(C)` sudah `true`, B tidak pernah mengirim ulang.
+  2. ICE candidate yang tiba sebelum `offer` langsung dibuang (`if (!entry) return;`).
+  3. Tidak ada *glare rollback* dan tidak ada watchdog retry bila koneksi macet di `connecting`.
+  4. Elemen `<audio>` dibuat di memori tanpa dipasang ke DOM dan tidak di-retry `play()` saat interaksi user bila browser memblokir autoplay peer ke-2/ke-3.
+  5. Hanya memakai 2 STUN Google tanpa slot env TURN relay untuk jaringan 4G/5G CGNAT ketat.
+
+### 2. Perbaikan & Verifikasi
+- `src/lib/voice/mesh.ts` + `__tests__/mesh.test.ts`: helper murni `parseIceServers` (4 STUN default + dukungan JSON `NEXT_PUBLIC_VOICE_ICE_SERVERS`), `isInitiator`, dan `computeMeshActions`.
+- `src/hooks/useVoiceChat.ts`: sinyal `hello`/`bye`/`nudge` + `knownPeersRef`, buffer `earlyIceRef` (maks. 50/peer), *polite-peer glare rollback*, hidden `<div data-voice-audio-root>` di `document.body` + retry `play()` saat `pointerdown`, watchdog retry **3 detik**, dan `oniceconnectionstatechange` recovery.
+- `.env.example`: dokumentasi env opsional `NEXT_PUBLIC_VOICE_ICE_SERVERS` untuk TURN server bila dua pemain berada di belakang symmetric NAT/CGNAT seluler.
+- **Hasil Verifikasi:** `npm run test` (**55/55 passed**, 13 file test), `typecheck`, `lint`, `build` (**0 warning**), dan `graphify update .` (`811 nodes, 2285 edges, 45 communities`).
+- **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
+
 
 
