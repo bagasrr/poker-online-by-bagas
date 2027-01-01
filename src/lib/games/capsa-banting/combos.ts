@@ -1,5 +1,6 @@
 import {
   type Card,
+  type ComboType,
   type EvaluatedCombo,
   type Rank,
   SUIT_ORDER,
@@ -237,4 +238,144 @@ export function canBeat(next: EvaluatedCombo, target: EvaluatedCombo | null): bo
 
   if (next.type !== target.type) return false;
   return compareStrength(next.strength, target.strength) > 0;
+}
+
+export interface ComboGroup {
+  type: ComboType;
+  label: string;
+  cards: Card[];
+}
+
+function orderCardsInsideFiveCombo(combo: EvaluatedCombo): Card[] {
+  if (combo.type === 'four-of-a-kind' || combo.type === 'full-house') {
+    const counts = getRankCounts(combo.cards);
+    const orderedGroups = [...counts.values()].sort((a, b) => {
+      if (b.length !== a.length) return b.length - a.length;
+      return a[0]!.rank - b[0]!.rank;
+    });
+    return orderedGroups.flatMap((g) => sortCardsByRank(g));
+  }
+  return sortCardsByRank(combo.cards);
+}
+
+function compareFiveComboCandidate(a: EvaluatedCombo, b: EvaluatedCombo): number {
+  if (a.fiveCardCategory !== b.fiveCardCategory) {
+    return b.fiveCardCategory - a.fiveCardCategory;
+  }
+  const primaryDiff = (b.strength[0] ?? 0) - (a.strength[0] ?? 0);
+  if (primaryDiff !== 0) return primaryDiff;
+
+  // For Four of a Kind / Full House sharing the same quad/triple, keep the weakest kicker inside
+  // so strong singles (A, 2) stay free in hand.
+  if (a.type === 'four-of-a-kind' || a.type === 'full-house') {
+    const kickerScore = (c: EvaluatedCombo) => {
+      const counts = getRankCounts(c.cards);
+      const kickerGroup = [...counts.values()].sort((x, y) => x.length - y.length)[0] ?? [];
+      const kicker = sortCardsByRank(kickerGroup)[0];
+      return kicker ? kicker.rank * 10 + SUIT_ORDER[kicker.suit] : 0;
+    };
+    const kDiff = kickerScore(a) - kickerScore(b);
+    if (kDiff !== 0) return kDiff;
+  }
+
+  return compareStrength(b.strength, a.strength);
+}
+
+function findBestFiveCardCombo(remaining: readonly Card[]): EvaluatedCombo | null {
+  const n = remaining.length;
+  if (n < 5) return null;
+
+  // ponytail: C(13,5) = 1,287 max iterations (< 1ms per sort click), no extra index needed.
+  let best: EvaluatedCombo | null = null;
+  for (let a = 0; a < n - 4; a += 1) {
+    for (let b = a + 1; b < n - 3; b += 1) {
+      for (let c = b + 1; c < n - 2; c += 1) {
+        for (let d = c + 1; d < n - 1; d += 1) {
+          for (let e = d + 1; e < n; e += 1) {
+            const combo = evaluateCombo([
+              remaining[a]!,
+              remaining[b]!,
+              remaining[c]!,
+              remaining[d]!,
+              remaining[e]!,
+            ]);
+            if (!combo) continue;
+            if (!best || compareFiveComboCandidate(combo, best) < 0) {
+              best = combo;
+            }
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Partitions a player's hand into disjoint visual groups ordered strongest-combo first:
+ * 5-card combos (Straight Flush > Four of a Kind > Full House > Flush > Straight),
+ * then Tris, Pair, and leftover Singles (ascending rank).
+ */
+export function partitionCardsByCombo(cards: readonly Card[]): {
+  groups: ComboGroup[];
+  ordered: Card[];
+} {
+  let remaining = sortCardsByRank(cards);
+  const groups: ComboGroup[] = [];
+
+  while (remaining.length >= 5) {
+    const bestFive = findBestFiveCardCombo(remaining);
+    if (!bestFive) break;
+    const usedIds = new Set(bestFive.cards.map(cardId));
+    groups.push({
+      type: bestFive.type,
+      label: bestFive.label,
+      cards: orderCardsInsideFiveCombo(bestFive),
+    });
+    remaining = remaining.filter((c) => !usedIds.has(cardId(c)));
+  }
+
+  const byRank = getRankCounts(remaining);
+  const rankEntries = [...byRank.entries()].sort((a, b) => a[0] - b[0]);
+
+  const trisGroups: ComboGroup[] = [];
+  const pairGroups: ComboGroup[] = [];
+  const singles: Card[] = [];
+
+  for (const [rank, list] of rankEntries) {
+    const sortedList = sortCardsByRank(list);
+    if (sortedList.length === 3) {
+      trisGroups.push({
+        type: 'tris',
+        label: `Tris ${formatRank(rank)}`,
+        cards: sortedList,
+      });
+    } else if (sortedList.length === 2) {
+      pairGroups.push({
+        type: 'pair',
+        label: `Pair ${formatRank(rank)}`,
+        cards: sortedList,
+      });
+    } else {
+      singles.push(...sortedList);
+    }
+  }
+
+  groups.push(...trisGroups, ...pairGroups);
+  for (const card of sortCardsByRank(singles)) {
+    groups.push({
+      type: 'single',
+      label: `Single ${formatCard(card)}`,
+      cards: [card],
+    });
+  }
+
+  return {
+    groups,
+    ordered: groups.flatMap((g) => g.cards),
+  };
+}
+
+export function sortCardsByCombo(cards: readonly Card[]): Card[] {
+  return partitionCardsByCombo(cards).ordered;
 }

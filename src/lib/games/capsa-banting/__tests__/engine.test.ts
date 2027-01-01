@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canBeat, evaluateCombo } from '../combos';
+import { canBeat, evaluateCombo, partitionCardsByCombo, sortCardsByCombo } from '../combos';
 import { createShuffledDeck, dealFourHands } from '../deck';
 import { applyPass, applyPlay, applyTimeout, sanitizeRoomForPlayer, startRound } from '../engine';
 import {
@@ -719,5 +719,73 @@ describe('Capsa Banting engine state machine', () => {
     expect(p0.room.status).toBe('playing');
     expect(p0.room.isFreeTurn).toBe(true);
     expect(p0.room.currentTurnSeat).toBe(1);
+  });
+});
+
+describe('sortCardsByCombo & partitionCardsByCombo', () => {
+  it('groups strongest 5-card combos first (using lowest kicker) and leaves high Singles free', () => {
+    const hand: Card[] = [
+      makeCard(15, 'S'), // 2♠ (should stay free as high single, NOT kicker!)
+      makeCard(9, 'D'),
+      makeCard(9, 'C'),
+      makeCard(9, 'H'),
+      makeCard(9, 'S'), // Four of a Kind 9
+      makeCard(3, 'D'), // weakest kicker for Four of a Kind 9
+      makeCard(7, 'D'),
+      makeCard(7, 'C'),
+      makeCard(7, 'H'), // Tris 7 + Pair J -> Full House 7
+      makeCard(11, 'D'),
+      makeCard(11, 'S'),
+      makeCard(13, 'H'), // Single K
+      makeCard(14, 'C'), // Single A
+    ];
+
+    const { groups, ordered } = partitionCardsByCombo(hand);
+    expect(ordered).toHaveLength(13);
+    expect(new Set(ordered.map(cardId)).size).toBe(13);
+    expect(sortCardsByCombo(hand).map(cardId)).toEqual(ordered.map(cardId));
+
+    // Group 0: Four of a Kind 9 with weakest kicker 3♦
+    expect(groups[0]?.type).toBe('four-of-a-kind');
+    expect(groups[0]?.cards.map(cardId)).toEqual(['9D', '9C', '9H', '9S', '3D']);
+
+    // Group 1: Full House 7 (Tris 7 + Pair J)
+    expect(groups[1]?.type).toBe('full-house');
+    expect(groups[1]?.cards.map(cardId)).toEqual(['7D', '7C', '7H', '11D', '11S']);
+
+    // Remaining Singles ascending: K, A, 2♠
+    expect(groups.slice(2).map((g) => g.type)).toEqual(['single', 'single', 'single']);
+    expect(ordered.slice(-3).map(cardId)).toEqual(['13H', '14C', '15S']);
+  });
+
+  it('orders Tris, Pair, and Singles separately when no 5-card combo exists', () => {
+    const trisHand: Card[] = [
+      makeCard(15, 'S'),
+      makeCard(7, 'H'),
+      makeCard(7, 'D'),
+      makeCard(7, 'C'),
+      makeCard(4, 'D'),
+    ];
+    const trisRes = partitionCardsByCombo(trisHand);
+    expect(trisRes.groups.map((g) => g.type)).toEqual(['tris', 'single', 'single']);
+    expect(trisRes.ordered.map(cardId)).toEqual(['7D', '7C', '7H', '4D', '15S']);
+
+    const pairHand: Card[] = [
+      makeCard(15, 'S'),
+      makeCard(11, 'S'),
+      makeCard(11, 'D'),
+      makeCard(4, 'D'),
+    ];
+    const pairRes = partitionCardsByCombo(pairHand);
+    expect(pairRes.groups.map((g) => g.type)).toEqual(['pair', 'single', 'single']);
+    expect(pairRes.ordered.map(cardId)).toEqual(['11D', '11S', '4D', '15S']);
+  });
+
+  it('falls back cleanly to rank order when no multi-card combos exist and handles empty hand', () => {
+    expect(partitionCardsByCombo([])).toEqual({ groups: [], ordered: [] });
+    const singles: Card[] = [makeCard(15, 'S'), makeCard(3, 'D'), makeCard(8, 'H')];
+    const { groups, ordered } = partitionCardsByCombo(singles);
+    expect(groups.every((g) => g.type === 'single')).toBe(true);
+    expect(ordered.map(cardId)).toEqual(['3D', '8H', '15S']);
   });
 });

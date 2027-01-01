@@ -473,5 +473,19 @@
 - **Hasil Verifikasi:** `npm run test` (**55/55 passed**, 13 file test), `typecheck`, `lint`, `build` (**0 warning**), dan `graphify update .` (`811 nodes, 2285 edges, 45 communities`).
 - **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
 
+---
+
+## 2027-01-01 — Fitur Urut Kartu by Kombo (`Urut: Kombo`) di Big Two
+
+### 1. Permintaan User
+- Menambahkan opsi pengurutan kartu di tangan berdasarkan kombinasi (`Urut: Kombo`).
+
+### 2. Implementasi & Verifikasi
+- `src/lib/games/capsa-banting/combos.ts`: menambah helper murni `partitionCardsByCombo` & `sortCardsByCombo` — mengekstrak kombo 5 kartu terkuat terlebih dahulu (*Straight Flush > Four of a Kind > Full House > Flush > Straight*; untuk *Four of a Kind / Full House* memilih *kicker* terendah agar kartu tinggi seperti `A`/`2` tetap bebas), lalu *Tris*, *Pair*, dan sisa *Single* menaik.
+- `src/components/GameTable.tsx`: memperluas tombol `sort-mode-btn` menjadi siklus **`Urut: Nilai` → `Urut: Kembang` → `Urut: Kombo`**, memberi jarak halus antar grup di Desktop (`md:-ml-2`, jarak HP `360px` tetap rapat agar 13 kartu tidak meluber), dan menampilkan ringkasan kombo terdeteksi di baris atas tangan saat mode `Kombo` aktif.
+- `src/lib/games/capsa-banting/__tests__/engine.test.ts`: menambah 3 unit test untuk pengelompokan 5-kartu/kicker terendah, Tris/Pair terpisah, dan tangan tanpa kombo/kosong.
+- **Hasil Verifikasi:** `npm run test` (**58/58 passed**, 13 file test), `typecheck`, `lint`, `build` (**0 warning**), `graphify update .` (`820 nodes, 2319 edges, 47 communities`); Playwright Desktop `1280×800` & Mobile `360×800` (siklus `Urut: Nilai → Kembang → Kombo`, 13 kartu rapi & nol overflow, inspeksi screenshot bersih — contoh live mengelompokkan Straight A–5, Pair 8, Pair 9, lalu Single).
+- **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
+
 
 

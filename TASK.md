@@ -199,6 +199,7 @@
 - [x] **4.5** Integrasi live CMS ke Beranda, Meja (`Big Two` & `Domino Gaple` mendukung stiker gambar custom + blokir game nonaktif), serta komponen **Loading Modal & Coin Claim Burst Animation** (`ActionFeedbackOverlay.tsx` + `.anim-modal-pop`)
 - [x] **4.6** Unit test, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile (`/`, `/admin`, loading & modal), `graphify update .`, dan sinkronisasi `docs/ROADMAP.md` & `log.md`
 - [x] **4.7** Bugfix Voice Chat full-mesh antar sesama non-host (`src/lib/voice/mesh.ts`, `src/hooks/useVoiceChat.ts`): sinyal `hello`/`bye`/`nudge`, buffer `earlyIce`, polite-peer glare rollback, DOM-mounted `<audio>` + autoplay retry, watchdog 3d, dan env opsional `NEXT_PUBLIC_VOICE_ICE_SERVERS`
+- [x] **4.8** Tambah mode **Urut: Kombo** (`partitionCardsByCombo` & `sortCardsByCombo` di `combos.ts`, siklus tombol `Nilai → Kembang → Kombo`, pemisah grup halus di Desktop & ringkasan kombo di `GameTable.tsx`, unit test & Playwright Desktop/Mobile)
 
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table

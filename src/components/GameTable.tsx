@@ -13,7 +13,7 @@ import {
   setSoundMuted,
 } from '@/lib/audio/sfx';
 import { recommendMove } from '@/lib/games/capsa-banting/bot';
-import { canBeat, evaluateCombo } from '@/lib/games/capsa-banting/combos';
+import { canBeat, evaluateCombo, partitionCardsByCombo } from '@/lib/games/capsa-banting/combos';
 import {
   type Card,
   type ComboType,
@@ -427,7 +427,7 @@ export function GameTable({
   onNotify,
   onModeChanged,
 }: GameTableProps) {
-  const [sortMode, setSortMode] = useState<'rank' | 'suit'>('rank');
+  const [sortMode, setSortMode] = useState<'rank' | 'suit' | 'combo'>('rank');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isRecommendationActive, setIsRecommendationActive] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -473,9 +473,33 @@ export function GameTable({
   const canStart = isHost && playerCount === MAX_PLAYERS && !busy;
   const iFinished = state.status === 'playing' && state.myFinishRank !== null;
 
-  const myHand = useMemo(
-    () => (sortMode === 'rank' ? sortCardsByRank(state.myHand) : sortCardsBySuit(state.myHand)),
+  const comboPartition = useMemo(
+    () => (sortMode === 'combo' ? partitionCardsByCombo(state.myHand) : null),
     [sortMode, state.myHand],
+  );
+
+  const myHand = useMemo(() => {
+    if (sortMode === 'combo' && comboPartition) return comboPartition.ordered;
+    return sortMode === 'rank' ? sortCardsByRank(state.myHand) : sortCardsBySuit(state.myHand);
+  }, [comboPartition, sortMode, state.myHand]);
+
+  const comboGroupStartIds = useMemo(() => {
+    const starts = new Set<string>();
+    if (!comboPartition) return starts;
+    comboPartition.groups.forEach((group, idx) => {
+      if (idx > 0 && group.cards[0]) {
+        starts.add(cardId(group.cards[0]));
+      }
+    });
+    return starts;
+  }, [comboPartition]);
+
+  const multiComboLabels = useMemo(
+    () =>
+      comboPartition
+        ? comboPartition.groups.filter((g) => g.cards.length > 1).map((g) => g.label)
+        : [],
+    [comboPartition],
   );
 
   const validSelectedIds = useMemo(() => {
@@ -1395,6 +1419,14 @@ export function GameTable({
                   >
                     Tidak ada kartu lebih kuat • Pass
                   </span>
+                ) : sortMode === 'combo' && multiComboLabels.length > 0 ? (
+                  <span
+                    data-testid="combo-sort-summary"
+                    className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-black/45 text-[var(--accent-gold)] border border-[var(--accent-gold)]/35 truncate max-w-[180px] sm:max-w-[360px]"
+                    title={multiComboLabels.join(' • ')}
+                  >
+                    {multiComboLabels.join(' • ')}
+                  </span>
                 ) : null}
               </div>
 
@@ -1411,10 +1443,13 @@ export function GameTable({
                 )}
                 <button
                   type="button"
-                  onClick={() => setSortMode((m) => (m === 'rank' ? 'suit' : 'rank'))}
+                  data-testid="sort-mode-btn"
+                  onClick={() =>
+                    setSortMode((m) => (m === 'rank' ? 'suit' : m === 'suit' ? 'combo' : 'rank'))
+                  }
                   className="px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-black/35 hover:bg-black/50 border border-white/15 transition"
                 >
-                  Urut: {sortMode === 'rank' ? 'Nilai' : 'Kembang'}
+                  Urut: {sortMode === 'rank' ? 'Nilai' : sortMode === 'suit' ? 'Kembang' : 'Kombo'}
                 </button>
                 {validSelectedIds.length > 0 && (
                   <button
@@ -1439,12 +1474,17 @@ export function GameTable({
               {myHand.map((card, i) => {
                 const id = cardId(card);
                 const isChosen = validSelectedIds.includes(id);
+                const isGroupStart = sortMode === 'combo' && comboGroupStartIds.has(id);
                 return (
                   <div
                     key={id}
-                    className={`${i > 0 ? '-ml-[24px] sm:-ml-[26px] md:-ml-[20px]' : ''} ${
-                      introPhase === 'deal' ? 'anim-card-deal-in' : ''
-                    }`}
+                    className={`${
+                      i > 0
+                        ? isGroupStart
+                          ? '-ml-[24px] sm:-ml-[24px] md:-ml-2'
+                          : '-ml-[24px] sm:-ml-[26px] md:-ml-[20px]'
+                        : ''
+                    } ${introPhase === 'deal' ? 'anim-card-deal-in' : ''}`}
                     style={introPhase === 'deal' ? { animationDelay: `${i * 110}ms` } : undefined}
                   >
                     <PlayingCard
