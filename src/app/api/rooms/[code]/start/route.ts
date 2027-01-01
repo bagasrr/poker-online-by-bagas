@@ -1,5 +1,6 @@
 import { getAppMode } from '@/lib/config/appMode';
 import { sanitizeRoomForPlayer, startRound } from '@/lib/games/capsa-banting/engine';
+import { startDominoRound } from '@/lib/games/domino-gaple/engine';
 import { pruneAfkForNextRound } from '@/lib/rooms/lifecycle';
 import { jsonNoStore, mutateRoom } from '@/lib/rooms/store';
 
@@ -50,7 +51,10 @@ export async function POST(
         return { ok: true, room: pruned.room };
       }
 
-      const started = startRound(pruned.room, { now });
+      const started =
+        pruned.room.gameType === 'domino-gaple'
+          ? startDominoRound(pruned.room, now)
+          : startRound(pruned.room, { now });
       if (!started.ok) {
         return { ok: false, status: 400, error: started.error };
       }

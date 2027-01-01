@@ -12,18 +12,20 @@ describe('auth feature flags', () => {
       emailOtpEnabled: false,
       googleEnabled: false,
       anyEnabled: false,
+      requireLoginForPlay: false,
     });
   });
 
-  it('defaults both Email OTP and Google to enabled when Supabase is configured', () => {
+  it('defaults both Email OTP, Google, and login gate to enabled when Supabase is configured', () => {
     expect(getAuthFeatureFlags(SUPABASE_ENV)).toEqual({
       emailOtpEnabled: true,
       googleEnabled: true,
       anyEnabled: true,
+      requireLoginForPlay: true,
     });
   });
 
-  it('supports disabling Email OTP via env flag while keeping Google OAuth enabled', () => {
+  it('supports disabling Email OTP via env flag while keeping Google OAuth & play gate enabled', () => {
     expect(
       getAuthFeatureFlags({
         ...SUPABASE_ENV,
@@ -34,6 +36,7 @@ describe('auth feature flags', () => {
       emailOtpEnabled: false,
       googleEnabled: true,
       anyEnabled: true,
+      requireLoginForPlay: true,
     });
   });
 
@@ -48,6 +51,7 @@ describe('auth feature flags', () => {
       emailOtpEnabled: false,
       googleEnabled: false,
       anyEnabled: false,
+      requireLoginForPlay: false,
     });
   });
 });

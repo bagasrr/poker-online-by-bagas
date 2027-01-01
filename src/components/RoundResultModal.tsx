@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import type { CloudGameStats } from '@/lib/account/server';
 import { MAX_PLAYERS, type SanitizedRoomState } from '@/lib/games/capsa-banting/types';
+import { shareOrDownloadResultCard } from '@/lib/social/shareCard';
 import { getGameStats } from '@/lib/storage/localStats';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayingCard } from './PlayingCard';
@@ -25,11 +27,14 @@ export function RoundResultModal({
   onReady,
   onLeave,
 }: RoundResultModalProps) {
+  const [sharing, setSharing] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const me = state.players.find((p) => p.id === state.myPlayerId);
   const isHost = Boolean(me?.isHost);
   const iAmReady = Boolean(me?.readyForRematch);
   const myRank = state.myFinishRank;
-  const stats = cloudStats ?? getGameStats('capsa-banting');
+  const stats = cloudStats ?? getGameStats(state.gameType);
+  const isDomino = state.gameType === 'domino-gaple';
 
   const ordered = [...state.players].sort((a, b) => {
     const ra = a.finishRank ?? MAX_PLAYERS + 1;
@@ -44,6 +49,35 @@ export function RoundResultModal({
       : myRank
         ? `Kamu Finis ${RANK_LABELS[myRank - 1] ?? `Juara ${myRank}`}`
         : `${state.winnerNickname ?? 'Pemain'} Juara 1!`;
+
+  const handleShareCard = async () => {
+    setSharing(true);
+    setShareNote(null);
+    try {
+      const outcome = await shareOrDownloadResultCard({
+        gameName: isDomino ? 'Domino Gaple' : 'Big Two',
+        roomCode: state.roomCode,
+        roundNumber: state.roundNumber,
+        headline,
+        subline: state.lastActionText ?? 'Serunya main bareng geng!',
+        rows: ordered.map((p, idx) => ({
+          rank: p.finishRank ?? idx + 1,
+          nickname: p.nickname,
+          remainingCards: p.cardCount,
+          isMe: p.id === state.myPlayerId,
+        })),
+      });
+      setShareNote(
+        outcome === 'shared'
+          ? 'Kartu hasil ronde berhasil dibagikan!'
+          : 'Kartu hasil ronde berhasil diunduh — siap unggah ke WA / IG Story!',
+      );
+    } catch {
+      setShareNote('Gagal membuat kartu gambar hasil ronde.');
+    } finally {
+      setSharing(false);
+    }
+  };
 
   return (
     <div
@@ -138,10 +172,40 @@ export function RoundResultModal({
                     ))}
                   </div>
                 )}
+                {isDomino && (player.revealedDominoHand?.length ?? 0) > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {player.revealedDominoHand!.map((tile, tIdx) => (
+                      <span
+                        key={`${tile.left}-${tile.right}-${tIdx}`}
+                        className="px-2 py-0.5 rounded bg-[#fffdf7] text-[#171a1f] border border-[#d6cfc0] text-[11px] font-extrabold font-mono"
+                      >
+                        [{tile.left}|{tile.right}]
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
         </section>
+
+        {shareNote && (
+          <p className="text-xs text-center font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-400/35 rounded-xl px-3 py-2">
+            {shareNote}
+          </p>
+        )}
+
+        <div className="flex justify-center">
+          <button
+            type="button"
+            data-testid="share-result-card-btn"
+            disabled={sharing}
+            onClick={() => void handleShareCard()}
+            className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
+          >
+            {sharing ? 'Menyiapkan Kartu...' : '📸 Bagikan Kartu Hasil (WA / IG Story)'}
+          </button>
+        </div>
 
         <p className="text-[11px] text-center text-[var(--text-muted)]">
           Jika 4 pemain sama di ronde berikutnya,{' '}

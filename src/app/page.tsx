@@ -1,14 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthModal } from '@/components/AuthModal';
+import { LeaderboardModal } from '@/components/LeaderboardModal';
 import { ModeToggle } from '@/components/ModeToggle';
 import { AvatarPicker, PlayerAvatar } from '@/components/PlayerAvatar';
 import { ProfileModal } from '@/components/ProfileModal';
+import { ShopModal } from '@/components/ShopModal';
 import { useAuth } from '@/hooks/useAuth';
-import type { PublicRoomSummary, TurnTimerOption } from '@/lib/games/capsa-banting/types';
+import {
+  clearPendingRoomAction,
+  peekPendingRoomAction,
+  savePendingRoomAction,
+} from '@/lib/auth/pendingAction';
+import { computeDailyClaim, getRankTier } from '@/lib/economy/feltcoins';
+import type {
+  GameType,
+  PublicRoomSummary,
+  TurnTimerOption,
+} from '@/lib/games/capsa-banting/types';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import {
   type GameStats,
@@ -27,6 +39,11 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string }[] = [
   { value: null, label: 'Tanpa Batas' },
 ];
 
+const PLAYABLE_GAMES: { id: GameType; label: string; sub: string }[] = [
+  { id: 'capsa-banting', label: 'Big Two', sub: '13 kartu • Bomb' },
+  { id: 'domino-gaple', label: 'Domino Gaple', sub: '7 batu • Balak 6' },
+];
+
 type MobileTab = 'create' | 'join' | 'public';
 
 function HomeContent() {
@@ -35,13 +52,17 @@ function HomeContent() {
   const auth = useAuth();
 
   const [authOpen, setAuthOpen] = useState(false);
+  const [authReason, setAuthReason] = useState<'create' | 'join' | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('create');
   const [migrateNotice, setMigrateNotice] = useState<string | null>(null);
 
   const [nickname, setNickname] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
+  const [gameType, setGameType] = useState<GameType>('capsa-banting');
   const [roomCode, setRoomCode] = useState('');
   const [turnTimer, setTurnTimer] = useState<TurnTimerOption>(20);
   const [isPublic, setIsPublic] = useState(false);
@@ -58,6 +79,7 @@ function HomeContent() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const resumedRef = useRef(false);
 
   const fetchPublicRooms = useCallback(async () => {
     try {
@@ -86,7 +108,7 @@ function HomeContent() {
 
   useEffect(() => {
     if (auth.profile) {
-      setNickname(auth.profile.displayName);
+      setNickname((prev) => (prev.trim().length >= 2 ? prev : auth.profile!.displayName));
       setAvatar(auth.profile.avatarPreset);
     }
   }, [auth.profile]);
@@ -100,6 +122,164 @@ function HomeContent() {
     }, 10_000);
     return () => clearInterval(timer);
   }, [fetchPublicRooms]);
+
+  const executeCreateRoom = useCallback(
+    async (params: {
+      cleanNick: string;
+      chosenAvatar: AvatarId;
+      chosenGame: GameType;
+      chosenTimer: TurnTimerOption;
+      chosenPublic: boolean;
+      token: string | null;
+    }) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (params.token) headers.Authorization = `Bearer ${params.token}`;
+        const res = await fetch('/api/rooms', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            nickname: params.cleanNick,
+            avatar: params.chosenAvatar,
+            gameType: params.chosenGame,
+            turnTimerSeconds: params.chosenTimer,
+            isPublic: params.chosenPublic,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          roomCode?: string;
+          playerId?: string;
+          playerToken?: string;
+        };
+        if (res.status === 401) {
+          savePendingRoomAction({
+            type: 'create',
+            nickname: params.cleanNick,
+            avatar: params.chosenAvatar,
+            gameType: params.chosenGame,
+            turnTimerSeconds: params.chosenTimer,
+            isPublic: params.chosenPublic,
+          });
+          setAuthReason('create');
+          setAuthOpen(true);
+          return;
+        }
+        if (!res.ok || !data.roomCode || !data.playerId || !data.playerToken) {
+          setError(data.error ?? 'Gagal membuat ruangan. Silakan coba lagi.');
+          return;
+        }
+
+        saveNickname(params.cleanNick);
+        saveAvatar(params.chosenAvatar);
+        saveRoomSession(data.roomCode, {
+          playerId: data.playerId,
+          playerToken: data.playerToken,
+        });
+        router.push(`/room/${data.roomCode}`);
+      } catch {
+        setError('Koneksi bermasalah. Coba ulangi sebentar lagi.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [router],
+  );
+
+  const executeJoinRoom = useCallback(
+    async (params: {
+      cleanNick: string;
+      cleanCode: string;
+      chosenAvatar: AvatarId;
+      token: string | null;
+    }) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (params.token) headers.Authorization = `Bearer ${params.token}`;
+        const res = await fetch(`/api/rooms/${params.cleanCode}/join`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            nickname: params.cleanNick,
+            avatar: params.chosenAvatar,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          playerId?: string;
+          playerToken?: string;
+        };
+        if (res.status === 401) {
+          savePendingRoomAction({
+            type: 'join',
+            code: params.cleanCode,
+            nickname: params.cleanNick,
+            avatar: params.chosenAvatar,
+          });
+          setAuthReason('join');
+          setAuthOpen(true);
+          return;
+        }
+        if (!res.ok || !data.playerId || !data.playerToken) {
+          setError(data.error ?? 'Tidak bisa bergabung ke ruangan ini.');
+          void fetchPublicRooms();
+          return;
+        }
+
+        saveNickname(params.cleanNick);
+        saveAvatar(params.chosenAvatar);
+        saveRoomSession(params.cleanCode, {
+          playerId: data.playerId,
+          playerToken: data.playerToken,
+        });
+        router.push(`/room/${params.cleanCode}`);
+      } catch {
+        setError('Koneksi bermasalah. Coba ulangi sebentar lagi.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [fetchPublicRooms, router],
+  );
+
+  // Auto-resume Create or Join Room immediately after Google OAuth redirect
+  useEffect(() => {
+    if (resumedRef.current || auth.loading || !auth.profile || !auth.accessToken) return;
+    const pending = peekPendingRoomAction();
+    if (!pending) return;
+    resumedRef.current = true;
+    clearPendingRoomAction();
+
+    void (async () => {
+      if (pending.nickname && pending.nickname !== auth.profile?.displayName) {
+        await auth.updateProfile({
+          displayName: pending.nickname,
+          avatarPreset: pending.avatar,
+        });
+      }
+      if (pending.type === 'create') {
+        await executeCreateRoom({
+          cleanNick: pending.nickname,
+          chosenAvatar: pending.avatar,
+          chosenGame: pending.gameType,
+          chosenTimer: pending.turnTimerSeconds,
+          chosenPublic: pending.isPublic,
+          token: auth.accessToken,
+        });
+      } else {
+        await executeJoinRoom({
+          cleanNick: pending.nickname,
+          cleanCode: pending.code,
+          chosenAvatar: pending.avatar,
+          token: auth.accessToken,
+        });
+      }
+    })();
+  }, [auth, executeCreateRoom, executeJoinRoom]);
 
   const handleNicknameChange = (val: string) => {
     setNickname(val.slice(0, 18));
@@ -119,45 +299,31 @@ function HomeContent() {
       document.getElementById('nickname-input')?.focus();
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (auth.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
-      const res = await fetch('/api/rooms', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          nickname: clean,
-          avatar,
-          gameType: 'capsa-banting',
-          turnTimerSeconds: turnTimer,
-          isPublic,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        roomCode?: string;
-        playerId?: string;
-        playerToken?: string;
-      };
-      if (!res.ok || !data.roomCode || !data.playerId || !data.playerToken) {
-        setError(data.error ?? 'Gagal membuat ruangan. Silakan coba lagi.');
-        return;
-      }
+    saveNickname(clean);
+    saveAvatar(avatar);
 
-      saveNickname(clean);
-      saveAvatar(avatar);
-      saveRoomSession(data.roomCode, {
-        playerId: data.playerId,
-        playerToken: data.playerToken,
+    if (auth.flags.requireLoginForPlay && !auth.profile) {
+      savePendingRoomAction({
+        type: 'create',
+        nickname: clean,
+        avatar,
+        gameType,
+        turnTimerSeconds: turnTimer,
+        isPublic,
       });
-      router.push(`/room/${data.roomCode}`);
-    } catch {
-      setError('Koneksi bermasalah. Coba ulangi sebentar lagi.');
-    } finally {
-      setBusy(false);
+      setAuthReason('create');
+      setAuthOpen(true);
+      return;
     }
+
+    await executeCreateRoom({
+      cleanNick: clean,
+      chosenAvatar: avatar,
+      chosenGame: gameType,
+      chosenTimer: turnTimer,
+      chosenPublic: isPublic,
+      token: auth.accessToken,
+    });
   };
 
   const joinByCode = async (targetCode: string) => {
@@ -172,40 +338,27 @@ function HomeContent() {
       setError('Masukkan kode ruangan 6 karakter dari temanmu.');
       return;
     }
+    saveNickname(cleanNick);
+    saveAvatar(avatar);
 
-    setBusy(true);
-    setError(null);
-    try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (auth.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
-      const res = await fetch(`/api/rooms/${cleanCode}/join`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ nickname: cleanNick, avatar }),
+    if (auth.flags.requireLoginForPlay && !auth.profile) {
+      savePendingRoomAction({
+        type: 'join',
+        code: cleanCode,
+        nickname: cleanNick,
+        avatar,
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        playerId?: string;
-        playerToken?: string;
-      };
-      if (!res.ok || !data.playerId || !data.playerToken) {
-        setError(data.error ?? 'Tidak bisa bergabung ke ruangan ini.');
-        void fetchPublicRooms();
-        return;
-      }
-
-      saveNickname(cleanNick);
-      saveAvatar(avatar);
-      saveRoomSession(cleanCode, {
-        playerId: data.playerId,
-        playerToken: data.playerToken,
-      });
-      router.push(`/room/${cleanCode}`);
-    } catch {
-      setError('Koneksi bermasalah. Coba ulangi sebentar lagi.');
-    } finally {
-      setBusy(false);
+      setAuthReason('join');
+      setAuthOpen(true);
+      return;
     }
+
+    await executeJoinRoom({
+      cleanNick,
+      cleanCode,
+      chosenAvatar: avatar,
+      token: auth.accessToken,
+    });
   };
 
   const handleJoinRoom = async (e: React.FormEvent) => {
@@ -224,6 +377,10 @@ function HomeContent() {
   const canMigrateLocal = Boolean(
     auth.profile && !auth.profile.migratedLocalStats && stats.gamesPlayed > 0,
   );
+  const myTier = auth.profile ? getRankTier(auth.profile.rankPoints) : null;
+  const canClaimDaily = auth.profile
+    ? computeDailyClaim(auth.profile.streakDays, auth.profile.lastDailyClaimAt).canClaim
+    : false;
 
   const jumpToPublicRooms = () => {
     setMobileTab('public');
@@ -248,13 +405,37 @@ function HomeContent() {
           <ModeToggle compact />
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="open-leaderboard-btn"
+            onClick={() => setLeaderboardOpen(true)}
+            className="relative px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold bg-black/30 hover:bg-black/45 text-[var(--text-primary)] border border-white/15 hover:border-[var(--accent-gold)]/50 transition"
+          >
+            <span>🏆</span>
+            <span className="hidden sm:inline ml-1">Rank</span>
+            {canClaimDaily && (
+              <span
+                className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071913]"
+                aria-label="Bonus harian siap diklaim"
+              />
+            )}
+          </button>
+          <button
+            type="button"
+            data-testid="open-shop-btn"
+            onClick={() => setShopOpen(true)}
+            className="px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-[var(--accent-gold)] border border-[var(--accent-gold)]/40 transition"
+          >
+            <span>🛍️</span>
+            <span className="hidden sm:inline ml-1">Toko</span>
+          </button>
           <Link
             href="/about"
             data-testid="about-link"
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/30 hover:bg-black/45 text-[var(--text-primary)] border border-white/15 hover:border-[var(--accent-gold)]/45 transition"
+            className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-black/30 hover:bg-black/45 text-[var(--text-primary)] border border-white/15 hover:border-[var(--accent-gold)]/45 transition"
           >
-            Tentang &amp; Saran
+            Tentang
           </Link>
           {auth.profile ? (
             <button
@@ -270,13 +451,19 @@ function HomeContent() {
                 size="xs"
                 className="ring-emerald-300"
               />
-              <span className="max-w-[84px] truncate">{auth.profile.displayName}</span>
+              <span className="max-w-[74px] truncate">{auth.profile.displayName}</span>
+              <span className="hidden sm:inline text-[11px] font-extrabold text-[var(--accent-gold)]">
+                🪙{auth.profile.coins.toLocaleString('id-ID')}
+              </span>
             </button>
           ) : auth.flags.anyEnabled ? (
             <button
               type="button"
               data-testid="open-auth-btn"
-              onClick={() => setAuthOpen(true)}
+              onClick={() => {
+                setAuthReason(null);
+                setAuthOpen(true);
+              }}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
             >
               Masuk
@@ -290,10 +477,10 @@ function HomeContent() {
         {/* Tight Hero + Value Highlights */}
         <header className="text-center space-y-2">
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            Main <span className="text-[var(--accent-gold)]">Big Two</span> Bareng Geng, Kapan Saja
+            Main <span className="text-[var(--accent-gold)]">Big Two &amp; Gaple</span> Bareng Geng
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-xl mx-auto">
-            Ruang kartu online privat &amp; publik langsung di browser — tanpa install, tanpa wajib login.
+            Ruang kartu online privat &amp; publik langsung di browser — tanpa install, riwayat match terekap otomatis.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-xs font-semibold text-[var(--text-primary)]/90 pt-0.5">
@@ -372,16 +559,23 @@ function HomeContent() {
           )}
         </section>
 
-        {/* Smart Stats Strip: ONLY shown for returning players or logged-in accounts (keeps first-time screen clean!) */}
+        {/* Smart Stats Strip: ONLY shown for returning players or logged-in accounts */}
         {showStatsBar && (
           <section
             data-testid="stats-bar"
             className="panel-card rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
-            <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-xs">
-              <span className="font-bold text-[var(--accent-gold)]">
-                {auth.profile ? 'Statistik Akun' : 'Statistik Kamu'}
-              </span>
+            <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1 text-xs">
+              {myTier && (
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${myTier.colorClass}`}>
+                  {myTier.badge} {myTier.name}
+                </span>
+              )}
+              {auth.profile && (
+                <span className="font-extrabold text-[var(--accent-gold)]">
+                  🪙 {auth.profile.coins.toLocaleString('id-ID')}
+                </span>
+              )}
               <span>
                 <strong className="text-[var(--text-primary)]">{activeStats.gamesPlayed}</strong> Main
               </span>
@@ -390,14 +584,20 @@ function HomeContent() {
               </span>
               <span>
                 <strong className="text-[var(--accent-gold)]">{activeStats.winRate.toFixed(0)}%</strong>{' '}
-                Winrate
-              </span>
-              <span className="text-[var(--text-muted)]">
-                Rekor: <strong className="text-[var(--text-primary)]">{activeStats.bestStreak}</strong>
+                WR
               </span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {canClaimDaily && (
+                <button
+                  type="button"
+                  onClick={() => setLeaderboardOpen(true)}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--accent-gold)] text-[#0c2118] text-[11px] font-extrabold hover:bg-[var(--accent-gold-hover)] transition"
+                >
+                  🎁 Klaim Harian
+                </button>
+              )}
               {canMigrateLocal ? (
                 <button
                   type="button"
@@ -407,7 +607,7 @@ function HomeContent() {
                   }}
                   className="px-2.5 py-1 rounded-lg bg-emerald-500 text-[#072116] text-[11px] font-extrabold hover:bg-emerald-400 transition"
                 >
-                  Pindahkan {stats.gamesPlayed} Data Lokal ke Akun
+                  Pindahkan {stats.gamesPlayed} Data Lokal
                 </button>
               ) : auth.profile ? (
                 <button
@@ -415,7 +615,7 @@ function HomeContent() {
                   onClick={() => setProfileOpen(true)}
                   className="text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition"
                 >
-                  Edit Profil
+                  Riwayat &amp; Profil
                 </button>
               ) : !confirmReset ? (
                 <button
@@ -459,7 +659,7 @@ function HomeContent() {
           </div>
         )}
 
-        {/* Mobile Quick-Play Tabs (keeps primary CTA above the fold on 360px phones!) */}
+        {/* Mobile Quick-Play Tabs */}
         <div
           role="tablist"
           aria-label="Pilih cara main"
@@ -513,21 +713,50 @@ function HomeContent() {
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Create Room */}
           <div
-            className={`panel-card rounded-2xl p-4 sm:p-5 space-y-4 flex-col justify-between ${
+            className={`panel-card rounded-2xl p-4 sm:p-5 space-y-3.5 flex-col justify-between ${
               mobileTab === 'create' ? 'flex' : 'hidden md:flex'
             }`}
           >
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-lg font-bold">Buat Ruangan Baru</h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Big Two • 4 kursi (bisa isi Bot kalau kurang orang)
-                  </p>
+            <div className="space-y-3">
+              <div>
+                <h2 className="text-lg font-bold">Buat Ruangan Baru</h2>
+                <p className="text-xs text-[var(--text-muted)]">
+                  4 kursi per meja (bisa tambah Bot kalau kurang orang)
+                </p>
+              </div>
+
+              {/* Game Picker: Big Two & Domino Gaple */}
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Pilih Permainan
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {PLAYABLE_GAMES.map((g) => {
+                    const active = gameType === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        data-testid={`game-${g.id}`}
+                        onClick={() => setGameType(g.id)}
+                        className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
+                          active
+                            ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                            : 'bg-white/5 border-white/15 hover:bg-white/10'
+                        }`}
+                      >
+                        <p className="font-extrabold">{g.label}</p>
+                        <p
+                          className={`text-[10px] ${
+                            active ? 'text-[#0c2118]/80' : 'text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {g.sub}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-gold)] text-[#0c2118] shrink-0">
-                  Big Two
-                </span>
               </div>
 
               <div className="space-y-1.5">
@@ -561,7 +790,7 @@ function HomeContent() {
                     type="button"
                     data-testid="vis-private"
                     onClick={() => setIsPublic(false)}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
+                    className={`py-1.5 px-3 rounded-lg text-xs font-semibold border transition text-left ${
                       !isPublic
                         ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
                         : 'bg-white/5 border-white/15 hover:bg-white/10'
@@ -573,14 +802,14 @@ function HomeContent() {
                         !isPublic ? 'text-[#0c2118]/80' : 'text-[var(--text-muted)]'
                       }`}
                     >
-                      Hanya lewat kode/link
+                      Lewat kode/link
                     </p>
                   </button>
                   <button
                     type="button"
                     data-testid="vis-public"
                     onClick={() => setIsPublic(true)}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
+                    className={`py-1.5 px-3 rounded-lg text-xs font-semibold border transition text-left ${
                       isPublic
                         ? 'bg-emerald-500 text-[#072116] border-emerald-400'
                         : 'bg-white/5 border-white/15 hover:bg-white/10'
@@ -592,20 +821,10 @@ function HomeContent() {
                         isPublic ? 'text-[#072116]/80' : 'text-[var(--text-muted)]'
                       }`}
                     >
-                      Tampil di daftar ruangan
+                      Daftar meja terbuka
                     </p>
                   </button>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-[10px] text-[var(--text-muted)]">
-                <span>Segera hadir:</span>
-                <span className="px-2 py-0.5 rounded bg-black/25 border border-white/10">
-                  Capsa Susun
-                </span>
-                <span className="px-2 py-0.5 rounded bg-black/25 border border-white/10">
-                  Texas Hold&apos;em
-                </span>
               </div>
             </div>
 
@@ -658,12 +877,11 @@ function HomeContent() {
 
               <details className="rounded-xl bg-black/25 border border-white/10 px-3 py-2 text-xs text-[var(--text-muted)]">
                 <summary className="cursor-pointer font-semibold text-[var(--text-primary)] select-none">
-                  Cara Main Singkat &amp; Aturan Bomb Global
+                  Cara Main Singkat (Big Two &amp; Domino Gaple)
                 </summary>
                 <div className="mt-2 space-y-1 leading-relaxed">
-                  <p>• Nilai: 3 terlemah sampai 2 terkuat. Kembang: ♦ &lt; ♣ &lt; ♥ &lt; ♠.</p>
-                  <p>• Ronde 1 dibuka pemegang 3♦. Pemenang ronde sebelumnya jalan bebas di ronde berikutnya.</p>
-                  <p>• Bomb Global: Four of a Kind potong Single 2; Straight Flush potong Single 2 &amp; Pair 2.</p>
+                  <p>• <strong>Big Two:</strong> 3 terlemah sampai 2 terkuat (♦&lt;♣&lt;♥&lt;♠). Four of a Kind potong Single 2; Straight Flush potong Single/Pair 2.</p>
+                  <p>• <strong>Domino Gaple:</strong> 4 pemain × 7 batu. Ronde 1 dibuka Balak [6|6]. Habiskan batu duluan atau miliki sisa titik terkecil saat meja buntu!</p>
                 </div>
               </details>
             </div>
@@ -737,7 +955,12 @@ function HomeContent() {
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold truncate">Meja {rm.hostNickname}</p>
+                      <p className="text-sm font-bold truncate flex items-center gap-1.5">
+                        <span className="truncate">Meja {rm.hostNickname}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/10 text-[var(--accent-gold)] shrink-0">
+                          {rm.gameType === 'domino-gaple' ? 'Gaple' : 'Big Two'}
+                        </span>
+                      </p>
                       <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                         <span className="font-mono font-bold text-[var(--accent-gold)]">
                           {rm.roomCode}
@@ -777,10 +1000,14 @@ function HomeContent() {
       {authOpen && (
         <AuthModal
           flags={auth.flags}
-          onClose={() => setAuthOpen(false)}
+          reason={authReason}
+          onClose={() => {
+            setAuthOpen(false);
+            setAuthReason(null);
+          }}
           onSendEmailOtp={auth.sendEmailOtp}
           onVerifyEmailOtp={auth.verifyEmailOtp}
-          onGoogleSignIn={auth.signInWithGoogle}
+          onGoogleSignIn={() => auth.signInWithGoogle('/')}
         />
       )}
 
@@ -788,11 +1015,40 @@ function HomeContent() {
         <ProfileModal
           profile={auth.profile}
           cloudStats={auth.cloudStats}
+          accessToken={auth.accessToken}
           onClose={() => setProfileOpen(false)}
           onUpdateProfile={auth.updateProfile}
           onUploadAvatar={auth.uploadAvatar}
           onMigrateLocalStats={auth.migrateLocalStats}
           onSignOut={auth.signOut}
+        />
+      )}
+
+      {leaderboardOpen && (
+        <LeaderboardModal
+          profile={auth.profile}
+          onClaimDaily={auth.claimDaily}
+          onClaimQuest={auth.claimQuest}
+          onRequireAuth={() => {
+            setLeaderboardOpen(false);
+            setAuthReason(null);
+            setAuthOpen(true);
+          }}
+          onClose={() => setLeaderboardOpen(false)}
+        />
+      )}
+
+      {shopOpen && (
+        <ShopModal
+          profile={auth.profile}
+          accessToken={auth.accessToken}
+          onProfileUpdated={auth.refreshProfile}
+          onRequireAuth={() => {
+            setShopOpen(false);
+            setAuthReason(null);
+            setAuthOpen(true);
+          }}
+          onClose={() => setShopOpen(false)}
         />
       )}
     </div>

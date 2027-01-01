@@ -7,6 +7,13 @@ import {
   sanitizeRoomForPlayer,
 } from '@/lib/games/capsa-banting/engine';
 import { getIntroPhase, isValidCard } from '@/lib/games/capsa-banting/types';
+import {
+  applyDominoPass,
+  applyDominoPlay,
+  applyDominoTimeout,
+  chooseDominoBotMove,
+  isValidDominoTile,
+} from '@/lib/games/domino-gaple/engine';
 import { pickNextHostId } from '@/lib/rooms/lifecycle';
 import { jsonNoStore, mutateRoom, touchPlayerHeartbeat } from '@/lib/rooms/store';
 
@@ -157,7 +164,10 @@ export async function POST(
       }
 
       if (actionType === 'timeout') {
-        const res = applyTimeout(room, now);
+        const res =
+          room.gameType === 'domino-gaple'
+            ? applyDominoTimeout(room, now)
+            : applyTimeout(room, now);
         if (!res.ok) return { ok: false, status: 400, error: res.error };
         return { ok: true, room: res.room, changed: res.room.version !== room.version };
       }
@@ -173,6 +183,15 @@ export async function POST(
         if (!active?.isBot) {
           return { ok: true, room, changed: false };
         }
+        if (room.gameType === 'domino-gaple') {
+          const move = chooseDominoBotMove(room);
+          const res =
+            move.type === 'play'
+              ? applyDominoPlay(room, active.seatIndex, move.tile, move.side, now)
+              : applyDominoPass(room, active.seatIndex, now);
+          if (!res.ok) return { ok: false, status: 400, error: res.error };
+          return { ok: true, room: res.room };
+        }
         const move = chooseBotMove(room, active.seatIndex);
         const res =
           move.type === 'play'
@@ -183,7 +202,23 @@ export async function POST(
       }
 
       if (actionType === 'pass') {
-        const res = applyPass(touchMe(room), me.seatIndex, now);
+        const res =
+          room.gameType === 'domino-gaple'
+            ? applyDominoPass(touchMe(room), me.seatIndex, now)
+            : applyPass(touchMe(room), me.seatIndex, now);
+        if (!res.ok) return { ok: false, status: 400, error: res.error };
+        return { ok: true, room: res.room };
+      }
+
+      if (actionType === 'play-domino') {
+        if (room.gameType !== 'domino-gaple') {
+          return { ok: false, status: 400, error: 'Ruangan ini bukan Domino Gaple.' };
+        }
+        if (!isValidDominoTile(body.tile)) {
+          return { ok: false, status: 400, error: 'Kartu domino tidak valid.' };
+        }
+        const side = body.side === 'right' ? 'right' : 'left';
+        const res = applyDominoPlay(touchMe(room), me.seatIndex, body.tile, side, now);
         if (!res.ok) return { ok: false, status: 400, error: res.error };
         return { ok: true, room: res.room };
       }

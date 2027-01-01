@@ -1,6 +1,28 @@
+import type { BombFxId, TableThemeId } from '@/lib/shop/catalog';
 import type { AvatarId } from '@/lib/social/catalog';
 
-export type GameType = 'capsa-banting';
+export type GameType = 'capsa-banting' | 'domino-gaple';
+
+export interface DominoTile {
+  left: number; // 0..6
+  right: number; // 0..6
+}
+
+export interface DominoChainTile {
+  left: number; // Oriented left pip as laid on chain
+  right: number; // Oriented right pip as laid on chain
+  tile: DominoTile;
+  playedBySeat: number;
+  playedByNickname: string;
+}
+
+export interface DominoRoundState {
+  chain: DominoChainTile[];
+  leftEnd: number | null;
+  rightEnd: number | null;
+  consecutivePasses: number;
+  blockedWin?: boolean;
+}
 
 export type Suit = 'D' | 'C' | 'H' | 'S';
 export type Rank = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
@@ -66,6 +88,8 @@ export interface PlayerSeatState {
   nickname: string;
   avatar?: AvatarId;
   avatarUrl?: string | null;
+  isVip?: boolean;
+  equippedBombFx?: BombFxId;
   seatIndex: number;
   isHost: boolean;
   isBot?: boolean;
@@ -74,12 +98,15 @@ export interface PlayerSeatState {
   lastSeenAt?: number;
   disconnectedAt?: number;
   hand: Card[];
+  dominoHand?: DominoTile[];
 }
 
 export interface RoomState {
   roomCode: string;
   gameType: GameType;
   isPublic?: boolean;
+  roomTheme?: TableThemeId;
+  hostIsVip?: boolean;
   status: RoomStatus;
   version: number;
   turnTimerSeconds: TurnTimerOption;
@@ -93,6 +120,7 @@ export interface RoomState {
   passedSeats: number[];
   lastPlay: LastPlay | null;
   tablePile: LastPlay[];
+  domino?: DominoRoundState;
   finishOrder: string[];
   rematchReadyIds: string[];
   winnerId: string | null;
@@ -110,6 +138,8 @@ export interface SanitizedPlayer {
   nickname: string;
   avatar: AvatarId;
   avatarUrl?: string | null;
+  isVip?: boolean;
+  equippedBombFx?: BombFxId;
   seatIndex: number;
   isHost: boolean;
   isBot?: boolean;
@@ -119,6 +149,7 @@ export interface SanitizedPlayer {
   finishRank?: number;
   readyForRematch?: boolean;
   revealedHand?: Card[];
+  revealedDominoHand?: DominoTile[];
 }
 
 export interface SanitizedLastPlay {
@@ -135,6 +166,8 @@ export interface SanitizedRoomState {
   roomCode: string;
   gameType: GameType;
   isPublic: boolean;
+  roomTheme: TableThemeId;
+  hostIsVip: boolean;
   appMode: AppMode;
   canToggleMode?: boolean;
   status: RoomStatus;
@@ -144,6 +177,8 @@ export interface SanitizedRoomState {
   myPlayerId: string;
   mySeatIndex: number;
   myHand: Card[];
+  myDominoHand?: DominoTile[];
+  domino?: DominoRoundState;
   myFinishRank: number | null;
   players: SanitizedPlayer[];
   currentTurnSeat: number | null;

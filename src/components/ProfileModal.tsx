@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import type { CloudGameStats, UserProfile } from '@/lib/account/server';
+import { useEffect, useRef, useState } from 'react';
+import type { CloudGameStats, MatchHistoryEntry, UserProfile } from '@/lib/account/server';
+import { getRankTier } from '@/lib/economy/feltcoins';
 import type { AvatarId } from '@/lib/social/catalog';
 import { getGameStats } from '@/lib/storage/localStats';
 import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
@@ -9,6 +10,7 @@ import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
 interface ProfileModalProps {
   profile: UserProfile;
   cloudStats: CloudGameStats | null;
+  accessToken: string | null;
   onClose: () => void;
   onUpdateProfile: (patch: {
     displayName?: string;
@@ -20,17 +22,23 @@ interface ProfileModalProps {
   onSignOut: () => Promise<void>;
 }
 
+const RANK_LABELS = ['Juara 1', 'Juara 2', 'Juara 3', 'Terakhir'];
+
 export function ProfileModal({
   profile,
   cloudStats,
+  accessToken,
   onClose,
   onUpdateProfile,
   onUploadAvatar,
   onMigrateLocalStats,
   onSignOut,
 }: ProfileModalProps) {
+  const [tab, setTab] = useState<'profile' | 'history'>('profile');
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [avatarPreset, setAvatarPreset] = useState<AvatarId>(profile.avatarPreset);
+  const [history, setHistory] = useState<MatchHistoryEntry[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -38,6 +46,32 @@ export function ProfileModal({
 
   const localStats = getGameStats('capsa-banting');
   const canMigrate = !profile.migratedLocalStats && localStats.gamesPlayed > 0;
+  const tier = getRankTier(profile.rankPoints);
+
+  useEffect(() => {
+    if (tab !== 'history' || !accessToken) return;
+    let active = true;
+    setLoadingHistory(true);
+    const load = async () => {
+      try {
+        const res = await fetch('/api/history', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { entries?: MatchHistoryEntry[] };
+        if (active && Array.isArray(data.entries)) {
+          setHistory(data.entries);
+        }
+      } finally {
+        if (active) setLoadingHistory(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [tab, accessToken]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +136,7 @@ export function ProfileModal({
       aria-labelledby="profile-modal-title"
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
         <header className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <PlayerAvatar
@@ -113,15 +147,22 @@ export function ProfileModal({
               className="ring-[var(--accent-gold)]"
             />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
-                Akun Terhubung
-              </p>
-              <h2 id="profile-modal-title" className="text-lg font-extrabold truncate">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${tier.colorClass}`}>
+                  {tier.badge} {tier.name}
+                </span>
+                {profile.isVip && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
+                    👑 CLUB PASS VIP
+                  </span>
+                )}
+              </div>
+              <h2 id="profile-modal-title" className="text-lg font-extrabold truncate mt-0.5">
                 {profile.displayName}
               </h2>
-              {profile.email && (
-                <p className="text-xs text-[var(--text-muted)] truncate">{profile.email}</p>
-              )}
+              <p className="text-xs text-[var(--accent-gold)] font-bold">
+                🪙 {profile.coins.toLocaleString('id-ID')} FeltCoins • {profile.rankPoints} RP
+              </p>
             </div>
           </div>
           <button
@@ -133,6 +174,33 @@ export function ProfileModal({
             ✕
           </button>
         </header>
+
+        {/* Tabs */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-black/35 p-1 border border-white/10">
+          <button
+            type="button"
+            onClick={() => setTab('profile')}
+            className={`py-2 rounded-lg text-xs font-extrabold transition ${
+              tab === 'profile'
+                ? 'bg-[var(--accent-gold)] text-[#0c2118]'
+                : 'text-[var(--text-muted)] hover:text-white'
+            }`}
+          >
+            👤 Profil &amp; Statistik
+          </button>
+          <button
+            type="button"
+            data-testid="profile-history-tab"
+            onClick={() => setTab('history')}
+            className={`py-2 rounded-lg text-xs font-extrabold transition ${
+              tab === 'history'
+                ? 'bg-[var(--accent-gold)] text-[#0c2118]'
+                : 'text-[var(--text-muted)] hover:text-white'
+            }`}
+          >
+            📜 Riwayat Pertandingan
+          </button>
+        </div>
 
         {error && (
           <div
@@ -152,119 +220,191 @@ export function ProfileModal({
           </div>
         )}
 
-        {/* Cloud Winrate Summary */}
-        <section className="rounded-xl bg-black/25 border border-white/10 p-3.5 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-gold)]">
-            Statistik Akun Big Two (Cloud)
-          </p>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-black/30 p-2">
-              <p className="text-lg font-extrabold">{cloudStats?.gamesPlayed ?? 0}</p>
-              <p className="text-[10px] text-[var(--text-muted)]">Main</p>
-            </div>
-            <div className="rounded-lg bg-black/30 p-2">
-              <p className="text-lg font-extrabold text-emerald-400">{cloudStats?.gamesWon ?? 0}</p>
-              <p className="text-[10px] text-[var(--text-muted)]">Juara 1</p>
-            </div>
-            <div className="rounded-lg bg-black/30 p-2">
-              <p className="text-lg font-extrabold text-[var(--accent-gold)]">
-                {(cloudStats?.winRate ?? 0).toFixed(0)}%
+        {tab === 'history' ? (
+          <section className="space-y-2.5">
+            {loadingHistory ? (
+              <p className="text-xs text-center text-[var(--text-muted)] py-8">
+                Memuat riwayat pertandinganmu...
               </p>
-              <p className="text-[10px] text-[var(--text-muted)]">Winrate</p>
-            </div>
-          </div>
-
-          {canMigrate && (
-            <div className="mt-2 pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <p className="text-[11px] text-[var(--text-muted)]">
-                Ada <strong className="text-[var(--text-primary)]">{localStats.gamesPlayed}</strong> main
-                tersimpan di perangkat ini.
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleMigrate()}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-50 transition shrink-0"
-              >
-                Pindahkan ke Akun
-              </button>
-            </div>
-          )}
-        </section>
-
-        {/* Custom Avatar Upload */}
-        <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Foto Profil Custom
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => void handleFileChange(e)}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-50 transition"
-            >
-              Unggah Foto (Maks. 2 MB)
-            </button>
-            {profile.avatarUrl && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleRemoveCustomPhoto()}
-                className="px-3 py-2 rounded-xl text-xs font-semibold text-amber-200 hover:text-amber-100 bg-black/30 border border-white/15 transition"
-              >
-                Pakai Avatar Preset
-              </button>
+            ) : history.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/15 bg-black/20 p-6 text-center space-y-1">
+                <p className="text-sm font-semibold">Belum ada riwayat pertandingan</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Setiap ronde Big Two atau Domino Gaple yang selesai akan otomatis terekap di sini.
+                </p>
+              </div>
+            ) : (
+              history.map((item) => {
+                const isChamp = item.finishRank === 1;
+                const gameLabel = item.gameType === 'domino-gaple' ? 'Domino Gaple' : 'Big Two';
+                const dateLabel = new Date(item.playedAt).toLocaleString('id-ID', {
+                  day: '2-digit',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl p-3 border space-y-1.5 ${
+                      isChamp
+                        ? 'bg-amber-500/12 border-[var(--accent-gold)]/45'
+                        : 'bg-black/25 border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            isChamp
+                              ? 'bg-[var(--accent-gold)] text-[#0c2118]'
+                              : 'bg-white/10 text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {RANK_LABELS[item.finishRank - 1] ?? `Juara ${item.finishRank}`}
+                        </span>
+                        <span className="text-xs font-bold text-white">{gameLabel}</span>
+                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          #{item.roomCode}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-[var(--text-muted)]">{dateLabel}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[var(--text-muted)] truncate">
+                        Meja: {item.playersSummary.map((p) => p.nickname).join(', ')}
+                      </span>
+                      <span className="font-bold text-emerald-300 shrink-0">
+                        +{item.coinsDelta} 🪙 • +{item.rankPointsDelta} RP
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
             )}
-          </div>
-        </section>
+          </section>
+        ) : (
+          <>
+            {/* Cloud Winrate Summary */}
+            <section className="rounded-xl bg-black/25 border border-white/10 p-3.5 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-gold)]">
+                Statistik Akun (Cloud)
+              </p>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-lg bg-black/30 p-2">
+                  <p className="text-lg font-extrabold">{cloudStats?.gamesPlayed ?? 0}</p>
+                  <p className="text-[10px] text-[var(--text-muted)]">Main</p>
+                </div>
+                <div className="rounded-lg bg-black/30 p-2">
+                  <p className="text-lg font-extrabold text-emerald-400">
+                    {cloudStats?.gamesWon ?? 0}
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)]">Juara 1</p>
+                </div>
+                <div className="rounded-lg bg-black/30 p-2">
+                  <p className="text-lg font-extrabold text-[var(--accent-gold)]">
+                    {(cloudStats?.winRate ?? 0).toFixed(0)}%
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)]">Winrate</p>
+                </div>
+              </div>
 
-        {/* Name & Preset Form */}
-        <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="profile-display-name" className="block text-xs font-semibold text-[var(--text-muted)]">
-              Nama Tampilan
-            </label>
-            <input
-              id="profile-display-name"
-              type="text"
-              maxLength={18}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value.slice(0, 18))}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm"
-            />
-          </div>
+              {canMigrate && (
+                <div className="mt-2 pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Ada <strong className="text-[var(--text-primary)]">{localStats.gamesPlayed}</strong>{' '}
+                    main tersimpan di perangkat ini.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleMigrate()}
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-50 transition shrink-0"
+                  >
+                    Pindahkan ke Akun
+                  </button>
+                </div>
+              )}
+            </section>
 
-          <AvatarPicker value={avatarPreset} onChange={setAvatarPreset} />
+            {/* Custom Avatar Upload */}
+            <section className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Foto Profil Custom
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => void handleFileChange(e)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-50 transition"
+                >
+                  Unggah Foto (Maks. 2 MB)
+                </button>
+                {profile.avatarUrl && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRemoveCustomPhoto()}
+                    className="px-3 py-2 rounded-xl text-xs font-semibold text-amber-200 hover:text-amber-100 bg-black/30 border border-white/15 transition"
+                  >
+                    Pakai Avatar Preset
+                  </button>
+                )}
+              </div>
+            </section>
 
-          <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-2 pt-2 border-t border-white/10">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                await onSignOut();
-                onClose();
-              }}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-red-200 bg-red-950/60 hover:bg-red-950/90 border border-red-400/35 transition"
-            >
-              Keluar Akun
-            </button>
-            <button
-              type="submit"
-              disabled={busy || displayName.trim().length < 2}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 transition"
-            >
-              {busy ? 'Menyimpan...' : 'Simpan Profil'}
-            </button>
-          </div>
-        </form>
+            {/* Name & Preset Form */}
+            <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-display-name"
+                  className="block text-xs font-semibold text-[var(--text-muted)]"
+                >
+                  Nama Tampilan
+                </label>
+                <input
+                  id="profile-display-name"
+                  type="text"
+                  maxLength={18}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value.slice(0, 18))}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm"
+                />
+              </div>
+
+              <AvatarPicker value={avatarPreset} onChange={setAvatarPreset} />
+
+              <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-2 pt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    await onSignOut();
+                    onClose();
+                  }}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-red-200 bg-red-950/60 hover:bg-red-950/90 border border-red-400/35 transition"
+                >
+                  Keluar Akun
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || displayName.trim().length < 2}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 transition"
+                >
+                  {busy ? 'Menyimpan...' : 'Simpan Profil'}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );

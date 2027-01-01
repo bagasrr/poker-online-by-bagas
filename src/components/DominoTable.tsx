@@ -1,0 +1,609 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import type { UseVoiceChatReturn } from '@/hooks/useVoiceChat';
+import {
+  type DominoTile,
+  type IntroPhase,
+  MAX_PLAYERS,
+  type SanitizedPlayer,
+  type SanitizedRoomState,
+  type TurnTimerOption,
+} from '@/lib/games/capsa-banting/types';
+import {
+  type DominoSide,
+  getLegalDominoSides,
+  hasAnyLegalDominoMove,
+  recommendDominoMove,
+  sameDominoTile,
+} from '@/lib/games/domino-gaple/rules';
+import {
+  EMOTE_LIST,
+  type EmoteId,
+  getEmoteMeta,
+  type RoomEmoteEvent,
+} from '@/lib/social/catalog';
+import { ModeToggle } from './ModeToggle';
+import { PlayerAvatar } from './PlayerAvatar';
+
+interface DominoTableProps {
+  state: SanitizedRoomState;
+  remainingSeconds: number | null;
+  introPhase: IntroPhase;
+  countdownSeconds: number | null;
+  busy: boolean;
+  activeEmotes: Record<number, RoomEmoteEvent>;
+  voice: UseVoiceChatReturn;
+  onPlayTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
+  onPass: () => Promise<boolean>;
+  onSendEmote: (emoteId: EmoteId) => Promise<boolean>;
+  onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
+  onUpdateVisibility: (isPublic: boolean) => Promise<void>;
+  onKick: (playerId: string) => Promise<void>;
+  onFillBots: () => Promise<void>;
+  onStart: () => Promise<void>;
+  onLeave: () => Promise<void>;
+  onCopyNotice: (msg: string) => void;
+}
+
+const PIP_POSITIONS: Record<number, number[]> = {
+  0: [],
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function PipFace({ value, compact = false }: { value: number; compact?: boolean }) {
+  const dots = PIP_POSITIONS[value] ?? [];
+  const color = value === 6 || value === 5 ? 'bg-rose-600' : 'bg-[#171a1f]';
+  return (
+    <div
+      className={`grid grid-cols-3 grid-rows-3 place-items-center ${
+        compact ? 'w-6 h-6 p-0.5' : 'w-9 h-9 sm:w-10 sm:h-10 p-1'
+      }`}
+    >
+      {Array.from({ length: 9 }).map((_, idx) => (
+        <span
+          key={idx}
+          className={`rounded-full ${compact ? 'w-1 h-1' : 'w-1.5 h-1.5'} ${
+            dots.includes(idx) ? color : 'opacity-0'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function DominoTileView({
+  left,
+  right,
+  horizontal = false,
+  compact = false,
+  selected = false,
+  recommended = false,
+  playable = true,
+  onClick,
+}: {
+  left: number;
+  right: number;
+  horizontal?: boolean;
+  compact?: boolean;
+  selected?: boolean;
+  recommended?: boolean;
+  playable?: boolean;
+  onClick?: () => void;
+}) {
+  const base = `inline-flex items-center justify-center rounded-lg bg-[#fffdf7] border-2 shadow-md select-none transition-all ${
+    horizontal ? 'flex-row' : 'flex-col'
+  } ${
+    selected
+      ? '-translate-y-2.5 border-[var(--accent-gold)] ring-2 ring-[var(--accent-gold)]/70 shadow-xl'
+      : recommended
+        ? '-translate-y-1.5 border-emerald-400 ring-2 ring-emerald-400/60'
+        : 'border-[#d6cfc0]'
+  } ${!playable && onClick ? 'opacity-45 cursor-not-allowed' : onClick ? 'cursor-pointer hover:-translate-y-1' : ''}`;
+
+  const content = (
+    <>
+      <PipFace value={left} compact={compact} />
+      <span
+        className={`bg-[#bdb4a1] ${
+          horizontal ? 'w-[1.5px] h-5 mx-0.5' : 'h-[1.5px] w-7 my-0.5'
+        }`}
+      />
+      <PipFace value={right} compact={compact} />
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`Kartu domino ${left}-${right}`}
+        className={base}
+      >
+        {content}
+      </button>
+    );
+  }
+  return <div className={base}>{content}</div>;
+}
+
+export function DominoTable({
+  state,
+  remainingSeconds,
+  introPhase,
+  countdownSeconds,
+  busy,
+  activeEmotes,
+  voice,
+  onPlayTile,
+  onPass,
+  onSendEmote,
+  onUpdateTimer,
+  onUpdateVisibility,
+  onKick,
+  onFillBots,
+  onStart,
+  onLeave,
+  onCopyNotice,
+}: DominoTableProps) {
+  const [selectedTile, setSelectedTile] = useState<DominoTile | null>(null);
+  const [emoteOpen, setEmoteOpen] = useState(false);
+
+  const me = state.players.find((p) => p.id === state.myPlayerId);
+  const isHost = Boolean(me?.isHost);
+  const isLobby = state.status === 'lobby';
+  const isPlaying = state.status === 'playing' && introPhase === 'done';
+  const isMyTurn = isPlaying && state.currentTurnSeat === state.mySeatIndex;
+  const domino = state.domino ?? {
+    chain: [],
+    leftEnd: null,
+    rightEnd: null,
+    consecutivePasses: 0,
+  };
+  const myHand = useMemo(() => state.myDominoHand ?? [], [state.myDominoHand]);
+  const mustSixSix = domino.chain.length === 0 && state.mustIncludeThreeDiamond;
+
+  const canPlayAny = useMemo(
+    () =>
+      isMyTurn &&
+      hasAnyLegalDominoMove(myHand, domino.leftEnd, domino.rightEnd, mustSixSix),
+    [domino.leftEnd, domino.rightEnd, isMyTurn, mustSixSix, myHand],
+  );
+
+  const recommended = useMemo(
+    () =>
+      isMyTurn
+        ? recommendDominoMove(myHand, domino.leftEnd, domino.rightEnd, mustSixSix)
+        : null,
+    [domino.leftEnd, domino.rightEnd, isMyTurn, mustSixSix, myHand],
+  );
+
+  // Reset selection when turn or board changes
+  useEffect(() => {
+    setSelectedTile(null);
+  }, [state.version, state.roundNumber]);
+
+  const opponents: SanitizedPlayer[] = useMemo(() => {
+    const others = state.players.filter((p) => p.id !== state.myPlayerId);
+    return others.sort((a, b) => {
+      const da = (a.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
+      const db = (b.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
+      return da - db;
+    });
+  }, [state.myPlayerId, state.mySeatIndex, state.players]);
+
+  const selectedLegalSides: DominoSide[] = selectedTile
+    ? getLegalDominoSides(selectedTile, domino.leftEnd, domino.rightEnd, mustSixSix)
+    : [];
+
+  const handleTileClick = async (tile: DominoTile) => {
+    if (!isMyTurn || busy) return;
+    const sides = getLegalDominoSides(tile, domino.leftEnd, domino.rightEnd, mustSixSix);
+    if (sides.length === 0) return;
+
+    // Single legal side or empty board: 1-tap play if already selected, or select first
+    if (selectedTile && sameDominoTile(selectedTile, tile) && sides.length === 1) {
+      const ok = await onPlayTile(tile, sides[0]!);
+      if (ok) setSelectedTile(null);
+      return;
+    }
+    setSelectedTile(tile);
+  };
+
+  const handleConfirmPlay = async (side: DominoSide) => {
+    if (!selectedTile || !isMyTurn || busy) return;
+    const ok = await onPlayTile(selectedTile, side);
+    if (ok) setSelectedTile(null);
+  };
+
+  const copyInviteLink = async () => {
+    const url = `${window.location.origin}/room/${state.roomCode}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      onCopyNotice('Link undangan meja berhasil disalin!');
+    } catch {
+      onCopyNotice(`Kode meja: ${state.roomCode}`);
+    }
+  };
+
+  const activePlayer =
+    state.currentTurnSeat !== null
+      ? state.players.find((p) => p.seatIndex === state.currentTurnSeat)
+      : null;
+
+  return (
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden select-none">
+      {/* Compact Top Utility Header */}
+      <header className="px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 bg-black/35 border-b border-white/10 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span className="px-2 py-0.5 rounded-lg bg-black/50 border border-[var(--accent-gold)]/40 text-xs font-extrabold tracking-widest text-[var(--accent-gold)]">
+            {state.roomCode}
+          </span>
+          <span className="text-[11px] font-bold text-white/90 truncate">
+            Domino Gaple {state.roundNumber > 0 ? `• R${state.roundNumber}` : ''}
+          </span>
+          {state.hostIsVip && (
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-[var(--accent-gold)] text-[#0c2118] shrink-0">
+              👑 VIP
+            </span>
+          )}
+          <ModeToggle compact />
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={() => (voice.joined ? voice.toggleMicMute() : void voice.joinVoice())}
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
+                voice.joined
+                  ? voice.micMuted
+                    ? 'bg-red-950/70 text-red-200 border-red-400/40'
+                    : 'bg-emerald-600/35 text-emerald-100 border-emerald-400/50'
+                  : 'bg-black/35 text-[var(--text-muted)] border-white/15 hover:text-white'
+              }`}
+            >
+              {voice.joined ? (voice.micMuted ? '🔇 Mic' : '🎙️ Live') : '🎙️ Voice'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void onLeave()}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-950/65 hover:bg-red-900/80 text-red-100 border border-red-400/35 transition"
+          >
+            Keluar
+          </button>
+        </div>
+      </header>
+
+      {/* Opponents Row */}
+      <div className="px-2.5 pt-2 pb-1 grid grid-cols-3 gap-1.5 max-w-3xl mx-auto w-full shrink-0">
+        {opponents.map((opp) => {
+          const isTurn = isPlaying && state.currentTurnSeat === opp.seatIndex;
+          const emote = activeEmotes[opp.seatIndex];
+          const emoteMeta = emote ? getEmoteMeta(emote.emoteId) : null;
+          return (
+            <div
+              key={opp.id}
+              className={`relative rounded-xl px-2 py-1.5 border flex items-center gap-2 bg-black/35 ${
+                isTurn
+                  ? 'border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 bg-amber-500/15'
+                  : 'border-white/10'
+              }`}
+            >
+              {emoteMeta && (
+                <div
+                  className={`absolute -top-3 right-1 z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg ${emoteMeta.tone}`}
+                >
+                  {emoteMeta.emoji} {emoteMeta.text}
+                </div>
+              )}
+              <PlayerAvatar
+                avatar={opp.avatar}
+                avatarUrl={opp.avatarUrl}
+                alt={opp.nickname}
+                size="xs"
+                className={voice.speakingPeers[opp.id] ? 'ring-emerald-400 ring-2' : ''}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold truncate">
+                  {opp.nickname}
+                  {opp.isVip ? ' 👑' : ''}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)]">
+                  {isLobby
+                    ? opp.isHost
+                      ? 'Host'
+                      : opp.isBot
+                        ? 'Bot Siap'
+                        : 'Siap'
+                    : `${opp.cardCount} batu`}
+                </p>
+              </div>
+              {isLobby && isHost && opp.id !== state.myPlayerId && (
+                <button
+                  type="button"
+                  onClick={() => void onKick(opp.id)}
+                  aria-label={`Keluarkan ${opp.nickname}`}
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-red-950/70 text-red-200 hover:bg-red-900"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Main Felt Arena */}
+      <main className="flex-1 min-h-0 px-2.5 sm:px-6 py-1.5 flex flex-col items-center justify-center max-w-5xl mx-auto w-full">
+        <div className="w-full h-full max-h-[420px] rounded-[2rem] casino-table-surface border-4 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between relative overflow-hidden">
+          {/* Turn Spotlight Banner */}
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {isPlaying && (
+              <div
+                className={`px-3 py-1 rounded-full text-xs font-extrabold border shadow ${
+                  isMyTurn
+                    ? 'bg-[var(--accent-gold)] text-[#0c2118] border-amber-200'
+                    : 'bg-black/55 text-white border-white/15'
+                }`}
+              >
+                {isMyTurn
+                  ? mustSixSix
+                    ? 'Giliranmu! Turunkan Balak [6|6]'
+                    : 'Giliranmu Jalan!'
+                  : `Giliran ${activePlayer?.nickname ?? 'Pemain'}...`}
+                {remainingSeconds !== null && (
+                  <span className="ml-2 font-mono">{remainingSeconds}d</span>
+                )}
+              </div>
+            )}
+            {isPlaying && domino.leftEnd !== null && domino.rightEnd !== null && (
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/50 border border-white/15 text-emerald-200">
+                Ujung Kiri: <strong>{domino.leftEnd}</strong> • Ujung Kanan:{' '}
+                <strong>{domino.rightEnd}</strong>
+              </span>
+            )}
+          </div>
+
+          {/* Center Content: Lobby / Intro / Domino Chain */}
+          {isLobby ? (
+            <div className="w-full max-w-md text-center space-y-3 my-auto">
+              <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-bold">
+                Meja Domino Gaple • {state.players.length}/{MAX_PLAYERS} Pemain
+              </p>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => void copyInviteLink()}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/20"
+                >
+                  📋 Salin Link Undangan
+                </button>
+                {isHost && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onUpdateVisibility(!state.isPublic)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/45 hover:bg-black/65 border border-white/20"
+                  >
+                    {state.isPublic ? '🌐 Publik' : '🔒 Privat'}
+                  </button>
+                )}
+                {isHost && state.players.length < MAX_PLAYERS && (
+                  <button
+                    type="button"
+                    data-testid="add-bot-btn"
+                    disabled={busy}
+                    onClick={() => void onFillBots()}
+                    className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/45"
+                  >
+                    + Tambah Bot
+                  </button>
+                )}
+              </div>
+
+              {isHost && (
+                <div className="flex items-center justify-center gap-1.5">
+                  {([20, 30, null] as TurnTimerOption[]).map((opt) => (
+                    <button
+                      key={String(opt)}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onUpdateTimer(opt)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                        state.turnTimerSeconds === opt
+                          ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                          : 'bg-black/35 text-[var(--text-muted)] border-white/15'
+                      }`}
+                    >
+                      {opt === null ? 'Tanpa Batas' : `${opt}d`}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {isHost ? (
+                <button
+                  type="button"
+                  data-testid="start-game-btn"
+                  disabled={busy || state.players.length < MAX_PLAYERS}
+                  onClick={() => void onStart()}
+                  className="w-full py-3 rounded-xl font-extrabold text-sm bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 shadow-lg transition"
+                >
+                  {state.players.length < MAX_PLAYERS
+                    ? `Menunggu ${MAX_PLAYERS - state.players.length} Pemain Lagi...`
+                    : 'Mulai Domino Gaple!'}
+                </button>
+              ) : (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Menunggu Host memulai permainan...
+                </p>
+              )}
+            </div>
+          ) : introPhase === 'countdown' || introPhase === 'shuffle' ? (
+            <div className="my-auto text-center space-y-2">
+              <p className="text-4xl sm:text-5xl font-black text-[var(--accent-gold)]">
+                {introPhase === 'countdown' ? countdownSeconds ?? 3 : '🁣 🁤 🁥'}
+              </p>
+              <p className="text-xs sm:text-sm font-bold text-white">
+                {introPhase === 'countdown'
+                  ? 'Bersiap! Mengocok 28 batu domino...'
+                  : 'Membagikan 7 batu ke setiap pemain...'}
+              </p>
+            </div>
+          ) : (
+            <div className="w-full my-auto flex flex-col items-center gap-2">
+              {domino.chain.length === 0 ? (
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] text-center">
+                  Meja kosong — pemegang Balak [6|6] membuka permainan!
+                </p>
+              ) : (
+                <div
+                  data-testid="domino-chain"
+                  className="w-full overflow-x-auto py-2 px-1 flex items-center justify-start sm:justify-center gap-1"
+                >
+                  {domino.chain.map((entry, idx) => (
+                    <DominoTileView
+                      key={`${entry.left}-${entry.right}-${idx}`}
+                      left={entry.left}
+                      right={entry.right}
+                      horizontal={entry.left !== entry.right}
+                      compact
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Table Action Feed */}
+          <p className="text-[11px] text-center text-[var(--text-muted)] truncate max-w-full">
+            {state.lastActionText ?? 'Selamat bermain Domino Gaple di FeltCrew!'}
+          </p>
+        </div>
+      </main>
+
+      {/* Bottom Hand Tray & Controls */}
+      <footer className="px-2.5 sm:px-4 pt-1.5 pb-3 bg-black/45 border-t border-white/10 space-y-2 shrink-0">
+        {isPlaying && (
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {selectedTile && selectedLegalSides.length > 0 ? (
+              <>
+                {domino.chain.length === 0 ? (
+                  <button
+                    type="button"
+                    data-testid="domino-play-btn"
+                    disabled={busy}
+                    onClick={() => void handleConfirmPlay('left')}
+                    className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] shadow"
+                  >
+                    Turunkan [{selectedTile.left}|{selectedTile.right}]
+                  </button>
+                ) : (
+                  <>
+                    {selectedLegalSides.includes('left') && (
+                      <button
+                        type="button"
+                        data-testid="domino-play-left-btn"
+                        disabled={busy}
+                        onClick={() => void handleConfirmPlay('left')}
+                        className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] shadow"
+                      >
+                        ← Taruh Kiri ({domino.leftEnd})
+                      </button>
+                    )}
+                    {selectedLegalSides.includes('right') && (
+                      <button
+                        type="button"
+                        data-testid="domino-play-right-btn"
+                        disabled={busy}
+                        onClick={() => void handleConfirmPlay('right')}
+                        className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 shadow"
+                      >
+                        Taruh Kanan ({domino.rightEnd}) →
+                      </button>
+                    )}
+                  </>
+                )}
+              </>
+            ) : (
+              isMyTurn &&
+              !canPlayAny && (
+                <button
+                  type="button"
+                  data-testid="domino-pass-btn"
+                  disabled={busy}
+                  onClick={() => void onPass()}
+                  className="px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white hover:bg-rose-500 shadow"
+                >
+                  Tidak Ada Cocok — Lewat (Pass)
+                </button>
+              )
+            )}
+
+            {/* Quick Emote Popover Trigger */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setEmoteOpen((v) => !v)}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15"
+              >
+                😹 Stiker
+              </button>
+              {emoteOpen && (
+                <div className="absolute bottom-11 right-0 z-30 w-56 rounded-2xl panel-card p-2 grid grid-cols-2 gap-1.5 shadow-2xl">
+                  {EMOTE_LIST.slice(0, 6).map((em) => (
+                    <button
+                      key={em.id}
+                      type="button"
+                      onClick={() => {
+                        setEmoteOpen(false);
+                        void onSendEmote(em.id);
+                      }}
+                      className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border text-left truncate ${em.tone}`}
+                    >
+                      {em.emoji} {em.text}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* My 7 Domino Tiles */}
+        {!isLobby && (
+          <div className="flex items-end justify-center gap-1.5 sm:gap-2 overflow-x-auto pt-3 pb-1 px-1">
+            {myHand.map((tile, idx) => {
+              const playable =
+                isMyTurn &&
+                getLegalDominoSides(tile, domino.leftEnd, domino.rightEnd, mustSixSix).length > 0;
+              const isSelected = Boolean(selectedTile && sameDominoTile(selectedTile, tile));
+              const isRec = Boolean(
+                !selectedTile && recommended && sameDominoTile(recommended.tile, tile),
+              );
+              return (
+                <DominoTileView
+                  key={`${tile.left}-${tile.right}-${idx}`}
+                  left={tile.left}
+                  right={tile.right}
+                  selected={isSelected}
+                  recommended={isRec}
+                  playable={playable}
+                  onClick={() => void handleTileClick(tile)}
+                />
+              );
+            })}
+          </div>
+        )}
+      </footer>
+    </div>
+  );
+}

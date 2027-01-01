@@ -1,14 +1,22 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { AuthModal } from '@/components/AuthModal';
+import { DominoTable } from '@/components/DominoTable';
 import { GameTable } from '@/components/GameTable';
 import { AvatarPicker } from '@/components/PlayerAvatar';
+import { RoundResultModal } from '@/components/RoundResultModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useRoom } from '@/hooks/useRoom';
 import { useVoiceChat } from '@/hooks/useVoiceChat';
+import {
+  clearPendingRoomAction,
+  peekPendingRoomAction,
+  savePendingRoomAction,
+} from '@/lib/auth/pendingAction';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
-import { getSavedAvatar, getSavedNickname, saveAvatar } from '@/lib/storage/localStats';
+import { getSavedAvatar, getSavedNickname, saveAvatar, saveNickname } from '@/lib/storage/localStats';
 
 export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
@@ -22,6 +30,8 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
   );
   const [nickname, setNickname] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
+  const [authGateOpen, setAuthGateOpen] = useState(false);
+  const resumedRef = useRef(false);
 
   useEffect(() => {
     setNickname(getSavedNickname());
@@ -30,12 +40,44 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
   useEffect(() => {
     if (auth.profile) {
-      setNickname(auth.profile.displayName);
+      setNickname((prev) => (prev.trim().length >= 2 ? prev : auth.profile!.displayName));
       setAvatar(auth.profile.avatarPreset);
     }
   }, [auth.profile]);
 
-  // Refresh cloud account stats whenever a round finishes
+  // Host-Halo Effect: apply room's active theme (including VIP Host theme) to the whole table
+  const roomTheme = room.state?.roomTheme;
+  const userTheme = auth.profile?.equippedTheme ?? 'classic-green';
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (roomTheme) {
+      document.documentElement.dataset.theme = roomTheme;
+    }
+    return () => {
+      document.documentElement.dataset.theme = userTheme;
+    };
+  }, [roomTheme, userTheme]);
+
+  // Auto-resume invite join immediately after Google OAuth redirect back to /room/[code]
+  useEffect(() => {
+    if (resumedRef.current || room.loading || room.state || !auth.profile || !auth.accessToken) {
+      return;
+    }
+    const pending = peekPendingRoomAction();
+    if (!pending || pending.type !== 'join' || pending.code !== code.toUpperCase()) return;
+    resumedRef.current = true;
+    clearPendingRoomAction();
+    void (async () => {
+      if (pending.nickname && pending.nickname !== auth.profile?.displayName) {
+        await auth.updateProfile({ displayName: pending.nickname, avatarPreset: pending.avatar });
+      }
+      saveNickname(pending.nickname);
+      saveAvatar(pending.avatar);
+      await room.joinRoom(pending.nickname, pending.avatar);
+    })();
+  }, [auth, code, room]);
+
+  // Refresh cloud account stats, FeltCoins & match history whenever a round finishes
   const roomStatus = room.state?.status;
   const roundNumber = room.state?.roundNumber ?? 0;
   useEffect(() => {
@@ -49,6 +91,26 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     voice.leaveVoice();
     await room.leaveRoom();
     router.push('/');
+  };
+
+  const handleInviteJoinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanNick = nickname.trim();
+    if (cleanNick.length < 2) return;
+    saveNickname(cleanNick);
+    saveAvatar(avatar);
+
+    if (auth.flags.requireLoginForPlay && !auth.profile) {
+      savePendingRoomAction({
+        type: 'join',
+        code: code.toUpperCase(),
+        nickname: cleanNick,
+        avatar,
+      });
+      setAuthGateOpen(true);
+      return;
+    }
+    await room.joinRoom(cleanNick, avatar);
   };
 
   if (room.loading) {
@@ -73,6 +135,8 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
   // Not joined yet (e.g., opened invite link directly)
   if (!room.state) {
+    const gameLabel =
+      room.preview?.gameType === 'domino-gaple' ? 'Domino Gaple' : 'Big Two';
     return (
       <main className="min-h-[100dvh] flex items-center justify-center p-4">
         <div className="w-full max-w-md panel-card rounded-2xl p-6 space-y-5 shadow-2xl">
@@ -87,7 +151,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
               className="h-16 w-auto mx-auto object-contain select-none"
             />
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
-              Undangan Meja FeltCrew • Big Two
+              Undangan Meja FeltCrew • {gameLabel}
             </p>
             <h1 className="text-3xl font-extrabold tracking-widest">
               {code.toUpperCase()}
@@ -106,14 +170,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
           )}
 
           {room.preview && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                saveAvatar(avatar);
-                void room.joinRoom(nickname, avatar);
-              }}
-              className="space-y-3"
-            >
+            <form onSubmit={(e) => void handleInviteJoinSubmit(e)} className="space-y-3">
               <label htmlFor="invite-nickname" className="block text-sm font-semibold">
                 Nama Panggilan Kamu
               </label>
@@ -138,7 +195,11 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
                 disabled={room.busy || nickname.trim().length < 2}
                 className="w-full py-3 rounded-xl font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 transition"
               >
-                {room.busy ? 'Bergabung...' : 'Gabung ke Ruangan'}
+                {room.busy
+                  ? 'Bergabung...'
+                  : auth.flags.requireLoginForPlay && !auth.profile
+                    ? 'Masuk Google & Gabung'
+                    : 'Gabung ke Ruangan'}
               </button>
             </form>
           )}
@@ -151,6 +212,17 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             Kembali ke Beranda
           </button>
         </div>
+
+        {authGateOpen && (
+          <AuthModal
+            flags={auth.flags}
+            reason="join"
+            onClose={() => setAuthGateOpen(false)}
+            onSendEmailOtp={auth.sendEmailOtp}
+            onVerifyEmailOtp={auth.verifyEmailOtp}
+            onGoogleSignIn={() => auth.signInWithGoogle(`/room/${code.toUpperCase()}`)}
+          />
+        )}
       </main>
     );
   }
@@ -171,28 +243,62 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         </div>
       )}
 
-      <GameTable
-        state={room.state}
-        remainingSeconds={room.remainingSeconds}
-        introPhase={room.introPhase}
-        countdownSeconds={room.countdownSeconds}
-        activeEmotes={room.activeEmotes}
-        voice={voice}
-        cloudStats={auth.profile ? auth.cloudStats : null}
-        busy={room.busy}
-        onUpdateTimer={room.updateTimer}
-        onUpdateVisibility={room.updateVisibility}
-        onKick={room.kickPlayer}
-        onFillBots={room.fillBots}
-        onStart={room.startGame}
-        onRematchReady={room.markRematchReady}
-        onPlay={room.playCards}
-        onPass={room.passTurn}
-        onSendEmote={room.sendEmote}
-        onLeave={handleLeave}
-        onNotify={room.showNotice}
-        onModeChanged={() => void room.refresh()}
-      />
+      {room.state.gameType === 'domino-gaple' ? (
+        <>
+          <DominoTable
+            state={room.state}
+            remainingSeconds={room.remainingSeconds}
+            introPhase={room.introPhase}
+            countdownSeconds={room.countdownSeconds}
+            busy={room.busy}
+            activeEmotes={room.activeEmotes}
+            voice={voice}
+            onPlayTile={room.playDominoTile}
+            onPass={room.passTurn}
+            onSendEmote={room.sendEmote}
+            onUpdateTimer={room.updateTimer}
+            onUpdateVisibility={room.updateVisibility}
+            onKick={room.kickPlayer}
+            onFillBots={room.fillBots}
+            onStart={room.startGame}
+            onLeave={handleLeave}
+            onCopyNotice={room.showNotice}
+          />
+          {room.state.status === 'finished' && (
+            <RoundResultModal
+              state={room.state}
+              cloudStats={auth.profile ? auth.cloudStats : null}
+              busy={room.busy}
+              onRematch={room.startGame}
+              onReady={room.markRematchReady}
+              onLeave={handleLeave}
+            />
+          )}
+        </>
+      ) : (
+        <GameTable
+          state={room.state}
+          remainingSeconds={room.remainingSeconds}
+          introPhase={room.introPhase}
+          countdownSeconds={room.countdownSeconds}
+          activeEmotes={room.activeEmotes}
+          voice={voice}
+          cloudStats={auth.profile ? auth.cloudStats : null}
+          busy={room.busy}
+          onUpdateTimer={room.updateTimer}
+          onUpdateVisibility={room.updateVisibility}
+          onKick={room.kickPlayer}
+          onFillBots={room.fillBots}
+          onStart={room.startGame}
+          onRematchReady={room.markRematchReady}
+          onPlay={room.playCards}
+          onPass={room.passTurn}
+          onSendEmote={room.sendEmote}
+          onLeave={handleLeave}
+          onNotify={room.showNotice}
+          onModeChanged={() => void room.refresh()}
+        />
+      )}
     </>
   );
 }

@@ -5,9 +5,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? 'https://poker-online-pi.vercel.app',
   ),
-  title: 'FeltCrew — Main Big Two Bareng Teman',
+  title: 'FeltCrew — Main Big Two & Domino Gaple Bareng Teman',
   description:
-    'Main Big Two real-time bareng geng cukup pakai kode ruangan. Lengkap dengan Voice Chat di meja, stiker reaksi, dan saran kartu otomatis. Tanpa install & tanpa wajib login.',
+    'Main Big Two & Domino Gaple real-time bareng geng cukup pakai kode ruangan. Lengkap dengan Voice Chat di meja, stiker reaksi, dan saran kartu otomatis.',
+  applicationName: 'FeltCrew',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'FeltCrew',
+  },
   icons: {
     icon: [{ url: '/feltcrew-icon.webp', type: 'image/webp', sizes: '128x128' }],
     shortcut: '/feltcrew-icon.webp',

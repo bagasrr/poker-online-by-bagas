@@ -1,7 +1,9 @@
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getAppMode } from '@/lib/config/appMode';
+import { isServerLoginRequired } from '@/lib/config/authFlags';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import type { RoomState } from '@/lib/games/capsa-banting/types';
+import { DEFAULT_THEME_ID } from '@/lib/shop/catalog';
 import { sanitizeAvatarId } from '@/lib/social/catalog';
 import {
   createPlayerIdentity,
@@ -29,6 +31,14 @@ export async function GET(): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const authUser = await getAuthenticatedUser(request);
+    if (isServerLoginRequired() && !authUser) {
+      return jsonNoStore(
+        { error: 'Silakan masuk dengan akun Google terlebih dahulu untuk membuat ruangan.' },
+        401,
+      );
+    }
+
     const nickCheck = validateNickname(body.nickname);
     if (!nickCheck.ok) {
       return jsonNoStore({ error: nickCheck.error }, 400);
@@ -37,13 +47,14 @@ export async function POST(request: Request): Promise<Response> {
     const gameType = validateGameType(body.gameType);
     const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
     const isPublic = body.isPublic === true;
-    const authUser = await getAuthenticatedUser(request);
     const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
     const avatar =
       body.avatar !== undefined
         ? sanitizeAvatarId(body.avatar)
         : profile?.avatarPreset ?? sanitizeAvatarId(body.avatar);
     const avatarUrl = profile?.avatarUrl ?? null;
+    const roomTheme = profile?.equippedTheme ?? DEFAULT_THEME_ID;
+    const hostIsVip = Boolean(profile?.isVip);
     const identity = createPlayerIdentity();
     const now = Date.now();
 
@@ -54,6 +65,8 @@ export async function POST(request: Request): Promise<Response> {
         roomCode,
         gameType,
         isPublic,
+        roomTheme,
+        hostIsVip,
         status: 'lobby',
         version: 1,
         turnTimerSeconds,
@@ -66,6 +79,8 @@ export async function POST(request: Request): Promise<Response> {
             nickname: nickCheck.nickname,
             avatar,
             ...(avatarUrl ? { avatarUrl } : {}),
+            ...(hostIsVip ? { isVip: true } : {}),
+            ...(profile?.equippedBombFx ? { equippedBombFx: profile.equippedBombFx } : {}),
             seatIndex: 0,
             isHost: true,
             isConnected: true,

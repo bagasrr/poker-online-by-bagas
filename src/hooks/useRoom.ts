@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type Card,
+  type DominoTile,
+  type GameType,
   type IntroPhase,
   SHUFFLE_MS,
   type SanitizedRoomState,
   type TurnTimerOption,
   getIntroPhase,
 } from '@/lib/games/capsa-banting/types';
+import type { DominoSide } from '@/lib/games/domino-gaple/rules';
 import {
   type AvatarId,
   type EmoteId,
@@ -40,7 +43,7 @@ async function getOptionalAuthHeader(): Promise<Record<string, string>> {
 
 export interface RoomPreview {
   roomCode: string;
-  gameType: 'capsa-banting';
+  gameType: GameType;
   playerCount: number;
   maxPlayers: number;
   status: 'lobby' | 'playing' | 'finished';
@@ -68,6 +71,7 @@ interface UseRoomReturn {
   startGame: () => Promise<void>;
   markRematchReady: () => Promise<void>;
   playCards: (cards: Card[]) => Promise<boolean>;
+  playDominoTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
   passTurn: () => Promise<boolean>;
   sendEmote: (emoteId: EmoteId) => Promise<boolean>;
   leaveRoom: () => Promise<void>;
@@ -565,6 +569,16 @@ export function useRoom(rawCode: string): UseRoomReturn {
     [callAuthed, roomCode],
   );
 
+  const playDominoTile = useCallback(
+    async (tile: DominoTile, side: DominoSide) =>
+      callAuthed(`/api/rooms/${roomCode}/action`, 'POST', {
+        type: 'play-domino',
+        tile,
+        side,
+      }),
+    [callAuthed, roomCode],
+  );
+
   const passTurn = useCallback(
     async () => callAuthed(`/api/rooms/${roomCode}/action`, 'POST', { type: 'pass' }),
     [callAuthed, roomCode],
@@ -635,6 +649,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     startGame,
     markRematchReady,
     playCards,
+    playDominoTile,
     passTurn,
     sendEmote,
     leaveRoom,

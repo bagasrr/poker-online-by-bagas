@@ -172,22 +172,22 @@
 
 ## Phase 3 — Monetisasi & Pertumbuhan Bisnis *Social Casino* (`docs/ROADMAP.md`)
 
-### Phase 3A — Poin 1: Fondasi Viral, PWA, FeltCoins, Daily Streak & Leaderboard
-- [ ] **3A.1** Tambah **PWA Manifest** (`src/app/manifest.ts`) & konfigurasi *Add to Home Screen* mobile-first
-- [ ] **3A.2** Tambah fitur **"Bagikan Kartu Hasil Ronde"** di `RoundResultModal` (generate gambar PNG hasil ronde via HTML5 Canvas dengan peringkat 1–4, highlight Bomb/sisa kartu & watermark `feltcrew.com`, `navigator.share` + fallback download)
-- [ ] **3A.3** Migrasi DB Supabase & engine **`FeltCoins` + Daily Streak + Leaderboard**: tambah kolom `coins`, `rank_points`, `streak_days`, `last_daily_claim_at` pada `public.profiles` (RLS ketat `service_role` only), reward FeltCoins otomatis tiap akhir ronde di `store.ts`, endpoint `POST /api/daily-claim` & `GET /api/leaderboard`, serta dukungan Guest `localStorage` + migrasi saat login
-- [ ] **3A.4** UI Daily Streak Banner, Badge Saldo `FeltCoins`, Misi Harian & Modal/Halaman **Leaderboard Mingguan** (Tier Rank: *Pemula → Jagoan → Bandar → High Roller → Raja Meja*) + unit test, Playwright Desktop/Mobile & verifikasi
+### Phase 3A — Poin 1: Wajib Login Google, Match History, PWA, Share Card, FeltCoins, Daily Streak & Leaderboard
+- [x] **3A.1** Tambah **PWA Manifest** (`src/app/manifest.ts`) & konfigurasi *Add to Home Screen* mobile-first
+- [x] **3A.2** Tambah fitur **"Bagikan Kartu Hasil Ronde"** di `RoundResultModal` (generate gambar PNG `1080×1350` via HTML5 Canvas dengan peringkat 1–4 & watermark `feltcrew.com`, `navigator.share` + fallback download)
+- [x] **3A.3** Migrasi DB Supabase (`20270101042153_phase3_economy_history_shop_orders.sql` diterapkan ke produksi), **Wajib Login Google saat Buat/Gabung Ruangan** (auto-resume `sessionStorage` + penegakan server `401`), **`public.match_history`** + `GET /api/history`, **`FeltCoins` + Daily Streak + Misi Harian** (`POST /api/daily-claim`), & **`GET /api/leaderboard`**
+- [x] **3A.4** UI `LeaderboardModal` (Top 20 + Streak + Misi), tab **Riwayat Pertandingan** di `ProfileModal`, unit test `feltcoins.test.ts` & Playwright E2E
 
-### Phase 3B — Poin 2: Etalase Monetisasi (Toko Kosmetik, Tema Meja, Club Pass *Host-Halo* & QRIS)
-- [ ] **3B.1** Katalog Kosmetik & **Theme Switcher** (`src/lib/shop/catalog.ts` + `[data-theme]` di `globals.css`): Classic Emerald (Gratis), *Royal Gold Casino*, *Neon Cyberpunk*, *Meja Warkop Kayu*, Pack Stiker Tengil Premium, Efek Bomb Emas, & **FeltCrew Club Pass**
-- [ ] **3B.2** Migrasi DB Supabase `public.user_inventory` & `public.orders` (RLS ketat `service_role` only), API `GET/POST /api/shop` (beli dengan FeltCoins & equip tema/efek), serta **Host-Halo Effect** (tema meja & status VIP Host ter-broadcast ke seluruh 4 pemain di ruangan)
-- [ ] **3B.3** Arsitektur Checkout & Webhook **QRIS Payment Gateway** (`POST /api/payments/checkout` & `POST /api/payments/webhook` dengan verifikasi signature server-side; mode Sandbox siap pakai hingga API Key merchant live dipasang)
-- [ ] **3B.4** UI Modal/Halaman **Toko & Club Pass**, unit test, Playwright Desktop/Mobile & verifikasi
+### Phase 3B — Poin 2: Etalase Monetisasi (Toko Kosmetik, Tema Meja, Club Pass *Host-Halo* & Midtrans QRIS)
+- [x] **3B.1** Katalog Kosmetik & **Theme Switcher** (`src/lib/shop/catalog.ts` + 4 tema `[data-theme]` di `globals.css`): Classic Emerald (Gratis), *Royal Gold Casino*, *Neon Cyberpunk*, *Meja Warkop Kayu*, Efek Bomb, Pack Stiker Sultan, & **FeltCrew Club Pass**
+- [x] **3B.2** Tabel `public.user_inventory` & `public.orders` (RLS ketat), `GET/POST /api/shop`, serta **Host-Halo Effect** (`roomTheme` & `hostIsVip` berlaku ke seluruh meja)
+- [x] **3B.3** Arsitektur Checkout & Webhook **Midtrans QRIS** (`src/lib/payments/midtrans.ts`, `POST /api/payments/checkout`, `POST /api/payments/webhook` dengan verifikasi SHA-512; Mode Sandbox Demo siap pakai hingga `MIDTRANS_SERVER_KEY` diisi)
+- [x] **3B.4** UI `ShopModal`, unit test `midtrans.test.ts`, & verifikasi Playwright Desktop/Mobile
 
-### Phase 3C — Poin 3: Ekspansi Game #2 (Multi-Game)
-- [ ] **3C.1** Rancang & bangun pure TypeScript engine Game #2 (**Domino Gaple** atau **Capsa Susun**, sesuai pilihan founder) di `src/lib/games/<gameType>/` + Bot AI + unit test menyeluruh
-- [ ] **3C.2** Integrasikan `gameType` Game #2 ke Room Store, API Routes, daftar Ruangan Publik, & komponen meja responsif Desktop/Mobile
-- [ ] **3C.3** Verifikasi penuh (`test`, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile) + sinkronisasi `docs/ROADMAP.md`, `docs/PRD.md`, dan `docs/contracts/`
+### Phase 3C — Poin 3: Ekspansi Game #2 — Domino Gaple (Multi-Game)
+- [x] **3C.1** Bangun pure TypeScript engine **Domino Gaple** (`src/lib/games/domino-gaple/rules.ts` & `engine.ts`: 28 batu CSPRNG, 4×7, Balak `[6|6]`, deadlock Gaple titik terkecil, Bot AI & Saran Batu) + unit test `engine.test.ts`
+- [x] **3C.2** Integrasikan `domino-gaple` ke Room Store, API Routes (`start`, `action`), pemilih game di Beranda & Ruangan Publik, serta meja responsif `src/components/DominoTable.tsx`
+- [x] **3C.3** Verifikasi penuh (`test` 50/50, `typecheck`, `lint`, `build`, Playwright Desktop & Mobile + live 4-pemain Domino Gaple), `graphify update .` (`731 nodes, 1974 edges`), dan sinkronisasi `docs/ROADMAP.md` & `log.md`
 
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table

@@ -5,6 +5,7 @@ import type { AuthFeatureFlags } from '@/lib/config/authFlags';
 
 interface AuthModalProps {
   flags: AuthFeatureFlags;
+  reason?: 'create' | 'join' | null;
   onClose: () => void;
   onSendEmailOtp: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   onVerifyEmailOtp: (
@@ -16,6 +17,7 @@ interface AuthModalProps {
 
 export function AuthModal({
   flags,
+  reason = null,
   onClose,
   onSendEmailOtp,
   onVerifyEmailOtp,
@@ -27,6 +29,9 @@ export function AuthModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  const isPlayGate = Boolean(reason || flags.requireLoginForPlay);
+  const showOtpFallback = flags.emailOtpEnabled && !isPlayGate;
 
   const handleGoogle = async () => {
     setBusy(true);
@@ -66,6 +71,13 @@ export function AuthModal({
     onClose();
   };
 
+  const title =
+    reason === 'create'
+      ? 'Masuk Google untuk Buat Ruangan'
+      : reason === 'join'
+        ? 'Masuk Google untuk Gabung Meja'
+        : 'Masuk ke Akun FeltCrew';
+
   return (
     <div
       role="dialog"
@@ -77,13 +89,15 @@ export function AuthModal({
         <header className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)]">
-              Akun Opsional
+              {isPlayGate ? '1 Langkah Sebelum Main' : 'Akun FeltCrew'}
             </p>
             <h2 id="auth-modal-title" className="text-xl font-extrabold mt-0.5">
-              Masuk untuk Simpan Winrate
+              {title}
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-1">
-              Simpan statistik winrate di akunmu lintas perangkat &amp; pasang foto profil custom.
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+              {reason
+                ? 'Setelah masuk dengan Google, kamu otomatis langsung masuk ke meja dan setiap riwayat pertandingan, winrate, & FeltCoins langsung terekap.'
+                : 'Simpan riwayat setiap pertandingan, saldo FeltCoins, peringkat Leaderboard, dan tema meja lintas perangkat.'}
             </p>
           </div>
           <button
@@ -120,7 +134,7 @@ export function AuthModal({
             data-testid="auth-google-btn"
             disabled={busy}
             onClick={() => void handleGoogle()}
-            className="w-full py-3 px-4 rounded-xl font-bold text-sm bg-white text-[#171a1f] hover:bg-white/90 disabled:opacity-50 transition flex items-center justify-center gap-2.5 shadow"
+            className="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm bg-white text-[#171a1f] hover:bg-white/92 disabled:opacity-50 transition flex items-center justify-center gap-2.5 shadow-lg"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -140,11 +154,26 @@ export function AuthModal({
                 d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"
               />
             </svg>
-            <span>Lanjutkan dengan Google</span>
+            <span>{busy ? 'Membuka Google...' : 'Lanjutkan dengan Google'}</span>
           </button>
         )}
 
-        {flags.googleEnabled && flags.emailOtpEnabled && (
+        <div className="grid grid-cols-3 gap-2 text-center text-[10px] text-[var(--text-muted)]">
+          <div className="rounded-lg bg-black/25 border border-white/10 p-2">
+            <p className="text-sm font-bold text-[var(--accent-gold)]">🪙 +500</p>
+            <p>Modal Awal</p>
+          </div>
+          <div className="rounded-lg bg-black/25 border border-white/10 p-2">
+            <p className="text-sm font-bold text-emerald-300">📜 Rekap</p>
+            <p>Riwayat Match</p>
+          </div>
+          <div className="rounded-lg bg-black/25 border border-white/10 p-2">
+            <p className="text-sm font-bold text-sky-300">🏆 Rank</p>
+            <p>Leaderboard</p>
+          </div>
+        </div>
+
+        {flags.googleEnabled && showOtpFallback && (
           <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
             <span className="h-px flex-1 bg-white/15" />
             <span>atau lewat kode OTP email</span>
@@ -152,7 +181,7 @@ export function AuthModal({
           </div>
         )}
 
-        {flags.emailOtpEnabled && step === 'email' && (
+        {showOtpFallback && step === 'email' && (
           <form onSubmit={(e) => void handleSendOtp(e)} className="space-y-3">
             <div className="space-y-1.5">
               <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--text-muted)]">
@@ -182,7 +211,7 @@ export function AuthModal({
           </form>
         )}
 
-        {flags.emailOtpEnabled && step === 'otp' && (
+        {showOtpFallback && step === 'otp' && (
           <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-3">
             <div className="space-y-1.5">
               <label htmlFor="auth-otp" className="block text-xs font-semibold text-[var(--text-muted)]">
@@ -230,7 +259,7 @@ export function AuthModal({
         )}
 
         <p className="text-[11px] text-center text-[var(--text-muted)]">
-          Tanpa login pun kamu tetap bisa langsung membuat &amp; bergabung ke ruangan sebagai tamu.
+          Gratis 100% — login hanya untuk menyimpan identitas &amp; riwayat mainmu.
         </p>
       </div>
     </div>

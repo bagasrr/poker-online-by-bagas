@@ -1,5 +1,6 @@
 import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getAppMode } from '@/lib/config/appMode';
+import { isServerLoginRequired } from '@/lib/config/authFlags';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
 import { sanitizeAvatarId } from '@/lib/social/catalog';
@@ -21,6 +22,12 @@ export async function POST(
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const existingToken = typeof body.playerToken === 'string' ? body.playerToken.trim() : '';
     const authUser = await getAuthenticatedUser(request);
+    if (isServerLoginRequired() && !authUser && !existingToken) {
+      return jsonNoStore(
+        { error: 'Silakan masuk dengan akun Google terlebih dahulu untuk bergabung ke ruangan.' },
+        401,
+      );
+    }
     const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
 
     let resolvedId = '';
@@ -97,6 +104,8 @@ export async function POST(
           nickname: nickCheck.nickname,
           avatar,
           ...(avatarUrl ? { avatarUrl } : {}),
+          ...(profile?.isVip ? { isVip: true } : {}),
+          ...(profile?.equippedBombFx ? { equippedBombFx: profile.equippedBombFx } : {}),
           seatIndex,
           isHost: false,
           isConnected: true,

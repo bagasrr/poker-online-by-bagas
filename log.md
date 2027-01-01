@@ -417,9 +417,23 @@
   - **Phase 3B:** Toko Kosmetik (Tema Meja, Pack Stiker, Efek Bomb), FeltCrew Club Pass (*Host-Halo*), & Checkout QRIS.
   - **Phase 3C:** Game #2 Multi-Game (**Domino Gaple** atau **Capsa Susun**).
 
-### 2. Dokumentasi & Proposal Kontrak (Menunggu Konfirmasi User Sebelum Implementasi Schema/API)
-- Membuat `docs/ROADMAP.md`, memperbarui `TASK.md` (Phase 3A–3C) & `AGENTS.md`.
-- Mengajukan persetujuan kontrak schema DB (`public.profiles` kolom `coins`/`rank_points`/`streak_days`/`last_daily_claim_at`/`equipped_theme`/`club_pass_until`, tabel `public.user_inventory` & `public.orders`) serta meminta konfirmasi pilihan **Payment Gateway QRIS** dan **Game #2** sebelum mulai coding Phase 3A → 3B → 3C.
+### 2. Persetujuan User & Implementasi Penuh Phase 3A + 3B + 3C
+- **Keputusan User:**
+  1. Wajib Login Google saat klik **Buat Ruangan / Gabung Ruangan** (auto-resume setelah redirect) + rekap penuh **Riwayat Pertandingan (`public.match_history`)**.
+  2. Payment Gateway QRIS: **Midtrans (QRIS / GoPay / OVO / Dana)** mulai mode Sandbox Demo hingga `MIDTRANS_SERVER_KEY` live diisi.
+  3. Game #2 Multi-Game: **Domino Gaple** (4 pemain × 7 batu).
+- **Migrasi Supabase Diterapkan ke Produksi (`Poker Online`, `hpnxuevtsqcwmkrzmmxb`):**
+  - `supabase/migrations/20270101042153_phase3_economy_history_shop_orders.sql`: memperluas `public.profiles` + membuat `public.match_history`, `public.user_inventory`, dan `public.orders` (seluruh 5 tabel terverifikasi `rowsecurity = true`, zero policy publik, `service_role` only).
+- **Implementasi:**
+  - **Phase 3A:** `src/app/manifest.ts`, `src/lib/social/shareCard.ts`, `src/lib/auth/pendingAction.ts`, `src/lib/economy/feltcoins.ts` (`__tests__/feltcoins.test.ts`), `src/app/api/daily-claim/route.ts`, `src/app/api/leaderboard/route.ts`, `src/app/api/history/route.ts`, `LeaderboardModal.tsx`, tab Riwayat di `ProfileModal.tsx`, tombol Share di `RoundResultModal.tsx`, dan gerbang login Google di `page.tsx`, `room/[code]/page.tsx`, `api/rooms/route.ts`, `api/rooms/[code]/join/route.ts`.
+  - **Phase 3B:** `src/lib/shop/catalog.ts`, `src/lib/payments/midtrans.ts` (`__tests__/midtrans.test.ts`), `src/app/api/shop/route.ts`, `src/app/api/payments/checkout/route.ts`, `src/app/api/payments/webhook/route.ts`, `ShopModal.tsx`, 4 tema CSS di `globals.css`, dan *Host-Halo Effect* (`roomTheme` & `hostIsVip`).
+  - **Phase 3C:** `src/lib/games/domino-gaple/rules.ts`, `engine.ts` (`__tests__/engine.test.ts`), dispatch di `start/route.ts` & `action/route.ts`, `DominoTable.tsx`, dan pemilih game di `page.tsx`.
+- **Hasil Verifikasi:**
+  - `npm run test` (Vitest): **50/50 passed** (11 file test).
+  - `npm run typecheck`, `npm run lint`, `npm run build` (`next@15.5.31`, 0 warning): **exit 0**.
+  - **Playwright E2E + Inspeksi Visual:** `/manifest.webmanifest` `200 OK`; endpoint sensitif (`/api/history`, `/api/daily-claim`, `/api/shop` POST, `/api/payments/checkout`) ketat `401` tanpa sesi; Home Desktop (`ctaBottom: 660 <= 800`), Home Mobile `360×800` (`ctaBottom: 738 <= 800`), `ShopModal`, `LeaderboardModal`, dan live meja **Domino Gaple** (4 pemain + 3 Bot + 7 batu) semua nol overflow dan visual bersih.
+  - `graphify update .`: `731 nodes, 1974 edges, 35 communities`.
+- **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
 
 
 

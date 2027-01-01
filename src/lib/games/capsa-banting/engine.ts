@@ -475,11 +475,14 @@ export function sanitizeRoomForPlayer(
     !hideHandsForIntro && (room.status === 'finished' || appMode === 'dev');
   const winner = room.winnerId ? room.players.find((p) => p.id === room.winnerId) : undefined;
   const myFinishIdx = room.finishOrder.indexOf(me.id);
+  const isDomino = room.gameType === 'domino-gaple';
 
   return {
     roomCode: room.roomCode,
     gameType: room.gameType,
     isPublic: Boolean(room.isPublic),
+    roomTheme: room.roomTheme ?? 'classic-green',
+    hostIsVip: Boolean(room.hostIsVip),
     appMode,
     status: room.status,
     version: room.version,
@@ -487,26 +490,45 @@ export function sanitizeRoomForPlayer(
     roundNumber: room.roundNumber,
     myPlayerId: me.id,
     mySeatIndex: me.seatIndex,
-    myHand: hideHandsForIntro ? [] : sortCardsByRank(me.hand),
+    myHand: hideHandsForIntro || isDomino ? [] : sortCardsByRank(me.hand),
+    ...(isDomino
+      ? {
+          myDominoHand: hideHandsForIntro ? [] : [...(me.dominoHand ?? [])],
+          domino: room.domino ?? {
+            chain: [],
+            leftEnd: null,
+            rightEnd: null,
+            consecutivePasses: 0,
+          },
+        }
+      : {}),
     myFinishRank: myFinishIdx >= 0 ? myFinishIdx + 1 : null,
     players: [...room.players]
       .sort((a, b) => a.seatIndex - b.seatIndex)
       .map((p) => {
         const rankIdx = room.finishOrder.indexOf(p.id);
+        const handLen = isDomino ? (p.dominoHand?.length ?? 0) : p.hand.length;
         return {
           id: p.id,
           nickname: p.nickname,
           avatar: p.avatar ? sanitizeAvatarId(p.avatar) : defaultAvatarForSeat(p.seatIndex),
           ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
+          ...(p.isVip ? { isVip: true } : {}),
+          ...(p.equippedBombFx && p.equippedBombFx !== 'default'
+            ? { equippedBombFx: p.equippedBombFx }
+            : {}),
           seatIndex: p.seatIndex,
           isHost: p.isHost,
           ...(p.isBot ? { isBot: true } : {}),
           isConnected: p.isConnected,
-          cardCount: hideHandsForIntro ? 0 : p.hand.length,
+          cardCount: hideHandsForIntro ? 0 : handLen,
           hasPassed: passedSet.has(p.seatIndex),
           ...(rankIdx >= 0 ? { finishRank: rankIdx + 1 } : {}),
           ...(readySet.has(p.id) ? { readyForRematch: true } : {}),
-          ...(revealHands ? { revealedHand: sortCardsByRank(p.hand) } : {}),
+          ...(revealHands && !isDomino ? { revealedHand: sortCardsByRank(p.hand) } : {}),
+          ...(revealHands && isDomino
+            ? { revealedDominoHand: [...(p.dominoHand ?? [])] }
+            : {}),
         };
       }),
     currentTurnSeat: room.currentTurnSeat,

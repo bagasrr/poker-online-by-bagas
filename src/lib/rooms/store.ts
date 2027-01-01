@@ -69,8 +69,8 @@ export function validateTurnTimer(raw: unknown): TurnTimerOption {
 }
 
 export function validateGameType(raw: unknown): GameType {
-  // Currently only capsa-banting is playable in MVP; multi-game slots extend here later.
-  return raw === 'capsa-banting' ? 'capsa-banting' : 'capsa-banting';
+  if (raw === 'domino-gaple') return 'domino-gaple';
+  return 'capsa-banting';
 }
 
 export async function cleanupStaleRooms(now = Date.now()): Promise<void> {

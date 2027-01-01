@@ -16,7 +16,7 @@ export interface UseAuthReturn {
   refreshProfile: () => Promise<void>;
   sendEmailOtp: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   verifyEmailOtp: (email: string, code: string) => Promise<{ ok: true } | { ok: false; error: string }>;
-  signInWithGoogle: () => Promise<{ ok: true } | { ok: false; error: string }>;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   updateProfile: (patch: {
     displayName?: string;
     avatarPreset?: AvatarId;
@@ -24,6 +24,8 @@ export interface UseAuthReturn {
   }) => Promise<{ ok: true } | { ok: false; error: string }>;
   uploadAvatar: (file: File) => Promise<{ ok: true } | { ok: false; error: string }>;
   migrateLocalStats: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  claimDaily: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  claimQuest: (questId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -56,7 +58,12 @@ export function useAuth(): UseAuthReturn {
         profile?: UserProfile;
         stats?: CloudGameStats;
       };
-      if (data.profile) setProfile(data.profile);
+      if (data.profile) {
+        setProfile(data.profile);
+        if (typeof document !== 'undefined') {
+          document.documentElement.dataset.theme = data.profile.equippedTheme;
+        }
+      }
       if (data.stats) setCloudStats(data.stats);
     } catch {
       // Transient offline hiccup
@@ -157,27 +164,30 @@ export function useAuth(): UseAuthReturn {
     [loadAccount],
   );
 
-  const signInWithGoogle = useCallback(async (): Promise<
-    { ok: true } | { ok: false; error: string }
-  > => {
-    if (!flags.googleEnabled) {
-      return { ok: false, error: 'Login dengan Google sedang dinonaktifkan.' };
-    }
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      return { ok: false, error: 'Layanan akun belum tersedia.' };
-    }
-    const redirectTo =
-      typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
-    if (error) {
-      return { ok: false, error: 'Tidak bisa membuka login Google saat ini.' };
-    }
-    return { ok: true };
-  }, [flags.googleEnabled]);
+  const signInWithGoogle = useCallback(
+    async (redirectPath?: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!flags.googleEnabled) {
+        return { ok: false, error: 'Login dengan Google sedang dinonaktifkan.' };
+      }
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return { ok: false, error: 'Layanan akun belum tersedia.' };
+      }
+      const safePath =
+        redirectPath && redirectPath.startsWith('/') ? redirectPath : '/';
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}${safePath}` : undefined;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        return { ok: false, error: 'Tidak bisa membuka login Google saat ini.' };
+      }
+      return { ok: true };
+    },
+    [flags.googleEnabled],
+  );
 
   const updateProfile = useCallback(
     async (patch: {
@@ -286,6 +296,67 @@ export function useAuth(): UseAuthReturn {
     }
   }, [accessToken]);
 
+  const claimDaily = useCallback(async (): Promise<
+    { ok: true; message: string } | { ok: false; error: string }
+  > => {
+    if (!accessToken) {
+      return { ok: false, error: 'Masuk dengan Google dulu untuk klaim bonus harian.' };
+    }
+    try {
+      const res = await fetch('/api/daily-claim', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ type: 'daily' }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        profile?: UserProfile;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        return { ok: false, error: data.error ?? 'Gagal mengklaim bonus harian.' };
+      }
+      if (data.profile) setProfile(data.profile);
+      return { ok: true, message: data.message ?? 'Bonus harian berhasil diklaim!' };
+    } catch {
+      return { ok: false, error: 'Koneksi bermasalah. Coba sebentar lagi.' };
+    }
+  }, [accessToken]);
+
+  const claimQuest = useCallback(
+    async (questId: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
+      if (!accessToken) {
+        return { ok: false, error: 'Masuk dengan Google dulu untuk klaim hadiah misi.' };
+      }
+      try {
+        const res = await fetch('/api/daily-claim', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ type: 'quest', questId }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfile;
+          message?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          return { ok: false, error: data.error ?? 'Gagal mengklaim hadiah misi.' };
+        }
+        if (data.profile) setProfile(data.profile);
+        return { ok: true, message: data.message ?? 'Hadiah misi harian berhasil diklaim!' };
+      } catch {
+        return { ok: false, error: 'Koneksi bermasalah. Coba sebentar lagi.' };
+      }
+    },
+    [accessToken],
+  );
+
   const signOut = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
@@ -294,6 +365,9 @@ export function useAuth(): UseAuthReturn {
     setAccessToken(null);
     setProfile(null);
     setCloudStats(null);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = 'classic-green';
+    }
   }, []);
 
   return {
@@ -309,6 +383,8 @@ export function useAuth(): UseAuthReturn {
     updateProfile,
     uploadAvatar,
     migrateLocalStats,
+    claimDaily,
+    claimQuest,
     signOut,
   };
 }

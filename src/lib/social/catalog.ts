@@ -52,6 +52,10 @@ export const EMOTE_IDS = [
   'gacor',
   'ampun',
   'santai',
+  'sultan',
+  'kenabomb',
+  'kopi',
+  'panik',
 ] as const;
 
 export type EmoteId = (typeof EMOTE_IDS)[number];
@@ -61,6 +65,7 @@ export interface EmoteMeta {
   emoji: string;
   text: string;
   tone: string;
+  premiumPackId?: string;
 }
 
 export const EMOTE_LIST: readonly EmoteMeta[] = [
@@ -70,6 +75,34 @@ export const EMOTE_LIST: readonly EmoteMeta[] = [
   { id: 'gacor', emoji: '🔥', text: 'Gacor!', tone: 'bg-emerald-500 text-[#052014] border-emerald-200' },
   { id: 'ampun', emoji: '😭', text: 'Ampun Bos', tone: 'bg-sky-500 text-white border-sky-200' },
   { id: 'santai', emoji: '🥶', text: 'Santai aja', tone: 'bg-indigo-500 text-white border-indigo-200' },
+  {
+    id: 'sultan',
+    emoji: '👑',
+    text: 'Sultan Masuk!',
+    tone: 'bg-yellow-400 text-[#1c1302] border-yellow-100',
+    premiumPackId: 'stickers-tengil-pro',
+  },
+  {
+    id: 'kenabomb',
+    emoji: '💥',
+    text: 'Kena Bomb!',
+    tone: 'bg-red-600 text-white border-amber-300',
+    premiumPackId: 'stickers-tengil-pro',
+  },
+  {
+    id: 'kopi',
+    emoji: '☕',
+    text: 'Ngopi dulu',
+    tone: 'bg-amber-800 text-amber-100 border-amber-400',
+    premiumPackId: 'stickers-tengil-pro',
+  },
+  {
+    id: 'panik',
+    emoji: '🥵',
+    text: 'Panik gak tuh?',
+    tone: 'bg-fuchsia-600 text-white border-fuchsia-200',
+    premiumPackId: 'stickers-tengil-pro',
+  },
 ];
 
 const EMOTE_MAP = new Map<string, EmoteMeta>(EMOTE_LIST.map((e) => [e.id, e]));

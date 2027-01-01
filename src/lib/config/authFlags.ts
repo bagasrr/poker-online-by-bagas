@@ -2,6 +2,7 @@ export interface AuthFeatureFlags {
   emailOtpEnabled: boolean;
   googleEnabled: boolean;
   anyEnabled: boolean;
+  requireLoginForPlay: boolean;
 }
 
 function parseFlag(raw: string | undefined, defaultValue: boolean): boolean {
@@ -17,9 +18,9 @@ function parseFlag(raw: string | undefined, defaultValue: boolean): boolean {
 }
 
 /**
- * Reads optional login method feature flags from NEXT_PUBLIC_ env vars.
- * Defaults to enabled when Supabase browser env vars are present, so the owner
- * can toggle Email OTP off anytime via Vercel env if free OTP quota is reached.
+ * Reads login feature flags from NEXT_PUBLIC_ env vars.
+ * When Supabase Auth is configured (production), Google Login is required before creating/joining rooms
+ * so every match is recorded in Match History, Winrate, FeltCoins, and Leaderboard.
  */
 export function getAuthFeatureFlags(
   env: Record<string, string | undefined> = {
@@ -27,20 +28,42 @@ export function getAuthFeatureFlags(
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED: process.env.NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED,
     NEXT_PUBLIC_AUTH_GOOGLE_ENABLED: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED,
+    NEXT_PUBLIC_REQUIRE_LOGIN: process.env.NEXT_PUBLIC_REQUIRE_LOGIN,
   },
 ): AuthFeatureFlags {
   const supabaseReady = Boolean(
     env.NEXT_PUBLIC_SUPABASE_URL?.trim() && env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
   );
   if (!supabaseReady) {
-    return { emailOtpEnabled: false, googleEnabled: false, anyEnabled: false };
+    return {
+      emailOtpEnabled: false,
+      googleEnabled: false,
+      anyEnabled: false,
+      requireLoginForPlay: false,
+    };
   }
 
   const emailOtpEnabled = parseFlag(env.NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED, true);
   const googleEnabled = parseFlag(env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED, true);
+  const anyEnabled = emailOtpEnabled || googleEnabled;
+  const requireLoginForPlay = anyEnabled && parseFlag(env.NEXT_PUBLIC_REQUIRE_LOGIN, true);
   return {
     emailOtpEnabled,
     googleEnabled,
-    anyEnabled: emailOtpEnabled || googleEnabled,
+    anyEnabled,
+    requireLoginForPlay,
   };
+}
+
+/**
+ * Server-side guard matching client login gate: requires a verified Supabase JWT on
+ * POST /api/rooms and POST /api/rooms/[code]/join whenever Supabase is configured in production.
+ */
+export function isServerLoginRequired(): boolean {
+  const supabaseReady = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+  );
+  if (!supabaseReady) return false;
+  return parseFlag(process.env.NEXT_PUBLIC_REQUIRE_LOGIN, true);
 }
