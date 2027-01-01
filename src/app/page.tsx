@@ -1074,6 +1074,7 @@ function HomeContent() {
           onSendEmailOtp={auth.sendEmailOtp}
           onVerifyEmailOtp={auth.verifyEmailOtp}
           onGoogleSignIn={() => auth.signInWithGoogle('/')}
+          onGoogleIdToken={auth.signInWithGoogleIdToken}
         />
       )}
 

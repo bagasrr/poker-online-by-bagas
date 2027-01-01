@@ -1,6 +1,7 @@
 export interface AuthFeatureFlags {
   emailOtpEnabled: boolean;
   googleEnabled: boolean;
+  googleClientId: string | null;
   anyEnabled: boolean;
   requireLoginForPlay: boolean;
 }
@@ -28,6 +29,7 @@ export function getAuthFeatureFlags(
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED: process.env.NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED,
     NEXT_PUBLIC_AUTH_GOOGLE_ENABLED: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED,
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
     NEXT_PUBLIC_REQUIRE_LOGIN: process.env.NEXT_PUBLIC_REQUIRE_LOGIN,
   },
 ): AuthFeatureFlags {
@@ -38,6 +40,7 @@ export function getAuthFeatureFlags(
     return {
       emailOtpEnabled: false,
       googleEnabled: false,
+      googleClientId: null,
       anyEnabled: false,
       requireLoginForPlay: false,
     };
@@ -45,11 +48,16 @@ export function getAuthFeatureFlags(
 
   const emailOtpEnabled = parseFlag(env.NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED, true);
   const googleEnabled = parseFlag(env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED, true);
+  const googleClientId =
+    googleEnabled && env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim()
+      ? env.NEXT_PUBLIC_GOOGLE_CLIENT_ID.trim()
+      : null;
   const anyEnabled = emailOtpEnabled || googleEnabled;
   const requireLoginForPlay = anyEnabled && parseFlag(env.NEXT_PUBLIC_REQUIRE_LOGIN, true);
   return {
     emailOtpEnabled,
     googleEnabled,
+    googleClientId,
     anyEnabled,
     requireLoginForPlay,
   };

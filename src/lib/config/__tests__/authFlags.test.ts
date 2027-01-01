@@ -11,6 +11,7 @@ describe('auth feature flags', () => {
     expect(getAuthFeatureFlags({})).toEqual({
       emailOtpEnabled: false,
       googleEnabled: false,
+      googleClientId: null,
       anyEnabled: false,
       requireLoginForPlay: false,
     });
@@ -20,6 +21,22 @@ describe('auth feature flags', () => {
     expect(getAuthFeatureFlags(SUPABASE_ENV)).toEqual({
       emailOtpEnabled: true,
       googleEnabled: true,
+      googleClientId: null,
+      anyEnabled: true,
+      requireLoginForPlay: true,
+    });
+  });
+
+  it('reads NEXT_PUBLIC_GOOGLE_CLIENT_ID when Google is enabled', () => {
+    expect(
+      getAuthFeatureFlags({
+        ...SUPABASE_ENV,
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: '12345.apps.googleusercontent.com',
+      }),
+    ).toEqual({
+      emailOtpEnabled: true,
+      googleEnabled: true,
+      googleClientId: '12345.apps.googleusercontent.com',
       anyEnabled: true,
       requireLoginForPlay: true,
     });
@@ -35,6 +52,7 @@ describe('auth feature flags', () => {
     ).toEqual({
       emailOtpEnabled: false,
       googleEnabled: true,
+      googleClientId: null,
       anyEnabled: true,
       requireLoginForPlay: true,
     });
@@ -46,10 +64,12 @@ describe('auth feature flags', () => {
         ...SUPABASE_ENV,
         NEXT_PUBLIC_AUTH_EMAIL_OTP_ENABLED: '0',
         NEXT_PUBLIC_AUTH_GOOGLE_ENABLED: 'off',
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: 'ignored-when-off',
       }),
     ).toEqual({
       emailOtpEnabled: false,
       googleEnabled: false,
+      googleClientId: null,
       anyEnabled: false,
       requireLoginForPlay: false,
     });

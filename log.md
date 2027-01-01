@@ -487,5 +487,21 @@
 - **Hasil Verifikasi:** `npm run test` (**58/58 passed**, 13 file test), `typecheck`, `lint`, `build` (**0 warning**), `graphify update .` (`820 nodes, 2319 edges, 47 communities`); Playwright Desktop `1280×800` & Mobile `360×800` (siklus `Urut: Nilai → Kembang → Kombo`, 13 kartu rapi & nol overflow, inspeksi screenshot bersih — contoh live mengelompokkan Straight A–5, Pair 8, Pair 9, lalu Single).
 - **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
 
+---
+
+## 2027-01-01 — Google Sign-In Popup (`Google Identity Services` + `signInWithIdToken`) untuk Branding `FeltCrew`
+
+### 1. Permintaan User
+- Menghilangkan tulisan domain `supabase.co` di halaman login Google dengan opsi 1 (gratis, popup Google Identity Services langsung dari domain web sendiri).
+
+### 2. Implementasi & Verifikasi
+- `src/lib/config/authFlags.ts` + `__tests__/authFlags.test.ts`: menambah `googleClientId` dari env `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- `src/hooks/useAuth.ts`: menambah `signInWithGoogleIdToken(idToken, rawNonce)` memakai `supabase.auth.signInWithIdToken({ provider: 'google', token, nonce })`.
+- `src/components/GoogleSignInButton.tsx`: memuat `https://accounts.google.com/gsi/client` sekali, membuat nonce kriptografi (`crypto.getRandomValues` + SHA-256), menampilkan popup login resmi Google berbahasa Indonesia, dan fallback otomatis ke redirect OAuth jika `NEXT_PUBLIC_GOOGLE_CLIENT_ID` belum di-set atau script terblokir ad-blocker.
+- `src/components/AuthModal.tsx`, `src/app/page.tsx`, `src/app/room/[code]/page.tsx`, `src/app/admin/page.tsx`: menghubungkan `GoogleSignInButton` & `signInWithGoogleIdToken`.
+- `.env.example`: dokumentasi `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- **Hasil Verifikasi:** `npm run test` (**59/59 passed**, 13 file test), `typecheck`, `lint`, `build` (**0 warning**), dan `graphify update .` (`831 nodes, 2342 edges, 43 communities`).
+- **Status:** Committed lokal di `master` (menunggu konfirmasi user sebelum push ke `origin/master`).
+
 
 

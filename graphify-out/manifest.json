@@ -78,15 +78,15 @@
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1798784215.090768,
-    "seen": 1798784241.544124,
-    "ast_hash": "d4cf95254d057cb94e4224857cb27088",
+    "mtime": 1798790722.2926285,
+    "seen": 1798790748.371416,
+    "ast_hash": "64754910ecf6c79f828dabe10505fe79",
     "semantic_hash": ""
   },
   "src/app/room/[code]/page.tsx": {
-    "mtime": 1798784192.0505497,
-    "seen": 1798784241.5441248,
-    "ast_hash": "bdf5b93af8bcada7004b6a41d621238f",
+    "mtime": 1798790712.9413457,
+    "seen": 1798790748.371417,
+    "ast_hash": "49dada5eaff3272b22baca110d228933",
     "semantic_hash": ""
   },
   "src/components/GameTable.tsx": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798786243.1367817,
-    "seen": 1798787291.424396,
-    "ast_hash": "45b348b1580c6a4d080e8b0a91c27bcc",
+    "mtime": 1798790722.3751407,
+    "seen": 1798790748.371479,
+    "ast_hash": "e4be9fb4acc1953e6ddcb0c01f2762ee",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798786260.1381252,
-    "seen": 1798787291.4243999,
-    "ast_hash": "add8ed2195bc5d616061c80629f1e468",
+    "mtime": 1798787362.1992795,
+    "seen": 1798790748.3714828,
+    "ast_hash": "2f63cfb06141426aefbeeb5945f19813",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "src/components/AuthModal.tsx": {
-    "mtime": 1798784115.4647143,
-    "seen": 1798784241.544127,
-    "ast_hash": "03aa537e063b9997c3710af9767f0845",
+    "mtime": 1798790712.8783338,
+    "seen": 1798790748.371419,
+    "ast_hash": "bd26dd915f551ac83f368568566c969f",
     "semantic_hash": ""
   },
   "src/components/ProfileModal.tsx": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useAuth.ts": {
-    "mtime": 1798777698.8015041,
-    "seen": 1798778190.598769,
-    "ast_hash": "fb6416ce0dde2814c51c3ed82343c477",
+    "mtime": 1798790692.3167691,
+    "seen": 1798790748.37143,
+    "ast_hash": "cef11ea4c68d5452fcf25d4753ae61f5",
     "semantic_hash": ""
   },
   "src/hooks/useVoiceChat.ts": {
@@ -396,15 +396,15 @@
     "semantic_hash": ""
   },
   "src/lib/config/__tests__/authFlags.test.ts": {
-    "mtime": 1798778066.066336,
-    "seen": 1798778190.598777,
-    "ast_hash": "09874658f18ba05b56e7203e9d265592",
+    "mtime": 1798790692.2726367,
+    "seen": 1798790748.371441,
+    "ast_hash": "d2fa7c9f03ff7fcd21a88d3d46bfe5ba",
     "semantic_hash": ""
   },
   "src/lib/config/authFlags.ts": {
-    "mtime": 1798777538.9829152,
-    "seen": 1798778190.598778,
-    "ast_hash": "72a6a201343b5f03b2435f84efff5552",
+    "mtime": 1798790692.22695,
+    "seen": 1798790748.3714418,
+    "ast_hash": "8a301bef632ad4fb816f675256e2cadd",
     "semantic_hash": ""
   },
   "supabase/migrations/20270101032456_create_profiles_and_stats.sql": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "src/app/admin/page.tsx": {
-    "mtime": 1798784151.615962,
-    "seen": 1798784241.544095,
-    "ast_hash": "1cb406d2ea609a982601b82fd9f0a043",
+    "mtime": 1798790712.9798372,
+    "seen": 1798790748.371385,
+    "ast_hash": "587736d4c0eb4a052ffe1754afc3db24",
     "semantic_hash": ""
   },
   "src/app/api/admin/overview/route.ts": {
@@ -651,6 +651,18 @@
     "mtime": 1798786180.9359984,
     "seen": 1798786233.7049742,
     "ast_hash": "f690c8f0b4fa49e44fb626322836a890",
+    "semantic_hash": ""
+  },
+  "src/components/GoogleSignInButton.tsx": {
+    "mtime": 1798790692.363618,
+    "seen": 1798790748.371422,
+    "ast_hash": "77dad503c8ae25cbbf17b8ae424d3ea2",
+    "semantic_hash": ""
+  },
+  "public/Emerald FeltCrew Casino Emblem.png": {
+    "mtime": 1798789552.8666513,
+    "seen": 1798790748.3714838,
+    "ast_hash": "24fca6aa102870d802802f3f05448bd3",
     "semantic_hash": ""
   },
   "package-lock.json": {

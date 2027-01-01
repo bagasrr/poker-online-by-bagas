@@ -17,6 +17,10 @@ export interface UseAuthReturn {
   sendEmailOtp: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   verifyEmailOtp: (email: string, code: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   signInWithGoogle: (redirectPath?: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  signInWithGoogleIdToken: (
+    idToken: string,
+    rawNonce: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
   updateProfile: (patch: {
     displayName?: string;
     avatarPreset?: AvatarId;
@@ -187,6 +191,36 @@ export function useAuth(): UseAuthReturn {
       return { ok: true };
     },
     [flags.googleEnabled],
+  );
+
+  const signInWithGoogleIdToken = useCallback(
+    async (
+      idToken: string,
+      rawNonce: string,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!flags.googleEnabled) {
+        return { ok: false, error: 'Login dengan Google sedang dinonaktifkan.' };
+      }
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return { ok: false, error: 'Layanan akun belum tersedia.' };
+      }
+      const { data, error } = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: idToken,
+        nonce: rawNonce,
+      });
+      if (error || !data.session) {
+        return {
+          ok: false,
+          error: 'Gagal masuk dengan Google. Coba ulangi sebentar lagi.',
+        };
+      }
+      setAccessToken(data.session.access_token);
+      await loadAccount(data.session.access_token);
+      return { ok: true };
+    },
+    [flags.googleEnabled, loadAccount],
   );
 
   const updateProfile = useCallback(
@@ -380,6 +414,7 @@ export function useAuth(): UseAuthReturn {
     sendEmailOtp,
     verifyEmailOtp,
     signInWithGoogle,
+    signInWithGoogleIdToken,
     updateProfile,
     uploadAvatar,
     migrateLocalStats,

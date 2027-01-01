@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingModalOverlay } from '@/components/ActionFeedbackOverlay';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { useAuth } from '@/hooks/useAuth';
 import type { CmsShopItemRecord } from '@/lib/cms/server';
 import { DEFAULT_SITE_SETTINGS, type CmsSticker, type SiteSettings } from '@/lib/cms/types';
@@ -414,16 +415,27 @@ export default function AdminPortalPage() {
               ? 'Akun yang sedang aktif tidak memiliki akses Administrator.'
               : 'Silakan masuk menggunakan akun Google Admin untuk mengelola CMS, stiker, template berbayar, dan sakelar permainan.'}
           </p>
-          <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            {!auth.profile && auth.flags.googleEnabled && (
-              <button
-                type="button"
-                onClick={() => void auth.signInWithGoogle('/admin')}
-                className="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white text-[#171a1f] hover:bg-white/90 transition"
-              >
-                Masuk dengan Google
-              </button>
-            )}
+          <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
+            {!auth.profile &&
+              auth.flags.googleEnabled &&
+              (auth.flags.googleClientId ? (
+                <GoogleSignInButton
+                  clientId={auth.flags.googleClientId}
+                  onIdToken={async (idToken, rawNonce) => {
+                    const res = await auth.signInWithGoogleIdToken(idToken, rawNonce);
+                    if (!res.ok) setError(res.error);
+                  }}
+                  onFallbackClick={() => void auth.signInWithGoogle('/admin')}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void auth.signInWithGoogle('/admin')}
+                  className="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white text-[#171a1f] hover:bg-white/90 transition"
+                >
+                  Masuk dengan Google
+                </button>
+              ))}
             <Link
               href="/"
               className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition"

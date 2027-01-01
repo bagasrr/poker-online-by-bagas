@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { AuthFeatureFlags } from '@/lib/config/authFlags';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface AuthModalProps {
   flags: AuthFeatureFlags;
@@ -13,6 +14,10 @@ interface AuthModalProps {
     code: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
   onGoogleSignIn: () => Promise<{ ok: true } | { ok: false; error: string }>;
+  onGoogleIdToken?: (
+    idToken: string,
+    rawNonce: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
 export function AuthModal({
@@ -22,6 +27,7 @@ export function AuthModal({
   onSendEmailOtp,
   onVerifyEmailOtp,
   onGoogleSignIn,
+  onGoogleIdToken,
 }: AuthModalProps) {
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [email, setEmail] = useState('');
@@ -128,35 +134,53 @@ export function AuthModal({
           </div>
         )}
 
-        {flags.googleEnabled && (
-          <button
-            type="button"
-            data-testid="auth-google-btn"
-            disabled={busy}
-            onClick={() => void handleGoogle()}
-            className="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm bg-white text-[#171a1f] hover:bg-white/92 disabled:opacity-50 transition flex items-center justify-center gap-2.5 shadow-lg"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"
-              />
-            </svg>
-            <span>{busy ? 'Membuka Google...' : 'Lanjutkan dengan Google'}</span>
-          </button>
-        )}
+        {flags.googleEnabled &&
+          (flags.googleClientId && onGoogleIdToken ? (
+            <GoogleSignInButton
+              clientId={flags.googleClientId}
+              disabled={busy}
+              onIdToken={async (idToken, rawNonce) => {
+                setBusy(true);
+                setError(null);
+                const res = await onGoogleIdToken(idToken, rawNonce);
+                setBusy(false);
+                if (!res.ok) {
+                  setError(res.error);
+                  return;
+                }
+                onClose();
+              }}
+              onFallbackClick={() => void handleGoogle()}
+            />
+          ) : (
+            <button
+              type="button"
+              data-testid="auth-google-btn"
+              disabled={busy}
+              onClick={() => void handleGoogle()}
+              className="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm bg-white text-[#171a1f] hover:bg-white/92 disabled:opacity-50 transition flex items-center justify-center gap-2.5 shadow-lg"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"
+                />
+              </svg>
+              <span>{busy ? 'Membuka Google...' : 'Lanjutkan dengan Google'}</span>
+            </button>
+          ))}
 
         <div className="grid grid-cols-3 gap-2 text-center text-[10px] text-[var(--text-muted)]">
           <div className="rounded-lg bg-black/25 border border-white/10 p-2">

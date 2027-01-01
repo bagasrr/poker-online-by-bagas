@@ -232,6 +232,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             onSendEmailOtp={auth.sendEmailOtp}
             onVerifyEmailOtp={auth.verifyEmailOtp}
             onGoogleSignIn={() => auth.signInWithGoogle(`/room/${code.toUpperCase()}`)}
+            onGoogleIdToken={auth.signInWithGoogleIdToken}
           />
         )}
       </main>
