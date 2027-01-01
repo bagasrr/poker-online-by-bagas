@@ -1,11 +1,13 @@
 'use client';
 
 import {
+  Award,
   Crown,
   Eye,
   Mic,
   MicOff,
   Smile,
+  Trophy,
   Volume2,
   VolumeX,
   X,
@@ -18,6 +20,7 @@ import {
   playCardSlapSfx,
   playComboSfx,
   playEmoteSfx,
+  playFinishRankSfx,
   playLowCardAlertSfx,
   playYourTurnSfx,
   setSoundMuted,
@@ -106,6 +109,34 @@ function stickerTextForCombo(comboType: ComboType, comboLabel: string, wasBomb: 
     return 'BOMB!';
   }
   return `${comboLabel.replace(/^Bomb\s*•\s*/i, '').toUpperCase()}!`;
+}
+
+function finishCalloutMeta(
+  rank: number,
+  nickname: string,
+): { text: string; style: string; isFirst: boolean } {
+  if (rank === 1) {
+    return {
+      text: `${nickname} — 1ST WINNER!`,
+      style:
+        'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[#1b0e02] border-yellow-100 shadow-[0_0_24px_rgba(245,196,67,0.55)]',
+      isFirst: true,
+    };
+  }
+  if (rank === 2) {
+    return {
+      text: `${nickname} — 2ND PLACE!`,
+      style:
+        'bg-gradient-to-r from-slate-200 via-white to-slate-300 text-slate-900 border-white shadow-[0_0_20px_rgba(226,232,240,0.45)]',
+      isFirst: false,
+    };
+  }
+  return {
+    text: `${nickname} — 3RD PLACE!`,
+    style:
+      'bg-gradient-to-r from-amber-600 via-orange-500 to-amber-700 text-amber-50 border-amber-200 shadow-[0_0_18px_rgba(217,119,6,0.45)]',
+    isFirst: false,
+  };
 }
 
 /** Deterministic organic scatter offset so older table plays never jitter on re-render. */
@@ -673,13 +704,22 @@ export function GameTable({
     text: string;
     style: string;
   } | null>(null);
+  const [winnerCallout, setWinnerCallout] = useState<{
+    key: string;
+    rank: number;
+    text: string;
+    style: string;
+    isFirst: boolean;
+  } | null>(null);
 
   const prevIsMyTurnRef = useRef(false);
   const lastPlayedKeyRef = useRef<string | null>(null);
   const lastRecommendedTurnRef = useRef<string | null>(null);
   const lastEmoteIdsRef = useRef<Set<string>>(new Set());
   const alertedLowSeatsRef = useRef<Set<string>>(new Set());
+  const announcedFinishRef = useRef<{ round: number; ids: Set<string> } | null>(null);
   const stickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const winnerCalloutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -810,6 +850,50 @@ export function GameTable({
     }
   }, [isIntro, state.myPlayerId, state.players, state.roundNumber, state.status]);
 
+  // Announce 1st/2nd/3rd finishers once per round (never replay already-finished players on reload)
+  useEffect(() => {
+    if (state.status === 'lobby' || state.status === 'starting' || introPhase !== 'done') {
+      announcedFinishRef.current = { round: state.roundNumber, ids: new Set() };
+      if (state.status === 'lobby' || state.status === 'starting') {
+        if (winnerCalloutTimerRef.current) clearTimeout(winnerCalloutTimerRef.current);
+        setWinnerCallout(null);
+      }
+      return;
+    }
+
+    if (announcedFinishRef.current === null) {
+      announcedFinishRef.current = { round: state.roundNumber, ids: new Set(state.finishOrder) };
+      return;
+    }
+
+    if (announcedFinishRef.current.round !== state.roundNumber) {
+      announcedFinishRef.current = { round: state.roundNumber, ids: new Set() };
+    }
+
+    let latest: { playerId: string; rank: number } | null = null;
+    const limit = Math.min(state.finishOrder.length, 3);
+    for (let i = 0; i < limit; i += 1) {
+      const playerId = state.finishOrder[i];
+      if (!playerId || announcedFinishRef.current.ids.has(playerId)) continue;
+      announcedFinishRef.current.ids.add(playerId);
+      latest = { playerId, rank: i + 1 };
+    }
+
+    if (!latest) return;
+    const player = state.players.find((p) => p.id === latest.playerId);
+    if (!player) return;
+
+    const meta = finishCalloutMeta(latest.rank, player.nickname);
+    playFinishRankSfx(latest.rank);
+    setWinnerCallout({
+      key: `${state.roundNumber}-${latest.rank}-${player.id}`,
+      rank: latest.rank,
+      ...meta,
+    });
+    if (winnerCalloutTimerRef.current) clearTimeout(winnerCalloutTimerRef.current);
+    winnerCalloutTimerRef.current = setTimeout(() => setWinnerCallout(null), 2600);
+  }, [introPhase, state.finishOrder, state.players, state.roundNumber, state.status]);
+
   // Play playful pop sound when a new taunt emote arrives
   useEffect(() => {
     for (const ev of Object.values(activeEmotes)) {
@@ -823,6 +907,7 @@ export function GameTable({
   useEffect(() => {
     return () => {
       if (stickerTimerRef.current) clearTimeout(stickerTimerRef.current);
+      if (winnerCalloutTimerRef.current) clearTimeout(winnerCalloutTimerRef.current);
       if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
     };
   }, []);
@@ -934,6 +1019,69 @@ export function GameTable({
     cooldownTimerRef.current = setTimeout(() => setEmoteCooldown(false), 1500);
     await onSendEmote(emoteId);
   };
+
+  const renderEmoteControl = (align: 'left' | 'right') => (
+    <div className={align === 'left' ? 'relative shrink-0' : 'static sm:relative shrink-0'}>
+      {emoteMenuOpen && (
+        <div
+          data-testid="emote-picker"
+          role="menu"
+          aria-label="Pilih stiker reaksi"
+          className={`absolute bottom-full ${align === 'left' ? 'left-0' : 'right-0'} mb-2 z-50 panel-card rounded-2xl p-2 shadow-2xl grid grid-cols-3 gap-1.5 w-[272px] sm:w-[300px]`}
+        >
+          {(stickers && stickers.length > 0
+            ? stickers
+            : EMOTE_LIST.map((e) => ({
+                id: e.id,
+                label: e.text,
+                emoji: e.emoji,
+                imageUrl: null,
+                tone: e.tone,
+                isPremium: Boolean(e.premiumPackId),
+                priceCoins: 0,
+                priceIdr: 0,
+                isActive: true,
+                sortOrder: 0,
+              }))
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              data-testid={`emote-send-${item.id}`}
+              onClick={() => void handleSendEmote(item.id)}
+              className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl bg-black/35 hover:bg-white/15 border border-white/10 transition"
+            >
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.imageUrl} alt={item.label} className="w-7 h-7 object-contain" />
+              ) : (
+                <span aria-hidden="true" className="text-lg leading-none">
+                  {item.emoji}
+                </span>
+              )}
+              <span className="text-[10px] font-bold text-[var(--text-primary)] leading-tight truncate max-w-full">
+                {item.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <button
+        type="button"
+        data-testid="emote-toggle"
+        disabled={emoteCooldown}
+        onClick={() => setEmoteMenuOpen((open) => !open)}
+        aria-label="Kirim stiker reaksi"
+        aria-expanded={emoteMenuOpen}
+        title="Kirim stiker reaksi"
+        className="w-11 h-11 [@media(max-height:460px)]:w-9 [@media(max-height:460px)]:h-9 rounded-xl flex items-center justify-center bg-white/10 hover:bg-white/20 border border-white/20 text-[var(--accent-gold)] disabled:opacity-40 transition shrink-0"
+      >
+        <Smile className="w-5 h-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
 
   const copyText = async (text: string, label: string) => {
     try {
@@ -1158,13 +1306,32 @@ export function GameTable({
         ))}
       </div>
 
-      {/* DEDICATED TOP CENTER STAGE: Always unobstructed for Combo Banner (FLUSH / FULL HOUSE / BOMB) + Turn Spotlight & Countdown */}
-      {!isLobby && introPhase === 'done' && state.status === 'playing' && (
+      {/* DEDICATED TOP CENTER STAGE: Always unobstructed for Winner / Combo Banner (FLUSH / FULL HOUSE / BOMB) + Turn Spotlight & Countdown */}
+      {!isLobby && introPhase === 'done' && (state.status === 'playing' || winnerCallout !== null) && (
         <div
           data-testid="top-stage-banner"
           className="relative flex flex-col items-center justify-center gap-1 shrink-0 z-30 mt-1.5 [@media(max-height:460px)]:mt-0.5 min-h-[40px] sm:min-h-[48px] [@media(max-height:460px)]:min-h-[30px]"
         >
-          {sticker ? (
+          {winnerCallout ? (
+            <div
+              key={winnerCallout.key}
+              data-testid="winner-callout"
+              data-rank={winnerCallout.rank}
+              aria-live="polite"
+              className="flex items-center justify-center max-w-[92vw]"
+            >
+              <span
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-4 py-1.5 sm:px-6 sm:py-2 [@media(max-height:460px)]:px-3.5 [@media(max-height:460px)]:py-0.5 [@media(max-height:460px)]:text-xs rounded-full border-2 text-sm sm:text-xl font-black tracking-wide max-w-[92vw] anim-sticker-pop ${winnerCallout.style}`}
+              >
+                {winnerCallout.isFirst ? (
+                  <Trophy className="w-4 h-4 sm:w-5 sm:h-5 [@media(max-height:460px)]:w-3.5 [@media(max-height:460px)]:h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Award className="w-4 h-4 sm:w-5 sm:h-5 [@media(max-height:460px)]:w-3.5 [@media(max-height:460px)]:h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span className="truncate">{winnerCallout.text}</span>
+              </span>
+            </div>
+          ) : sticker ? (
             <div
               key={sticker.key}
               data-testid="combo-sticker"
@@ -1620,7 +1787,7 @@ export function GameTable({
         ) : iFinished ? (
           <div
             data-testid="spectate-bar"
-            className="w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/50 flex items-center justify-between gap-3"
+            className="relative w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/50 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <PlayerAvatar
@@ -1639,13 +1806,16 @@ export function GameTable({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void onLeave()}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 transition shrink-0"
-            >
-              Keluar
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {renderEmoteControl('right')}
+              <button
+                type="button"
+                onClick={() => void onLeave()}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 transition shrink-0"
+              >
+                Keluar
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -1793,64 +1963,7 @@ export function GameTable({
 
             {/* Bottom Ergonomic Action Bar + Taunt Sticker Picker */}
             <div className="relative flex items-center justify-center gap-2 max-w-md w-full mx-auto">
-              {emoteMenuOpen && (
-                <div
-                  data-testid="emote-picker"
-                  role="menu"
-                  aria-label="Pilih stiker reaksi"
-                  className="absolute bottom-full left-0 mb-2 z-50 panel-card rounded-2xl p-2 shadow-2xl grid grid-cols-3 gap-1.5 w-[272px] sm:w-[300px]"
-                >
-                  {(stickers && stickers.length > 0
-                    ? stickers
-                    : EMOTE_LIST.map((e) => ({
-                        id: e.id,
-                        label: e.text,
-                        emoji: e.emoji,
-                        imageUrl: null,
-                        tone: e.tone,
-                        isPremium: Boolean(e.premiumPackId),
-                        priceCoins: 0,
-                        priceIdr: 0,
-                        isActive: true,
-                        sortOrder: 0,
-                      }))
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="menuitem"
-                      data-testid={`emote-send-${item.id}`}
-                      onClick={() => void handleSendEmote(item.id)}
-                      className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl bg-black/35 hover:bg-white/15 border border-white/10 transition"
-                    >
-                      {item.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.imageUrl} alt={item.label} className="w-7 h-7 object-contain" />
-                      ) : (
-                        <span aria-hidden="true" className="text-lg leading-none">
-                          {item.emoji}
-                        </span>
-                      )}
-                      <span className="text-[10px] font-bold text-[var(--text-primary)] leading-tight truncate max-w-full">
-                        {item.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <button
-                type="button"
-                data-testid="emote-toggle"
-                disabled={emoteCooldown}
-                onClick={() => setEmoteMenuOpen((open) => !open)}
-                aria-label="Kirim stiker reaksi"
-                aria-expanded={emoteMenuOpen}
-                title="Kirim stiker reaksi"
-                className="w-11 h-11 [@media(max-height:460px)]:w-9 [@media(max-height:460px)]:h-9 rounded-xl flex items-center justify-center bg-white/10 hover:bg-white/20 border border-white/20 text-[var(--accent-gold)] disabled:opacity-40 transition shrink-0"
-              >
-                <Smile className="w-5 h-5" aria-hidden="true" />
-              </button>
+              {renderEmoteControl('left')}
 
               <button
                 type="button"

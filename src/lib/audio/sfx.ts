@@ -173,3 +173,23 @@ export function playLowCardAlertSfx(): void {
   playTone(ctx, 880, 0, 0.1, 'square', 0.06);
   playTone(ctx, 880, 0.14, 0.12, 'square', 0.06);
 }
+
+export function playFinishRankSfx(rank: number): void {
+  if (isSoundMuted()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (rank === 1) {
+    playTone(ctx, 523.25, 0, 0.14, 'triangle', 0.1);
+    playTone(ctx, 659.25, 0.08, 0.15, 'triangle', 0.11);
+    playTone(ctx, 783.99, 0.16, 0.18, 'triangle', 0.12);
+    playTone(ctx, 1046.5, 0.24, 0.28, 'triangle', 0.13);
+    playTone(ctx, 1318.51, 0.32, 0.36, 'triangle', 0.11);
+  } else if (rank === 2) {
+    playTone(ctx, 587.33, 0, 0.14, 'triangle', 0.1);
+    playTone(ctx, 739.99, 0.09, 0.16, 'triangle', 0.11);
+    playTone(ctx, 880, 0.18, 0.26, 'triangle', 0.12);
+  } else {
+    playTone(ctx, 523.25, 0, 0.14, 'triangle', 0.09);
+    playTone(ctx, 783.99, 0.1, 0.24, 'triangle', 0.11);
+  }
+}

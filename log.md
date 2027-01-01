@@ -580,5 +580,23 @@
   - Mobile Portrait `360×800`: `mobile-opponent-strip` aktif & `round-table-surface` tersembunyi, `scrollWidth: 360`, `consoleErrors: []`.
 - **Status:** Committed lokal di branch `development` (menunggu konfirmasi user sebelum push/tag rilis baru).
 
+---
+
+## 2027-01-01 — Phase 5E: Action Callout Pemenang (`1st`–`3rd`) & Emote Tetap Aktif Setelah Menang
+
+- **Permintaan User:** Menampilkan action callout saat ada pemain finis (`1st Winner!`, `2nd Place!`, `3rd Place!`), serta tetap mengaktifkan pengiriman stiker/emote untuk pemain yang sudah habis kartunya. Instruksi Git eksplisit: **jangan di-push dulu** (menunggu review user).
+- **Implementasi:**
+  - `src/lib/audio/sfx.ts`: menambah `playFinishRankSfx(rank)` (chime emas/perak/perunggu halus, mengikuti status mute).
+  - `src/components/GameTable.tsx`: menambah `finishCalloutMeta` & state `winnerCallout` dengan `announcedFinishRef` (muncul sekali per pemenang peringkat 1–3 per ronde, dilewati pada reload/reconnect, direset saat lobby/starting/ganti ronde, durasi `2600ms`, prioritas utama di `top-stage-banner`).
+  - `src/components/GameTable.tsx`: mengekstrak `renderEmoteControl('left' | 'right')` dan memasangnya di `spectate-bar` (`iFinished`) tepat di samping tombol `Keluar`. Ditambah fix mobile 2 baris (`static sm:relative` pada wrapper kanan + `relative` pada `spectate-bar`) agar `emote-picker` tidak terpotong di sisi kiri pada layar `360px`.
+  - Backend `/api/rooms/[code]/emote` tidak perlu diubah karena sudah mengizinkan semua pemain di ruangan termasuk yang sudah finis.
+- **Verifikasi:**
+  - `npm run test` (**68/68 passed**, 15 file), `typecheck`, `lint` (**0 error, 0 warning**), `graphify update .` (`912 nodes, 2635 edges, 55 communities`).
+  - Playwright (bundle terisolasi `.next-verify`, dibersihkan setelah selesai) lolos di 3 viewport dengan `consoleErrors: 0`, `pageErrors: 0`, `overflowX: false`, `overlap: 0` terhadap `round-table-surface`, `emote-toggle` aktif di `spectate-bar`, `emote-picker` di dalam layar, `POST /api/rooms/[code]/emote` `200`, `emote-bubble-*` tampil, callout `1ST WINNER!` & `2ND PLACE!` muncul, badge `1st` tampil di border meja, dan `Pass` tidak memicu ulang callout:
+    - Desktop `1280×800` (`6ET4SU`): `Citra — 1ST WINNER!`, `Bagas — 2ND PLACE!`, `calloutBottom: 94`, `tableTop: 224`, `overlap: 0`.
+    - Mobile Portrait `360×800` (`AM2M24`): `Dedi — 1ST WINNER!`, `Bagas — 2ND PLACE!`, `overflowX: false`.
+    - Mobile Landscape `844×390` (`UAN8V4`): `Bagas — 1ST WINNER!`, `Budi — 2ND PLACE!`, `calloutBottom: 69`, `tableTop: 100`, `overlap: 0`.
+- **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).
+
 
 
