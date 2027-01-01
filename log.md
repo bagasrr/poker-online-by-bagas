@@ -615,5 +615,13 @@
     - Mobile `360×800` (`YC22M7`): headline **`Loser`**, badges `["1st","2nd","3rd","LOSER"]`, share button **`Bagikan Hasil`**, `overflowX: false`, `consoleErrors: 0`.
 - **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).
 
+---
+
+## 2027-01-01 — Rilis `v1.1.0` (`development` → `master` + Tag `v1.1.0`)
+
+- **Permintaan User:** `"gas commit semua ke dev, merge ke main, tagging"`. Catatan: branch utama repo ini adalah `master` (tidak ada branch `main`).
+- **Commit tambahan di `development`:** `src/lib/games/capsa-banting/engine.ts` (`Juara 1:` → `Winner:` pada `lastActionText` saat ronde selesai; `68/68` unit test, `typecheck`, `lint` 0 error).
+- **Release Scope (`v1.0.0` → `v1.1.0`):** Meja bulat simetris (`jam 3, 5, 7, 9`), action callout pemenang (`1ST WINNER!` / `2ND PLACE!` / `3RD PLACE!`) + emote tetap aktif setelah menang, dan penyederhanaan modal hasil (`WINNER 1st` / `2nd` / `3rd` / `Loser`, badge `1st`–`LOSER`, tombol `"Bagikan Hasil"`).
+
 
 

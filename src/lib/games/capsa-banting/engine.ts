@@ -1,6 +1,6 @@
-import { defaultAvatarForSeat, sanitizeAvatarId } from '@/lib/social/catalog';
-import { canBeat, evaluateCombo } from './combos';
-import { dealFourHands } from './deck';
+import { defaultAvatarForSeat, sanitizeAvatarId } from "@/lib/social/catalog";
+import { canBeat, evaluateCombo } from "./combos";
+import { dealFourHands } from "./deck";
 import {
   type AppMode,
   COUNTDOWN_MS,
@@ -20,14 +20,12 @@ import {
   getIntroPhase,
   sameCard,
   sortCardsByRank,
-} from './types';
+} from "./types";
 
-export type { IntroPhase } from './types';
-export { getIntroPhase } from './types';
+export type { IntroPhase } from "./types";
+export { getIntroPhase } from "./types";
 
-export type EngineResult =
-  | { ok: true; room: RoomState }
-  | { ok: false; error: string };
+export type EngineResult = { ok: true; room: RoomState } | { ok: false; error: string };
 
 function nextTurnExpiresAt(turnTimerSeconds: TurnTimerOption, now: number): number | null {
   return turnTimerSeconds === null ? null : now + turnTimerSeconds * 1000;
@@ -39,11 +37,7 @@ function samePlayerRoster(currentPlayers: readonly PlayerSeatState[], previousId
   return previousIds.every((id) => currentSet.has(id));
 }
 
-function findNextSeatWithCards(
-  players: readonly PlayerSeatState[],
-  fromSeat: number,
-  skipPassed?: ReadonlySet<number>,
-): number | null {
+function findNextSeatWithCards(players: readonly PlayerSeatState[], fromSeat: number, skipPassed?: ReadonlySet<number>): number | null {
   for (let step = 1; step <= MAX_PLAYERS; step += 1) {
     const candidate = (fromSeat + step) % MAX_PLAYERS;
     const p = players.find((x) => x.seatIndex === candidate);
@@ -66,10 +60,7 @@ function toSanitizedLastPlay(play: LastPlay): SanitizedLastPlay {
   };
 }
 
-export function startRound(
-  room: RoomState,
-  options: { now: number; deck?: readonly Card[] },
-): EngineResult {
+export function startRound(room: RoomState, options: { now: number; deck?: readonly Card[] }): EngineResult {
   if (room.players.length !== MAX_PLAYERS) {
     return {
       ok: false,
@@ -77,9 +68,7 @@ export function startRound(
     };
   }
 
-  const orderedPlayers = [...room.players]
-    .sort((a, b) => a.seatIndex - b.seatIndex)
-    .map((p, idx) => ({ ...p, seatIndex: idx }));
+  const orderedPlayers = [...room.players].sort((a, b) => a.seatIndex - b.seatIndex).map((p, idx) => ({ ...p, seatIndex: idx }));
 
   const hands = dealFourHands(options.deck);
   const updatedPlayers: PlayerSeatState[] = orderedPlayers.map((player, idx) => ({
@@ -87,10 +76,7 @@ export function startRound(
     hand: hands[idx]!,
   }));
 
-  const canUsePreviousWinner =
-    room.previousWinnerId !== null &&
-    samePlayerRoster(updatedPlayers, room.previousRoundPlayerIds) &&
-    updatedPlayers.some((p) => p.id === room.previousWinnerId);
+  const canUsePreviousWinner = room.previousWinnerId !== null && samePlayerRoster(updatedPlayers, room.previousRoundPlayerIds) && updatedPlayers.some((p) => p.id === room.previousWinnerId);
 
   let startingSeat: number;
   let mustIncludeThreeDiamond: boolean;
@@ -116,7 +102,7 @@ export function startRound(
     ok: true,
     room: {
       ...room,
-      status: 'starting',
+      status: "starting",
       version: room.version + 1,
       roundNumber: room.roundNumber + 1,
       players: updatedPlayers,
@@ -139,38 +125,33 @@ export function startRound(
   };
 }
 
-export function applyPlay(
-  room: RoomState,
-  seatIndex: number,
-  cards: readonly Card[],
-  now: number,
-): EngineResult {
-  if (room.status === 'starting') {
-    return { ok: false, error: 'Kartu sedang dikocok. Tunggu sebentar sebelum bermain.' };
+export function applyPlay(room: RoomState, seatIndex: number, cards: readonly Card[], now: number): EngineResult {
+  if (room.status === "starting") {
+    return { ok: false, error: "Kartu sedang dikocok. Tunggu sebentar sebelum bermain." };
   }
-  if (room.status !== 'playing') {
-    return { ok: false, error: 'Permainan sedang tidak berlangsung.' };
+  if (room.status !== "playing") {
+    return { ok: false, error: "Permainan sedang tidak berlangsung." };
   }
-  if (getIntroPhase(room.countdownEndsAt, now) !== 'done') {
-    return { ok: false, error: 'Kartu sedang dibagikan. Tunggu sebentar.' };
+  if (getIntroPhase(room.countdownEndsAt, now) !== "done") {
+    return { ok: false, error: "Kartu sedang dibagikan. Tunggu sebentar." };
   }
   if (room.currentTurnSeat !== seatIndex) {
-    return { ok: false, error: 'Belum giliranmu untuk mengeluarkan kartu.' };
+    return { ok: false, error: "Belum giliranmu untuk mengeluarkan kartu." };
   }
 
   const player = room.players.find((p) => p.seatIndex === seatIndex);
   if (!player) {
-    return { ok: false, error: 'Data kursimu tidak ditemukan di ruangan ini.' };
+    return { ok: false, error: "Data kursimu tidak ditemukan di ruangan ini." };
   }
   if (player.hand.length === 0) {
-    return { ok: false, error: 'Kartumu sudah habis. Tunggu pemain lain menyelesaikan ronde.' };
+    return { ok: false, error: "Kartumu sudah habis. Tunggu pemain lain menyelesaikan ronde." };
   }
 
   const combo = evaluateCombo(cards);
   if (!combo) {
     return {
       ok: false,
-      error: 'Kombinasi kartu tidak valid. Pilih 1 (Single), 2 (Pair), 3 (Tris), atau 5 kartu poker yang sah.',
+      error: "Kombinasi kartu tidak valid. Pilih 1 (Single), 2 (Pair), 3 (Tris), atau 5 kartu poker yang sah.",
     };
   }
 
@@ -185,33 +166,25 @@ export function applyPlay(
   if (room.mustIncludeThreeDiamond && !combo.cards.some((c) => sameCard(c, THREE_DIAMOND))) {
     return {
       ok: false,
-      error: 'Di langkah pembuka ini, kombinasi kartu wajib menyertakan 3♦.',
+      error: "Di langkah pembuka ini, kombinasi kartu wajib menyertakan 3♦.",
     };
   }
 
-  const targetCombo = room.isFreeTurn ? null : room.lastPlay?.combo ?? null;
+  const targetCombo = room.isFreeTurn ? null : (room.lastPlay?.combo ?? null);
   if (!canBeat(combo, targetCombo)) {
     return {
       ok: false,
-      error: 'Kombinasi kartu belum mengalahkan kartu di meja.',
+      error: "Kombinasi kartu belum mengalahkan kartu di meja.",
     };
   }
 
-  const cutTwo =
-    targetCombo !== null &&
-    ((targetCombo.type === 'single' && targetCombo.cards[0]!.rank === 15 && combo.isBomb) ||
-      (targetCombo.type === 'pair' && targetCombo.cards[0]!.rank === 15 && combo.type === 'straight-flush'));
-  const defusedBomb =
-    !room.isFreeTurn &&
-    Boolean(room.lastPlay?.wasBomb) &&
-    combo.isBomb;
+  const cutTwo = targetCombo !== null && ((targetCombo.type === "single" && targetCombo.cards[0]!.rank === 15 && combo.isBomb) || (targetCombo.type === "pair" && targetCombo.cards[0]!.rank === 15 && combo.type === "straight-flush"));
+  const defusedBomb = !room.isFreeTurn && Boolean(room.lastPlay?.wasBomb) && combo.isBomb;
   const wasBomb = cutTwo || defusedBomb;
 
   const playedIds = new Set(combo.cards.map(cardId));
   const remainingHand = player.hand.filter((c) => !playedIds.has(cardId(c)));
-  const updatedPlayers = room.players.map((p) =>
-    p.seatIndex === seatIndex ? { ...p, hand: remainingHand } : p,
-  );
+  const updatedPlayers = room.players.map((p) => (p.seatIndex === seatIndex ? { ...p, hand: remainingHand } : p));
 
   const lastPlay: LastPlay = {
     playerId: player.id,
@@ -244,7 +217,7 @@ export function applyPlay(
       ok: true,
       room: {
         ...room,
-        status: 'finished',
+        status: "finished",
         version: room.version + 1,
         players: updatedPlayers,
         currentTurnSeat: null,
@@ -260,7 +233,7 @@ export function applyPlay(
         winnerSeat: champion.seatIndex,
         previousWinnerId: champion.id,
         previousRoundPlayerIds: updatedPlayers.map((p) => p.id),
-        lastActionText: `Ronde selesai! Juara 1: ${champion.nickname}.`,
+        lastActionText: `Ronde selesai! Winner: ${champion.nickname}.`,
         updatedAt: now,
       },
     };
@@ -270,18 +243,12 @@ export function applyPlay(
   // reset passedSeats so every active player at the table gets a fair chance to defuse with a stronger Bomb.
   const passedSet = wasBomb ? new Set<number>() : new Set(room.passedSeats);
   const nextActiveCandidate = findNextSeatWithCards(updatedPlayers, seatIndex, passedSet);
-  const rankLabel = justFinished ? ` dan finis Juara ${finishOrder.indexOf(player.id) + 1}!` : '.';
-  const actionPrefix = defusedBomb
-    ? `BOMB DEFUSE! ${player.nickname} membalas dengan`
-    : wasBomb
-      ? `BOMB! ${player.nickname} memotong 2 dengan`
-      : `${player.nickname} mengeluarkan`;
+  const rankLabel = justFinished ? ` dan finis Juara ${finishOrder.indexOf(player.id) + 1}!` : ".";
+  const actionPrefix = defusedBomb ? `BOMB DEFUSE! ${player.nickname} membalas dengan` : wasBomb ? `BOMB! ${player.nickname} memotong 2 dengan` : `${player.nickname} mengeluarkan`;
 
   // If every other active player has already passed during this trick, grant immediate Free Turn!
   if (nextActiveCandidate === null) {
-    const freeLeadSeat = justFinished
-      ? findNextSeatWithCards(updatedPlayers, seatIndex) ?? seatIndex
-      : seatIndex;
+    const freeLeadSeat = justFinished ? (findNextSeatWithCards(updatedPlayers, seatIndex) ?? seatIndex) : seatIndex;
     const leader = updatedPlayers.find((p) => p.seatIndex === freeLeadSeat);
     return {
       ok: true,
@@ -298,10 +265,8 @@ export function applyPlay(
         tablePile: [],
         finishOrder,
         winnerId: finishOrder[0] ?? null,
-        winnerSeat: finishOrder[0]
-          ? updatedPlayers.find((p) => p.id === finishOrder[0])?.seatIndex ?? null
-          : null,
-        lastActionText: `${actionPrefix} ${combo.label}${rankLabel} Semua lain sudah Pass, ${leader?.nickname ?? 'pemain'} bebas jalan!`,
+        winnerSeat: finishOrder[0] ? (updatedPlayers.find((p) => p.id === finishOrder[0])?.seatIndex ?? null) : null,
+        lastActionText: `${actionPrefix} ${combo.label}${rankLabel} Semua lain sudah Pass, ${leader?.nickname ?? "pemain"} bebas jalan!`,
         updatedAt: now,
       },
     };
@@ -322,9 +287,7 @@ export function applyPlay(
       tablePile,
       finishOrder,
       winnerId: finishOrder[0] ?? null,
-      winnerSeat: finishOrder[0]
-        ? updatedPlayers.find((p) => p.id === finishOrder[0])?.seatIndex ?? null
-        : null,
+      winnerSeat: finishOrder[0] ? (updatedPlayers.find((p) => p.id === finishOrder[0])?.seatIndex ?? null) : null,
       lastActionText: `${actionPrefix} ${combo.label}${rankLabel}`,
       updatedAt: now,
     },
@@ -332,28 +295,28 @@ export function applyPlay(
 }
 
 export function applyPass(room: RoomState, seatIndex: number, now: number): EngineResult {
-  if (room.status === 'starting') {
-    return { ok: false, error: 'Kartu sedang dikocok. Tunggu sebentar sebelum bermain.' };
+  if (room.status === "starting") {
+    return { ok: false, error: "Kartu sedang dikocok. Tunggu sebentar sebelum bermain." };
   }
-  if (room.status !== 'playing') {
-    return { ok: false, error: 'Permainan sedang tidak berlangsung.' };
+  if (room.status !== "playing") {
+    return { ok: false, error: "Permainan sedang tidak berlangsung." };
   }
-  if (getIntroPhase(room.countdownEndsAt, now) !== 'done') {
-    return { ok: false, error: 'Kartu sedang dibagikan. Tunggu sebentar.' };
+  if (getIntroPhase(room.countdownEndsAt, now) !== "done") {
+    return { ok: false, error: "Kartu sedang dibagikan. Tunggu sebentar." };
   }
   if (room.currentTurnSeat !== seatIndex) {
-    return { ok: false, error: 'Belum giliranmu untuk Pass.' };
+    return { ok: false, error: "Belum giliranmu untuk Pass." };
   }
   if (room.mustIncludeThreeDiamond) {
-    return { ok: false, error: 'Tidak bisa Pass pada langkah pembuka 3♦.' };
+    return { ok: false, error: "Tidak bisa Pass pada langkah pembuka 3♦." };
   }
   if (room.isFreeTurn || !room.lastPlay) {
-    return { ok: false, error: 'Kamu sedang bebas jalan dan tidak bisa Pass. Keluarkan kartu terlebih dahulu.' };
+    return { ok: false, error: "Kamu sedang bebas jalan dan tidak bisa Pass. Keluarkan kartu terlebih dahulu." };
   }
 
   const player = room.players.find((p) => p.seatIndex === seatIndex);
   if (!player) {
-    return { ok: false, error: 'Data kursimu tidak ditemukan di ruangan ini.' };
+    return { ok: false, error: "Data kursimu tidak ditemukan di ruangan ini." };
   }
 
   const passedSet = new Set(room.passedSeats);
@@ -364,19 +327,12 @@ export function applyPass(room: RoomState, seatIndex: number, now: number): Engi
   const ownerStillPlaying = Boolean(owner && owner.hand.length > 0);
 
   // Check if any OTHER active player (with cards, not owner, not passed) can still respond
-  const nextResponder = room.players.some(
-    (p) =>
-      p.hand.length > 0 &&
-      p.seatIndex !== ownerSeat &&
-      !passedSet.has(p.seatIndex),
-  );
+  const nextResponder = room.players.some((p) => p.hand.length > 0 && p.seatIndex !== ownerSeat && !passedSet.has(p.seatIndex));
 
   if (!nextResponder) {
     // Global Big Two: trick ends -> Free Turn! (Even after a Bomb, table clears and Bomb thrower leads.)
     // If owner already finished their hand, pass Free Turn clockwise to the next active player.
-    const freeLeadSeat = ownerStillPlaying
-      ? ownerSeat
-      : findNextSeatWithCards(room.players, ownerSeat) ?? seatIndex;
+    const freeLeadSeat = ownerStillPlaying ? ownerSeat : (findNextSeatWithCards(room.players, ownerSeat) ?? seatIndex);
     const leader = room.players.find((p) => p.seatIndex === freeLeadSeat);
     return {
       ok: true,
@@ -389,7 +345,7 @@ export function applyPass(room: RoomState, seatIndex: number, now: number): Engi
         passedSeats: [],
         lastPlay: null,
         tablePile: [],
-        lastActionText: `Semua pemain lain Pass! ${leader?.nickname ?? 'Pemain'} bebas jalan lagi.`,
+        lastActionText: `Semua pemain lain Pass! ${leader?.nickname ?? "Pemain"} bebas jalan lagi.`,
         updatedAt: now,
       },
     };
@@ -412,9 +368,8 @@ export function applyPass(room: RoomState, seatIndex: number, now: number): Engi
 }
 
 export function applyTimeout(room: RoomState, now: number): EngineResult {
-  if (room.status === 'starting') {
-    const shuffleEndsAt =
-      room.countdownEndsAt === null ? now : room.countdownEndsAt + SHUFFLE_MS;
+  if (room.status === "starting") {
+    const shuffleEndsAt = room.countdownEndsAt === null ? now : room.countdownEndsAt + SHUFFLE_MS;
     if (now < shuffleEndsAt) {
       return { ok: true, room };
     }
@@ -423,14 +378,14 @@ export function applyTimeout(room: RoomState, now: number): EngineResult {
       ok: true,
       room: {
         ...room,
-        status: 'playing',
+        status: "playing",
         version: room.version + 1,
         turnExpiresAt: nextTurnExpiresAt(room.turnTimerSeconds, Math.max(dealEndsAt, now)),
         updatedAt: now,
       },
     };
   }
-  if (room.status !== 'playing' || room.turnExpiresAt === null || room.currentTurnSeat === null) {
+  if (room.status !== "playing" || room.turnExpiresAt === null || room.currentTurnSeat === null) {
     return { ok: true, room };
   }
   if (now < room.turnExpiresAt) {
@@ -456,32 +411,23 @@ export function applyTimeout(room: RoomState, now: number): EngineResult {
   return applyPass(room, seatIndex, now);
 }
 
-export function sanitizeRoomForPlayer(
-  room: RoomState,
-  playerId: string,
-  now = Date.now(),
-  appMode: AppMode = 'prod',
-): SanitizedRoomState | null {
+export function sanitizeRoomForPlayer(room: RoomState, playerId: string, now = Date.now(), appMode: AppMode = "prod"): SanitizedRoomState | null {
   const me = room.players.find((p) => p.id === playerId);
   if (!me) return null;
 
   const passedSet = new Set(room.passedSeats);
   const readySet = new Set(room.rematchReadyIds);
-  const hideHandsForIntro =
-    room.status === 'starting' &&
-    room.countdownEndsAt !== null &&
-    now < room.countdownEndsAt + SHUFFLE_MS;
-  const revealHands =
-    !hideHandsForIntro && (room.status === 'finished' || appMode === 'dev');
+  const hideHandsForIntro = room.status === "starting" && room.countdownEndsAt !== null && now < room.countdownEndsAt + SHUFFLE_MS;
+  const revealHands = !hideHandsForIntro && (room.status === "finished" || appMode === "dev");
   const winner = room.winnerId ? room.players.find((p) => p.id === room.winnerId) : undefined;
   const myFinishIdx = room.finishOrder.indexOf(me.id);
-  const isDomino = room.gameType === 'domino-gaple';
+  const isDomino = room.gameType === "domino-gaple";
 
   return {
     roomCode: room.roomCode,
     gameType: room.gameType,
     isPublic: Boolean(room.isPublic),
-    roomTheme: room.roomTheme ?? 'classic-green',
+    roomTheme: room.roomTheme ?? "classic-green",
     hostIsVip: Boolean(room.hostIsVip),
     appMode,
     status: room.status,
@@ -514,9 +460,7 @@ export function sanitizeRoomForPlayer(
           avatar: p.avatar ? sanitizeAvatarId(p.avatar) : defaultAvatarForSeat(p.seatIndex),
           ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
           ...(p.isVip ? { isVip: true } : {}),
-          ...(p.equippedBombFx && p.equippedBombFx !== 'default'
-            ? { equippedBombFx: p.equippedBombFx }
-            : {}),
+          ...(p.equippedBombFx && p.equippedBombFx !== "default" ? { equippedBombFx: p.equippedBombFx } : {}),
           seatIndex: p.seatIndex,
           isHost: p.isHost,
           ...(p.isBot ? { isBot: true } : {}),
@@ -526,9 +470,7 @@ export function sanitizeRoomForPlayer(
           ...(rankIdx >= 0 ? { finishRank: rankIdx + 1 } : {}),
           ...(readySet.has(p.id) ? { readyForRematch: true } : {}),
           ...(revealHands && !isDomino ? { revealedHand: sortCardsByRank(p.hand) } : {}),
-          ...(revealHands && isDomino
-            ? { revealedDominoHand: [...(p.dominoHand ?? [])] }
-            : {}),
+          ...(revealHands && isDomino ? { revealedDominoHand: [...(p.dominoHand ?? [])] } : {}),
         };
       }),
     currentTurnSeat: room.currentTurnSeat,
@@ -553,34 +495,28 @@ export function sanitizeRoomForPlayer(
  * NEVER leaks any player's private hand during gameplay (even when APP_MODE=dev).
  * Cards are only revealed after round end (`status === 'finished'`).
  */
-export function sanitizeRoomForSpectator(
-  room: RoomState,
-  now = Date.now(),
-): SanitizedRoomState {
+export function sanitizeRoomForSpectator(room: RoomState, now = Date.now()): SanitizedRoomState {
   const passedSet = new Set(room.passedSeats);
   const readySet = new Set(room.rematchReadyIds);
-  const hideHandsForIntro =
-    room.status === 'starting' &&
-    room.countdownEndsAt !== null &&
-    now < room.countdownEndsAt + SHUFFLE_MS;
-  const revealHands = !hideHandsForIntro && room.status === 'finished';
+  const hideHandsForIntro = room.status === "starting" && room.countdownEndsAt !== null && now < room.countdownEndsAt + SHUFFLE_MS;
+  const revealHands = !hideHandsForIntro && room.status === "finished";
   const winner = room.winnerId ? room.players.find((p) => p.id === room.winnerId) : undefined;
-  const isDomino = room.gameType === 'domino-gaple';
+  const isDomino = room.gameType === "domino-gaple";
 
   return {
     roomCode: room.roomCode,
     gameType: room.gameType,
     isPublic: Boolean(room.isPublic),
     isSpectator: true,
-    roomTheme: room.roomTheme ?? 'classic-green',
+    roomTheme: room.roomTheme ?? "classic-green",
     hostIsVip: Boolean(room.hostIsVip),
-    appMode: 'prod',
+    appMode: "prod",
     canToggleMode: false,
     status: room.status,
     version: room.version,
     turnTimerSeconds: room.turnTimerSeconds,
     roundNumber: room.roundNumber,
-    myPlayerId: '',
+    myPlayerId: "",
     mySeatIndex: -1,
     myHand: [],
     ...(isDomino
@@ -606,9 +542,7 @@ export function sanitizeRoomForSpectator(
           avatar: p.avatar ? sanitizeAvatarId(p.avatar) : defaultAvatarForSeat(p.seatIndex),
           ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
           ...(p.isVip ? { isVip: true } : {}),
-          ...(p.equippedBombFx && p.equippedBombFx !== 'default'
-            ? { equippedBombFx: p.equippedBombFx }
-            : {}),
+          ...(p.equippedBombFx && p.equippedBombFx !== "default" ? { equippedBombFx: p.equippedBombFx } : {}),
           seatIndex: p.seatIndex,
           isHost: p.isHost,
           ...(p.isBot ? { isBot: true } : {}),
@@ -618,9 +552,7 @@ export function sanitizeRoomForSpectator(
           ...(rankIdx >= 0 ? { finishRank: rankIdx + 1 } : {}),
           ...(readySet.has(p.id) ? { readyForRematch: true } : {}),
           ...(revealHands && !isDomino ? { revealedHand: sortCardsByRank(p.hand) } : {}),
-          ...(revealHands && isDomino
-            ? { revealedDominoHand: [...(p.dominoHand ?? [])] }
-            : {}),
+          ...(revealHands && isDomino ? { revealedDominoHand: [...(p.dominoHand ?? [])] } : {}),
         };
       }),
     currentTurnSeat: room.currentTurnSeat,
