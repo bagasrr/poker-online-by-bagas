@@ -1,7 +1,7 @@
 # Graph Report - poker-online  (2027-01-01)
 
 ## Corpus Check
-- 69 files · ~52,149 words
+- 69 files · ~52,225 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `875c6112`
+- Built from commit: `7ad4130b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -55,23 +55,23 @@
 3. `sanitizeRoomForPlayer()` - 24 edges
 4. `getSupabaseServerClient()` - 24 edges
 5. `getAppMode()` - 22 edges
-6. `Traceability Log (`poker-online`)` - 20 edges
-7. `AvatarId` - 20 edges
+6. `AvatarId` - 20 edges
+7. `Traceability Log (`poker-online`)` - 20 edges
 8. `mutateRoom()` - 19 edges
 9. `sanitizeAvatarId()` - 19 edges
 10. `SanitizedRoomState` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Phase 1B — Pure Game Engine Capsa Banting (`src/lib/games/capsa-banting/`)` --references--> `sanitizeRoomForPlayer()`  [INFERRED]
-  TASK.md → src/lib/games/capsa-banting/engine.ts
-- `Phase 1C — Server Room Store, Realtime & Next.js API Routes` --references--> `broadcastRoomUpdate()`  [INFERRED]
-  TASK.md → src/lib/supabase/server.ts
-- `Phase 1D — Frontend Theme Tokens, Local Storage, Home & Lobby` --references--> `useRoom()`  [INFERRED]
-  TASK.md → src/hooks/useRoom.ts
 - `Phase 1K — Bugfix Pass-Lock Putaran & Bot AI Kombinasi` --references--> `applyPlay()`  [INFERRED]
   TASK.md → src/lib/games/capsa-banting/engine.ts
 - `Phase 2C — Gelombang 3: Akun Opsional (Email OTP + Google OAuth Ber-Flag Env), Custom Avatar & Cloud Winrate` --references--> `recordServerRoundStats()`  [INFERRED]
   TASK.md → src/lib/account/server.ts
+- `Phase 1B — Pure Game Engine Capsa Banting (`src/lib/games/capsa-banting/`)` --references--> `sanitizeRoomForPlayer()`  [INFERRED]
+  TASK.md → src/lib/games/capsa-banting/engine.ts
+- `9. Pembaruan Fase 2B & 2C (Gelombang 2: Voice Chat & Gelombang 3: Akun Opsional + Cloud Winrate)` --references--> `mutateRoom()`  [INFERRED]
+  docs/contracts/api-and-realtime.md → src/lib/rooms/store.ts
+- `Phase 1C — Server Room Store, Realtime & Next.js API Routes` --references--> `broadcastRoomUpdate()`  [INFERRED]
+  TASK.md → src/lib/supabase/server.ts
 
 ## Import Cycles
 - None detected.

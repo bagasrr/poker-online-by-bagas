@@ -55,6 +55,15 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     return (
       <main className="min-h-[100dvh] flex items-center justify-center p-4">
         <div className="panel-card rounded-2xl px-6 py-5 text-center space-y-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/feltcrew-logo.webp"
+            alt="FeltCrew"
+            width={480}
+            height={320}
+            decoding="async"
+            className="h-14 w-auto mx-auto object-contain select-none"
+          />
           <p className="text-sm font-semibold text-[var(--accent-gold)]">Memuat ruangan...</p>
           <p className="text-xs text-[var(--text-muted)]">Menyiapkan meja FeltCrew untukmu.</p>
         </div>
@@ -67,7 +76,16 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     return (
       <main className="min-h-[100dvh] flex items-center justify-center p-4">
         <div className="w-full max-w-md panel-card rounded-2xl p-6 space-y-5 shadow-2xl">
-          <div className="text-center space-y-1">
+          <div className="text-center space-y-1.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/feltcrew-logo.webp"
+              alt="FeltCrew"
+              width={480}
+              height={320}
+              decoding="async"
+              className="h-16 w-auto mx-auto object-contain select-none"
+            />
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
               Undangan Meja FeltCrew • Big Two
             </p>

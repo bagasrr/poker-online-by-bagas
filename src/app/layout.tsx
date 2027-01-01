@@ -2,9 +2,17 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? 'https://poker-online-pi.vercel.app',
+  ),
   title: 'FeltCrew — Main Big Two Bareng Teman',
   description:
     'Main Big Two real-time bareng geng cukup pakai kode ruangan. Lengkap dengan Voice Chat di meja, stiker reaksi, dan saran kartu otomatis. Tanpa install & tanpa wajib login.',
+  icons: {
+    icon: [{ url: '/feltcrew-icon.webp', type: 'image/webp', sizes: '128x128' }],
+    shortcut: '/feltcrew-icon.webp',
+    apple: '/feltcrew-icon.webp',
+  },
   openGraph: {
     title: 'FeltCrew — Main Big Two Bareng Teman',
     description:
@@ -12,12 +20,14 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'id_ID',
     siteName: 'FeltCrew',
+    images: [{ url: '/feltcrew-logo.webp', width: 480, height: 320, alt: 'FeltCrew' }],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'FeltCrew — Main Big Two Bareng Teman',
     description:
       'Main Big Two real-time bareng teman lewat kode ruangan. Voice chat, stiker reaksi, tanpa wajib login.',
+    images: ['/feltcrew-logo.webp'],
   },
 };
 

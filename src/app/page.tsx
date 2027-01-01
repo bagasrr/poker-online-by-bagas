@@ -235,12 +235,16 @@ function HomeContent() {
       {/* Clean Top Navbar */}
       <nav className="w-full max-w-4xl mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/55 flex items-center justify-center text-base text-[var(--accent-gold)] font-black shadow shrink-0">
-            <span aria-hidden="true">♠</span>
-          </div>
-          <span className="text-lg sm:text-xl font-extrabold tracking-tight">
-            Felt<span className="text-[var(--accent-gold)]">Crew</span>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/feltcrew-logo.webp"
+            alt="FeltCrew"
+            width={480}
+            height={320}
+            decoding="async"
+            fetchPriority="high"
+            className="h-10 sm:h-12 w-auto object-contain shrink-0 select-none"
+          />
           <ModeToggle compact />
         </div>
 

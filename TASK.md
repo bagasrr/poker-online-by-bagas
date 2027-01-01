@@ -166,6 +166,7 @@
 - [x] **2D.1** Rebrand identitas aplikasi ke **`FeltCrew`** (custom SVG favicon `src/app/icon.svg`, metadata OpenGraph/Twitter di `layout.tsx`, halaman `/about`, dan undangan ruangan)
 - [x] **2D.2** Redesign landing page (`src/app/page.tsx`): Top Navbar bersih, Hero ringkas + strip keunggulan (`Voice Chat`, `Stiker Tengil`, `Saran Kartu`, `+Bot`), Identity Bar 1-baris + drawer Avatar, conditional Stats Strip (tanpa kotak `0/0/0%` untuk pengguna baru), tab cepat HP (`Buat Meja | Gabung Kode | Publik`), shortcut live meja publik, dan accordion aturan singkat
 - [x] **2D.3** Verifikasi (`test`, `typecheck`, `lint`, `build`, Playwright above-the-fold Desktop `1280×800` & Mobile `360×800`), `graphify update .`, dan commit lokal (tunggu konfirmasi push user)
+- [x] **2D.4** Konversi logo `Emerald FeltCrew Casino Emblem.png` ke WebP ringan (`public/feltcrew-logo.webp` & `public/feltcrew-icon.webp`) dan pasang di Navbar, halaman `/about`, layar undangan ruangan, serta favicon tab browser & metadata OpenGraph/Twitter
 
 ### Backlog Lanjutan
 - [ ] **2.4** Theme Switcher (tambahan tema meja di luar Classic Casino Dark Green)

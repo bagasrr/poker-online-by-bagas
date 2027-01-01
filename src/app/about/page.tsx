@@ -141,9 +141,15 @@ export default function AboutPage() {
 
         {/* Hero / About App */}
         <section className="panel-card rounded-2xl p-5 sm:p-7 text-center space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/45 flex items-center justify-center text-3xl shadow-lg">
-            <span aria-hidden="true">♠️</span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/feltcrew-logo.webp"
+            alt="FeltCrew"
+            width={480}
+            height={320}
+            decoding="async"
+            className="h-24 sm:h-28 w-auto mx-auto object-contain select-none"
+          />
           <p className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.18em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
             Tentang FeltCrew
           </p>
