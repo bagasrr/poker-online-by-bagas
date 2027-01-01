@@ -20,10 +20,18 @@ export type PendingRoomAction =
       nickname: string;
       avatar: AvatarId;
       savedAt: number;
+    }
+  | {
+      type: 'spectate';
+      code: string;
+      savedAt: number;
     };
 
 export function savePendingRoomAction(
-  action: Omit<Extract<PendingRoomAction, { type: 'create' }>, 'savedAt'> | Omit<Extract<PendingRoomAction, { type: 'join' }>, 'savedAt'>,
+  action:
+    | Omit<Extract<PendingRoomAction, { type: 'create' }>, 'savedAt'>
+    | Omit<Extract<PendingRoomAction, { type: 'join' }>, 'savedAt'>
+    | Omit<Extract<PendingRoomAction, { type: 'spectate' }>, 'savedAt'>,
 ): void {
   if (typeof window === 'undefined') return;
   try {
@@ -45,7 +53,7 @@ export function peekPendingRoomAction(): PendingRoomAction | null {
       window.sessionStorage.removeItem(PENDING_ACTION_KEY);
       return null;
     }
-    if (parsed.type === 'create' || parsed.type === 'join') {
+    if (parsed.type === 'create' || parsed.type === 'join' || parsed.type === 'spectate') {
       return parsed as PendingRoomAction;
     }
     return null;

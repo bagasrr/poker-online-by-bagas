@@ -36,6 +36,8 @@ function mapSettingsRow(row: Record<string, unknown>): SiteSettings {
       typeof row.announcement_text === 'string' ? row.announcement_text.trim() : '',
     announcementEnabled: Boolean(row.announcement_enabled),
     maintenanceMode: Boolean(row.maintenance_mode),
+    spectateEnabled: row.spectate_enabled !== false,
+    liveChatEnabled: row.live_chat_enabled !== false,
     enabledGames,
     updatedAt:
       typeof row.updated_at === 'string' ? row.updated_at : DEFAULT_SITE_SETTINGS.updatedAt,
@@ -135,7 +137,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   const { data, error } = await supabase
     .from('site_settings')
     .select(
-      'hero_title, hero_subtitle, announcement_text, announcement_enabled, maintenance_mode, enabled_games, updated_at',
+      'hero_title, hero_subtitle, announcement_text, announcement_enabled, maintenance_mode, spectate_enabled, live_chat_enabled, enabled_games, updated_at',
     )
     .eq('id', 'default')
     .maybeSingle();

@@ -2,6 +2,7 @@
 
 import {
   Crown,
+  Eye,
   Mic,
   MicOff,
   Smile,
@@ -726,9 +727,12 @@ export function GameTable({
       ? `${window.location.origin}/?room=${state.roomCode}`
       : `/?room=${state.roomCode}`;
 
-  const seatIndexFor = (offset: number) => (state.mySeatIndex + offset) % MAX_PLAYERS;
+  const isSpectator = Boolean(state.isSpectator);
+  const viewerBaseSeat = isSpectator ? 0 : state.mySeatIndex;
+  const seatIndexFor = (offset: number) => (viewerBaseSeat + offset) % MAX_PLAYERS;
   const seatAt = (offset: number) =>
     state.players.find((p) => p.seatIndex === seatIndexFor(offset));
+  const bottomPlayer = isSpectator ? seatAt(0) : me;
 
   // Clockwise opponents from viewer's seat (Bottom = offset 0):
   // offset 1 = lower-left / strip-1, offset 2 = upper-left / strip-2, offset 3 = right / strip-3
@@ -797,22 +801,33 @@ export function GameTable({
               Publik
             </span>
           )}
-          <ModeToggle
-            compact
-            currentMode={state.appMode}
-            onSwitched={(next) => {
-              onNotify(
-                next === 'dev'
-                  ? 'Mode Dev aktif: kartu lawan/Bot terlihat.'
-                  : 'Mode Test aktif: kartu lawan/Bot tertutup seperti produksi.',
-              );
-              onModeChanged?.();
-            }}
-          />
+          {isSpectator && (
+            <span
+              data-testid="spectator-badge"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 shrink-0"
+            >
+              <Eye className="w-3 h-3" aria-hidden="true" />
+              <span>Menonton</span>
+            </span>
+          )}
+          {!isSpectator && (
+            <ModeToggle
+              compact
+              currentMode={state.appMode}
+              onSwitched={(next) => {
+                onNotify(
+                  next === 'dev'
+                    ? 'Mode Dev aktif: kartu lawan/Bot terlihat.'
+                    : 'Mode Test aktif: kartu lawan/Bot tertutup seperti produksi.',
+                );
+                onModeChanged?.();
+              }}
+            />
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {voice.joined ? (
+          {!isSpectator && (voice.joined ? (
             <>
               <button
                 type="button"
@@ -860,7 +875,7 @@ export function GameTable({
               <Mic className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{voice.joining ? 'Menyambung...' : 'Voice'}</span>
             </button>
-          )}
+          ))}
           <button
             type="button"
             data-testid="sound-toggle"
@@ -1405,7 +1420,39 @@ export function GameTable({
       <footer className="relative shrink-0 flex flex-col gap-1.5 sm:gap-2 pb-1 z-20">
         {myEmote && <EmoteBubble emote={myEmote} placement="above" />}
 
-        {isLobby || introPhase === 'countdown' || introPhase === 'shuffle' ? (
+        {isSpectator ? (
+          <div
+            data-testid="spectator-footer"
+            className="w-full max-w-lg mx-auto py-2.5 px-4 rounded-2xl bg-sky-950/55 border border-sky-400/35 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              {bottomPlayer && (
+                <PlayerAvatar
+                  avatar={bottomPlayer.avatar}
+                  avatarUrl={bottomPlayer.avatarUrl}
+                  alt={bottomPlayer.nickname}
+                  size="sm"
+                  className="ring-sky-400/70"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-sky-100 truncate">
+                  {bottomPlayer ? `${bottomPlayer.nickname} (${bottomPlayer.cardCount} kartu)` : 'Mode Menonton'}
+                </p>
+                <p className="text-[11px] text-sky-200/75 truncate">
+                  Menonton meja publik • Kartu tangan pemain disembunyikan
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void onLeave()}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 shrink-0"
+            >
+              Keluar
+            </button>
+          </div>
+        ) : isLobby || introPhase === 'countdown' || introPhase === 'shuffle' ? (
           <div className="w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-black/35 border border-[var(--accent-gold)]/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <PlayerAvatar
@@ -1689,7 +1736,7 @@ export function GameTable({
         )}
       </footer>
 
-      {state.status === 'finished' && (
+      {state.status === 'finished' && !isSpectator && (
         <RoundResultModal
           state={state}
           cloudStats={cloudStats}

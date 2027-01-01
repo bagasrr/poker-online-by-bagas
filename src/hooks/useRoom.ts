@@ -7,6 +7,7 @@ import {
   type GameType,
   type IntroPhase,
   SHUFFLE_MS,
+  type RoomChatEvent,
   type SanitizedRoomState,
   type TurnTimerOption,
   getIntroPhase,
@@ -44,7 +45,9 @@ export interface RoomPreview {
   gameType: GameType;
   playerCount: number;
   maxPlayers: number;
-  status: 'lobby' | 'playing' | 'finished';
+  status: 'lobby' | 'starting' | 'playing' | 'finished';
+  isPublic?: boolean;
+  canSpectate?: boolean;
 }
 
 interface UseRoomReturn {
@@ -54,10 +57,12 @@ interface UseRoomReturn {
   notice: string | null;
   state: SanitizedRoomState | null;
   preview: RoomPreview | null;
+  authRequiredForSpectate: boolean;
   remainingSeconds: number | null;
   introPhase: IntroPhase;
   countdownSeconds: number | null;
   activeEmotes: Record<number, RoomEmoteEvent>;
+  chatMessages: RoomChatEvent[];
   clearError: () => void;
   showNotice: (msg: string) => void;
   refresh: () => Promise<void>;
@@ -72,21 +77,29 @@ interface UseRoomReturn {
   playDominoTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
   passTurn: () => Promise<boolean>;
   sendEmote: (emoteId: string) => Promise<boolean>;
+  sendChatText: (text: string, fallbackNickname?: string) => Promise<boolean>;
+  sendChatSticker: (stickerId: string, fallbackNickname?: string) => Promise<boolean>;
   leaveRoom: () => Promise<void>;
 }
 
-export function useRoom(rawCode: string): UseRoomReturn {
+export function useRoom(
+  rawCode: string,
+  options?: { spectate?: boolean },
+): UseRoomReturn {
   const roomCode = rawCode.trim().toUpperCase();
+  const wantSpectate = options?.spectate === true;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [state, setState] = useState<SanitizedRoomState | null>(null);
   const [preview, setPreview] = useState<RoomPreview | null>(null);
+  const [authRequiredForSpectate, setAuthRequiredForSpectate] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [introPhase, setIntroPhase] = useState<IntroPhase>('done');
   const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
   const [activeEmotes, setActiveEmotes] = useState<Record<number, RoomEmoteEvent>>({});
+  const [chatMessages, setChatMessages] = useState<RoomChatEvent[]>([]);
 
   const tokenRef = useRef<string | null>(null);
   const versionRef = useRef<number>(0);
@@ -136,6 +149,38 @@ export function useRoom(rawCode: string): UseRoomReturn {
     emoteTimersRef.current.set(event.seatIndex, timer);
   }, []);
 
+  const pushChat = useCallback((raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return;
+    const candidate = raw as Partial<RoomChatEvent>;
+    if (
+      typeof candidate.id !== 'string' ||
+      typeof candidate.senderName !== 'string' ||
+      (candidate.type !== 'text' && candidate.type !== 'sticker')
+    ) {
+      return;
+    }
+    const evt: RoomChatEvent = {
+      id: candidate.id,
+      senderName: candidate.senderName,
+      senderRole: candidate.senderRole === 'player' ? 'player' : 'viewer',
+      ...(candidate.senderIsVip ? { senderIsVip: true } : {}),
+      type: candidate.type,
+      ...(typeof candidate.text === 'string' ? { text: candidate.text } : {}),
+      ...(typeof candidate.stickerId === 'string' ? { stickerId: candidate.stickerId } : {}),
+      ...(typeof candidate.stickerLabel === 'string' ? { stickerLabel: candidate.stickerLabel } : {}),
+      ...(typeof candidate.stickerEmoji === 'string' ? { stickerEmoji: candidate.stickerEmoji } : {}),
+      ...(candidate.stickerImageUrl === null || typeof candidate.stickerImageUrl === 'string'
+        ? { stickerImageUrl: candidate.stickerImageUrl }
+        : {}),
+      ...(typeof candidate.stickerTone === 'string' ? { stickerTone: candidate.stickerTone } : {}),
+      sentAt: typeof candidate.sentAt === 'number' ? candidate.sentAt : Date.now(),
+    };
+    setChatMessages((prev) => {
+      if (prev.some((m) => m.id === evt.id)) return prev;
+      return [...prev.slice(-59), evt];
+    });
+  }, []);
+
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
@@ -150,7 +195,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     setState(next);
     setPreview(null);
 
-    if (next.roundNumber > 0) {
+    if (next.roundNumber > 0 && !next.isSpectator) {
       // Guest Mode: record stats locally ONLY for 100% PvP matches (never inflate winrate with Bot games)
       const hasBots = next.players.some((p) => Boolean(p.isBot));
       if (!hasBots) {
@@ -176,12 +221,14 @@ export function useRoom(rawCode: string): UseRoomReturn {
     const requestVersion = versionRef.current;
     tokenRef.current = requestToken;
 
-    const headers: Record<string, string> = {};
+    const authHeader = await getOptionalAuthHeader();
+    const headers: Record<string, string> = { ...authHeader };
     if (requestToken) headers['x-player-token'] = requestToken;
 
+    const query = !requestToken && wantSpectate ? '?spectate=1' : '';
     let res: Response;
     try {
-      res = await fetch(`/api/rooms/${roomCode}`, {
+      res = await fetch(`/api/rooms/${roomCode}${query}`, {
         headers,
         cache: 'no-store',
       });
@@ -196,14 +243,24 @@ export function useRoom(rawCode: string): UseRoomReturn {
       return;
     }
 
+    if (res.status === 401 && wantSpectate && !requestToken) {
+      setState(null);
+      setPreview(null);
+      setAuthRequiredForSpectate(true);
+      setError(typeof data.error === 'string' ? data.error : null);
+      return;
+    }
+
     if (!res.ok) {
       setState(null);
       setPreview(null);
+      setAuthRequiredForSpectate(false);
       setError(typeof data.error === 'string' ? data.error : 'Ruangan tidak ditemukan.');
       return;
     }
 
-    if (data.joined === true && data.state) {
+    setAuthRequiredForSpectate(false);
+    if ((data.joined === true || data.spectating === true) && data.state) {
       applyNewState(data.state as SanitizedRoomState);
       setError(null);
     } else {
@@ -215,13 +272,15 @@ export function useRoom(rawCode: string): UseRoomReturn {
       setState(null);
       setPreview({
         roomCode: String(data.roomCode ?? roomCode),
-        gameType: 'capsa-banting',
+        gameType: data.gameType === 'domino-gaple' ? 'domino-gaple' : 'capsa-banting',
         playerCount: Number(data.playerCount ?? 0),
         maxPlayers: Number(data.maxPlayers ?? 4),
         status: (data.status as RoomPreview['status']) ?? 'lobby',
+        isPublic: Boolean(data.isPublic),
+        canSpectate: Boolean(data.canSpectate),
       });
     }
-  }, [applyNewState, roomCode]);
+  }, [applyNewState, roomCode, wantSpectate]);
 
   // Initial load + realtime subscription (Supabase Broadcast in prod, SSE fallback in local dev)
   useEffect(() => {
@@ -245,6 +304,9 @@ export function useRoom(rawCode: string): UseRoomReturn {
         })
         .on('broadcast', { event: 'room_emote' }, (payload) => {
           pushEmote(payload?.payload);
+        })
+        .on('broadcast', { event: 'room_chat' }, (payload) => {
+          pushChat(payload?.payload);
         })
         .subscribe();
 
@@ -275,12 +337,19 @@ export function useRoom(rawCode: string): UseRoomReturn {
         // Ignore malformed emote payload
       }
     });
+    source.addEventListener('room_chat', (event) => {
+      try {
+        pushChat(JSON.parse((event as MessageEvent).data));
+      } catch {
+        // Ignore malformed chat payload
+      }
+    });
 
     return () => {
       active = false;
       source.close();
     };
-  }, [fetchSnapshot, pushEmote, roomCode]);
+  }, [fetchSnapshot, pushChat, pushEmote, roomCode]);
 
   useEffect(() => {
     const timers = emoteTimersRef.current;
@@ -291,7 +360,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
   }, []);
 
   // Periodic heartbeat (every 25s while tab visible) + keepalive disconnect beacon on tab close
-  const isJoined = Boolean(state);
+  const isJoined = Boolean(state && !state.isSpectator);
   useEffect(() => {
     if (!isJoined) return;
 
@@ -357,7 +426,7 @@ export function useRoom(rawCode: string): UseRoomReturn {
     }
 
     const triggerTimeoutOnce = (key: string) => {
-      if (timeoutTriggeredForRef.current === key || !tokenRef.current) return;
+      if (state.isSpectator || timeoutTriggeredForRef.current === key || !tokenRef.current) return;
       timeoutTriggeredForRef.current = key;
       void fetch(`/api/rooms/${roomCode}/action`, {
         method: 'POST',
@@ -619,6 +688,60 @@ export function useRoom(rawCode: string): UseRoomReturn {
     [pushEmote, roomCode],
   );
 
+  const sendChatPayload = useCallback(
+    async (payload: Record<string, unknown>): Promise<boolean> => {
+      try {
+        const authHeader = await getOptionalAuthHeader();
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          ...authHeader,
+        };
+        if (tokenRef.current) headers['x-player-token'] = tokenRef.current;
+
+        const res = await fetch(`/api/rooms/${roomCode}/chat`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          event?: RoomChatEvent;
+          error?: string;
+        };
+        if (!res.ok) {
+          setError(data.error ?? 'Gagal mengirim pesan Live Chat.');
+          return false;
+        }
+        if (data.event) pushChat(data.event);
+        return true;
+      } catch {
+        setError('Koneksi terganggu saat mengirim pesan.');
+        return false;
+      }
+    },
+    [pushChat, roomCode],
+  );
+
+  const sendChatText = useCallback(
+    async (text: string, fallbackNickname?: string) =>
+      sendChatPayload({
+        type: 'text',
+        text,
+        ...(fallbackNickname ? { nickname: fallbackNickname } : {}),
+      }),
+    [sendChatPayload],
+  );
+
+  const sendChatSticker = useCallback(
+    async (stickerId: string, fallbackNickname?: string) =>
+      sendChatPayload({
+        type: 'sticker',
+        stickerId,
+        ...(fallbackNickname ? { nickname: fallbackNickname } : {}),
+      }),
+    [sendChatPayload],
+  );
+
   const leaveRoom = useCallback(async () => {
     intentionalLeaveRef.current = true;
     if (tokenRef.current) {
@@ -642,10 +765,12 @@ export function useRoom(rawCode: string): UseRoomReturn {
     notice,
     state,
     preview,
+    authRequiredForSpectate,
     remainingSeconds,
     introPhase,
     countdownSeconds,
     activeEmotes,
+    chatMessages,
     clearError: () => setError(null),
     showNotice,
     refresh: fetchSnapshot,
@@ -660,6 +785,8 @@ export function useRoom(rawCode: string): UseRoomReturn {
     playDominoTile,
     passTurn,
     sendEmote,
+    sendChatText,
+    sendChatSticker,
     leaveRoom,
   };
 }

@@ -213,6 +213,13 @@
 - [x] **5.8** Redesign **Portal Admin (`/admin`)** menjadi dashboard sidebar profesional (zero emotikon, Bahasa Indonesia formal, client cache, pagination bar) dengan Detail View & form CRUD lengkap untuk CMS Website, Katalog Tema/Toko, dan Koleksi Stiker
 - [x] **5.9** Update kontrak docs, unit test, `typecheck`, `lint`, `build`, `graphify update .`, verifikasi Playwright (`1280×800` & `360×800`), dan commit lokal di branch `development`
 
+### Phase 5B — Spectate Ruang Publik, Live Chat, Stiker Viewer & Config Admin (Branch `development`)
+- [x] **5B.1** Migrasi DB Supabase (`spectate_enabled`, `live_chat_enabled` di `public.site_settings`) + pembaruan `src/lib/cms/` & `/api/admin/settings`
+- [x] **5B.2** Anti-cheat `sanitizeRoomForSpectator` (nol bocoran kartu saat ronde berjalan), `GET /api/rooms/[code]?spectate=1` (wajib login), & daftar ruang publik `canSpectate`
+- [x] **5B.3** Broadcast `room_chat` (Supabase Realtime + SSE lokal) & `POST /api/rooms/[code]/chat` (wajib login, validasi teks & kepemilikan stiker berbayar viewer)
+- [x] **5B.4** UI `LiveChatPanel`, mode read-only penonton di `GameTable` & `DominoTable`, tombol **`Tonton`** di Beranda & invite page, serta toggle **Mode Menonton** & **Live Chat** di `/admin`
+- [x] **5B.5** Unit test, `typecheck`, `lint`, `build`, Playwright E2E, `graphify update .`, update `docs/`, dan commit lokal di `development`
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins

@@ -187,11 +187,13 @@ export interface PaginatedPublicRoomsResult {
 export async function listPublicRoomsPaginated(options?: {
   offset?: number;
   limit?: number;
+  includeSpectatable?: boolean;
   now?: number;
 }): Promise<PaginatedPublicRoomsResult> {
   const now = options?.now ?? Date.now();
   const offset = Math.max(0, Math.floor(options?.offset ?? 0));
   const limit = Math.min(50, Math.max(1, Math.floor(options?.limit ?? 10)));
+  const includeSpectatable = options?.includeSpectatable === true;
 
   await cleanupStaleRooms(now);
 
@@ -230,7 +232,9 @@ export async function listPublicRoomsPaginated(options?: {
       }
     }
 
-    if (!current.isPublic || current.status !== 'lobby' || current.players.length >= MAX_PLAYERS) {
+    if (!current.isPublic) continue;
+    const isOpenLobby = current.status === 'lobby' && current.players.length < MAX_PLAYERS;
+    if (!isOpenLobby && !includeSpectatable) {
       continue;
     }
 
@@ -247,12 +251,16 @@ export async function listPublicRoomsPaginated(options?: {
       maxPlayers: MAX_PLAYERS,
       turnTimerSeconds: current.turnTimerSeconds,
       status: current.status,
+      ...(includeSpectatable ? { canSpectate: true } : {}),
       createdAt: current.createdAt,
     });
   }
 
-  // Show rooms closest to starting (3/4, 2/4, 1/4) first, then newest
+  // Open lobbies closest to starting (3/4, 2/4, 1/4) first, then active playing rooms, newest first
   summaries.sort((a, b) => {
+    const aOpen = a.status === 'lobby' && a.playerCount < a.maxPlayers ? 1 : 0;
+    const bOpen = b.status === 'lobby' && b.playerCount < b.maxPlayers ? 1 : 0;
+    if (bOpen !== aOpen) return bOpen - aOpen;
     if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
     return b.createdAt - a.createdAt;
   });

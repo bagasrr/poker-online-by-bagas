@@ -27,8 +27,13 @@ export async function GET(request: Request): Promise<Response> {
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, Math.floor(offsetRaw)) : 0;
     const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, Math.floor(limitRaw))) : 10;
 
-    const result = await listPublicRoomsPaginated({ offset, limit });
-    return jsonNoStore(result);
+    const settings = await getSiteSettings();
+    const result = await listPublicRoomsPaginated({
+      offset,
+      limit,
+      includeSpectatable: settings.spectateEnabled,
+    });
+    return jsonNoStore({ ...result, spectateEnabled: settings.spectateEnabled });
   } catch (err) {
     console.error('[GET /api/rooms]', err);
     return jsonNoStore({ error: 'Gagal memuat daftar ruangan aktif.' }, 500);

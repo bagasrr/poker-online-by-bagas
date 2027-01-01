@@ -2,6 +2,7 @@
 
 import {
   Crown,
+  Eye,
   Globe,
   Link2,
   Lock,
@@ -201,14 +202,22 @@ export function DominoTable({
     setSelectedTile(null);
   }, [state.version, state.roundNumber]);
 
+  const isSpectator = Boolean(state.isSpectator);
+  const viewerBaseSeat = isSpectator ? 0 : state.mySeatIndex;
+  const bottomPlayer = isSpectator
+    ? state.players.find((p) => p.seatIndex === 0)
+    : state.players.find((p) => p.id === state.myPlayerId);
+
   const opponents: SanitizedPlayer[] = useMemo(() => {
-    const others = state.players.filter((p) => p.id !== state.myPlayerId);
+    const others = isSpectator
+      ? state.players.filter((p) => p.seatIndex !== 0)
+      : state.players.filter((p) => p.id !== state.myPlayerId);
     return others.sort((a, b) => {
-      const da = (a.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
-      const db = (b.seatIndex - state.mySeatIndex + MAX_PLAYERS) % MAX_PLAYERS;
+      const da = (a.seatIndex - viewerBaseSeat + MAX_PLAYERS) % MAX_PLAYERS;
+      const db = (b.seatIndex - viewerBaseSeat + MAX_PLAYERS) % MAX_PLAYERS;
       return da - db;
     });
-  }, [state.myPlayerId, state.mySeatIndex, state.players]);
+  }, [isSpectator, state.myPlayerId, state.players, viewerBaseSeat]);
 
   const selectedLegalSides: DominoSide[] = selectedTile
     ? getLegalDominoSides(selectedTile, domino.leftEnd, domino.rightEnd, mustSixSix)
@@ -266,11 +275,21 @@ export function DominoTable({
               <span>VIP</span>
             </span>
           )}
-          <ModeToggle compact />
+          {isSpectator ? (
+            <span
+              data-testid="spectator-badge"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 shrink-0"
+            >
+              <Eye className="w-3 h-3" aria-hidden="true" />
+              <span>Menonton</span>
+            </span>
+          ) : (
+            <ModeToggle compact />
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {voice.supported && (
+          {!isSpectator && voice.supported && (
             <button
               type="button"
               onClick={() => (voice.joined ? voice.toggleMicMute() : void voice.joinVoice())}
@@ -636,6 +655,40 @@ export function DominoTable({
 
       {/* Bottom Hand Tray & Controls */}
       <footer className="px-2.5 sm:px-4 pt-1.5 pb-3 bg-black/45 border-t border-white/10 space-y-2 shrink-0">
+        {isSpectator ? (
+          <div
+            data-testid="spectator-footer"
+            className="w-full max-w-lg mx-auto py-2 px-3 rounded-xl bg-sky-950/55 border border-sky-400/35 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {bottomPlayer && (
+                <PlayerAvatar
+                  avatar={bottomPlayer.avatar}
+                  avatarUrl={bottomPlayer.avatarUrl}
+                  alt={bottomPlayer.nickname}
+                  size="xs"
+                  className="ring-sky-400/70"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-sky-100 truncate">
+                  {bottomPlayer ? `${bottomPlayer.nickname} (${bottomPlayer.cardCount} batu)` : 'Mode Menonton'}
+                </p>
+                <p className="text-[10px] text-sky-200/75 truncate">
+                  Menonton meja publik • Batu tangan pemain disembunyikan
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void onLeave()}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 shrink-0"
+            >
+              Keluar
+            </button>
+          </div>
+        ) : (
+        <>
         {isPlaying && (
           <div className="flex items-center justify-center gap-2 flex-wrap">
             {selectedTile && selectedLegalSides.length > 0 ? (
@@ -767,6 +820,8 @@ export function DominoTable({
               );
             })}
           </div>
+        )}
+        </>
         )}
       </footer>
     </div>

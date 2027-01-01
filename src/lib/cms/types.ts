@@ -7,6 +7,8 @@ export interface SiteSettings {
   announcementText: string;
   announcementEnabled: boolean;
   maintenanceMode: boolean;
+  spectateEnabled: boolean;
+  liveChatEnabled: boolean;
   enabledGames: Record<GameType, boolean>;
   updatedAt: string;
 }
@@ -37,6 +39,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementText: '',
   announcementEnabled: false,
   maintenanceMode: false,
+  spectateEnabled: true,
+  liveChatEnabled: true,
   enabledGames: {
     'capsa-banting': true,
     'domino-gaple': true,

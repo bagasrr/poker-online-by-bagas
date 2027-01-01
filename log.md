@@ -533,5 +533,23 @@
 - **Implementasi Utama:** `.github/workflows/deploy-vercel.yml` (tag-only `v*`), `lucide-react`, `isPaymentEnabled()` + `ShopModal` `payment-unavailable-modal` (di luar `backdrop-blur-sm` parent), `KineticGameTitle` + `flap-roll`, navbar menu dropdown + CTA marketing strategist, meja desktop **diamond `30°`** (`GameTable.tsx` & `DominoTable.tsx` dengan layer felt mobile terpisah), infinite scroll `listPublicRoomsPaginated` (`offset`, `limit=10`, `total`, `hasMore`), TTL cache + `invalidateCmsCache()` + `Cache-Control: s-maxage=30` di `/api/config`, pagination admin (`src/lib/admin/pagination.ts`), serta redesign `/admin` sidebar dashboard + `AdminCrudDrawers.tsx` (zero emotikon).
 - **Verifikasi:** `npm run test` (**64/64 passed**, 14 file), `typecheck`, `lint`, `next build` (**0 warning**), Playwright Desktop `1280×800` & Mobile `360×800` (**0 console error, 0 overflow**, `rotate: 30deg` terverifikasi visual di Big Two & Domino Gaple, infinite scroll `10→12`, popup `"Maaf Pembayaran Belum Tersedia"` jernih, seluruh 5 endpoint admin `401`).
 
+---
+
+## 2027-01-01 — Phase 5B: Spectate Ruang Publik, Live Chat, Stiker Berbayar Viewer & Config Admin
+
+### 1. Permintaan & Persetujuan User
+1. Fitur **Spectate** untuk ruang publik (viewer hanya lihat kartu di meja, nol bocoran kartu pemain) + toggle di `/admin`.
+2. Fitur **Live Chat** di ruang publik (viewer bisa komentar & stiker) + toggle di `/admin`.
+3. Viewer bisa kirim **stiker yang dimiliki/dibayar**.
+4. **Wajib login Google** untuk Spectate & Live Chat (`poin 2 harus login semua`).
+5. Panduan setup custom domain **`feltcreq.com`** di Vercel (konfirmasi ejaan domain `feltcreq.com` vs `feltcrew.com` sebelum perubahan konfigurasi domain).
+
+### 2. Implementasi & Verifikasi
+- **Migrasi Supabase Produksi (`20270101170000_phase5b_spectate_and_live_chat.sql`):** berhasil diterapkan menambah `spectate_enabled` & `live_chat_enabled` pada `public.site_settings`.
+- **Server & Realtime:** `sanitizeRoomForSpectator` (ketat menyembunyikan kartu tangan selama ronde berjalan bahkan pada `APP_MODE=dev`), `listPublicRoomsPaginated` (`includeSpectatable`), `GET /api/rooms/[code]?spectate=1` (wajib login), `subscribeLocalChat` & `broadcastRoomChat` (`room_chat` stateless Broadcast + SSE), serta `POST /api/rooms/[code]/chat` (wajib login, validasi `1–160` char, cooldown `1500ms`, verifikasi kepemilikan stiker berbayar via `user_inventory` / VIP).
+- **UI:** `src/components/LiveChatPanel.tsx`, mode read-only penonton di `GameTable.tsx` & `DominoTable.tsx`, tombol **`Tonton`** & badge **`Sedang Main`** di Beranda & invite page, auto-resume `pending.type === 'spectate'`, serta sakelar **Mode Menonton** & **Live Chat** di `/admin`.
+- **Verifikasi:** `npm run test` (**67/67 passed**, 15 file termasuk `phase5b.test.ts`), `typecheck`, `lint`, `next build` (**0 error, 0 warning**), `graphify update .` (`896 nodes, 2596 edges, 45 communities`), Playwright Desktop `1280×800` & Mobile `360×800` (`antiCheatNoRevealedHand: true`, `paidStickerUnauthStatus: 401`, `emptyTextStatus: 400`, pesan + stiker gratis tampil real-time, **0 console error, 0 overflow**, screenshot bersih).
+- **Status:** Committed lokal di branch `development` (belum push/tag).
+
 
 

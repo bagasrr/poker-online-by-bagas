@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { RoomChatEvent } from '@/lib/games/capsa-banting/types';
 import type { RoomEmoteEvent } from '@/lib/social/catalog';
 
 let cachedServerClient: SupabaseClient | null = null;
@@ -31,10 +32,13 @@ type Listener = (version: number) => void;
 type RoomBus = Map<string, Set<Listener>>;
 type EmoteListener = (event: RoomEmoteEvent) => void;
 type EmoteBus = Map<string, Set<EmoteListener>>;
+type ChatListener = (event: RoomChatEvent) => void;
+type ChatBus = Map<string, Set<ChatListener>>;
 
 const globalBusStore = globalThis as typeof globalThis & {
   __pokerRoomBus?: RoomBus;
   __pokerEmoteBus?: EmoteBus;
+  __pokerChatBus?: ChatBus;
 };
 
 export function getLocalRoomBus(): RoomBus {
@@ -49,6 +53,48 @@ function getLocalEmoteBus(): EmoteBus {
     globalBusStore.__pokerEmoteBus = new Map<string, Set<EmoteListener>>();
   }
   return globalBusStore.__pokerEmoteBus;
+}
+
+function getLocalChatBus(): ChatBus {
+  if (!globalBusStore.__pokerChatBus) {
+    globalBusStore.__pokerChatBus = new Map<string, Set<ChatListener>>();
+  }
+  return globalBusStore.__pokerChatBus;
+}
+
+export function subscribeLocalChat(roomCode: string, listener: ChatListener): () => void {
+  const bus = getLocalChatBus();
+  let set = bus.get(roomCode);
+  if (!set) {
+    set = new Set<ChatListener>();
+    bus.set(roomCode, set);
+  }
+  set.add(listener);
+  return () => {
+    set?.delete(listener);
+    if (set && set.size === 0) bus.delete(roomCode);
+  };
+}
+
+export async function broadcastRoomChat(roomCode: string, event: RoomChatEvent): Promise<void> {
+  const listeners = getLocalChatBus().get(roomCode);
+  if (listeners) {
+    for (const listener of listeners) {
+      listener(event);
+    }
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return;
+
+  const channel = supabase.channel(`room:${roomCode}`);
+  try {
+    await channel.httpSend('room_chat', event);
+  } catch (err) {
+    console.error('[realtime] failed to broadcast room_chat', err);
+  } finally {
+    await supabase.removeChannel(channel);
+  }
 }
 
 export function subscribeLocalEmotes(roomCode: string, listener: EmoteListener): () => void {

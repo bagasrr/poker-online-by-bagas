@@ -225,3 +225,24 @@ export interface SanitizedRoomState {
   - `/api/admin/users`: `page`, `pageSize`, `q` → mengembalikan `{ users, pagination }`.
   - `/api/admin/stickers`: `page`, `pageSize`, `q`, `status` (`all | active | inactive`) → mengembalikan `{ stickers, pagination }`.
   - `/api/admin/shop-items`: `page`, `pageSize`, `q`, `type` (`all | theme | sticker_pack | bomb_fx | club_pass`) → mengembalikan `{ items, pagination }`.
+
+---
+
+## 11. Pembaruan Fase 5B (Spectate Ruang Publik, Live Chat & Stiker Viewer)
+
+- **Kolom `public.site_settings` Baru:**
+  - `spectate_enabled boolean not null default true`
+  - `live_chat_enabled boolean not null default true`
+  - Keduanya dikembalikan di `GET /api/config` (`settings.spectateEnabled`, `settings.liveChatEnabled`) dan diubah melalui `PATCH /api/admin/settings`.
+- **Mode Menonton (`GET /api/rooms/[code]?spectate=1`):**
+  - Hanya diizinkan untuk ruangan `isPublic === true` saat `spectateEnabled === true` (`403` bila privat/nonaktif).
+  - Wajib login Google saat `isServerLoginRequired()` aktif (`401` bila belum login).
+  - Mengembalikan `{ joined: false, spectating: true, state: SanitizedRoomState }` melalui `sanitizeRoomForSpectator` (`isSpectator: true`, `appMode: 'prod'`, `myHand: []`, **nol `revealedHand`** selama ronde berjalan).
+- **Live Chat & Stiker Viewer (`POST /api/rooms/[code]/chat`):**
+  - Hanya diizinkan di ruangan `isPublic === true` saat `liveChatEnabled === true`.
+  - Wajib login Google saat `isServerLoginRequired()` aktif (`401`).
+  - Body: `{ type: 'text', text: string }` (`1..160` char) atau `{ type: 'sticker', stickerId: string }`.
+  - Stiker premium (`isPremium === true`) wajib diverifikasi kepemilikannya di server (`isVip`, `stickers-tengil-pro`, atau `sticker:<id>` di `public.user_inventory`, `403` bila belum dimiliki).
+  - Cooldown anti-spam `1500ms` (`429`); broadcast stateless melalui event `room_chat` pada channel `room:<ROOM_CODE>` (+ SSE fallback lokal).
+- **Daftar Ruang Publik (`GET /api/rooms`):**
+  - Saat `spectateEnabled === true`, menyertakan ruang publik berstatus `playing` / penuh dengan flag `canSpectate: true`.

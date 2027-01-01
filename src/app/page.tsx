@@ -3,6 +3,7 @@
 import {
   Bot,
   Coins,
+  Eye,
   Gift,
   Info,
   Lightbulb,
@@ -382,6 +383,10 @@ function HomeContent() {
     clearPendingRoomAction();
 
     void (async () => {
+      if (pending.type === 'spectate') {
+        router.push(`/room/${pending.code}?spectate=1`);
+        return;
+      }
       if (pending.nickname && pending.nickname !== auth.profile?.displayName) {
         await auth.updateProfile({
           displayName: pending.nickname,
@@ -406,7 +411,7 @@ function HomeContent() {
         });
       }
     })();
-  }, [auth, executeCreateRoom, executeJoinRoom]);
+  }, [auth, executeCreateRoom, executeJoinRoom, router]);
 
   const handleNicknameChange = (val: string) => {
     setNickname(val.slice(0, 18));
@@ -486,6 +491,17 @@ function HomeContent() {
       chosenAvatar: avatar,
       token: auth.accessToken,
     });
+  };
+
+  const handleSpectateRoom = (targetCode: string) => {
+    const cleanCode = targetCode.trim().toUpperCase();
+    if (auth.flags.requireLoginForPlay && !auth.profile) {
+      savePendingRoomAction({ type: 'spectate', code: cleanCode });
+      setAuthReason('join');
+      setAuthOpen(true);
+      return;
+    }
+    router.push(`/room/${cleanCode}?spectate=1`);
   };
 
   const handleJoinRoom = async (e: React.FormEvent) => {
@@ -1212,6 +1228,11 @@ function HomeContent() {
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/10 text-[var(--accent-gold)] shrink-0">
                             {rm.gameType === 'domino-gaple' ? 'Gaple' : 'Big Two'}
                           </span>
+                          {(rm.status !== 'lobby' || rm.playerCount >= rm.maxPlayers) && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/20 text-sky-200 border border-sky-400/35 shrink-0">
+                              Sedang Main
+                            </span>
+                          )}
                         </p>
                         <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                           <span className="font-mono font-bold text-[var(--accent-gold)]">
@@ -1226,14 +1247,30 @@ function HomeContent() {
                         </div>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void joinByCode(rm.roomCode)}
-                      className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 transition shrink-0"
-                    >
-                      Gabung
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {siteSettings.spectateEnabled && rm.canSpectate && (
+                        <button
+                          type="button"
+                          data-testid={`spectate-room-${rm.roomCode}`}
+                          disabled={busy}
+                          onClick={() => handleSpectateRoom(rm.roomCode)}
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 disabled:opacity-45 transition"
+                        >
+                          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Tonton</span>
+                        </button>
+                      )}
+                      {rm.status === 'lobby' && rm.playerCount < rm.maxPlayers && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void joinByCode(rm.roomCode)}
+                          className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 transition"
+                        >
+                          Gabung
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

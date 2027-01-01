@@ -1,10 +1,12 @@
 'use client';
 
-import { use, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Eye } from 'lucide-react';
+import { Suspense, use, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthModal } from '@/components/AuthModal';
 import { DominoTable } from '@/components/DominoTable';
 import { GameTable } from '@/components/GameTable';
+import { LiveChatPanel } from '@/components/LiveChatPanel';
 import { AvatarPicker } from '@/components/PlayerAvatar';
 import { RoundResultModal } from '@/components/RoundResultModal';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,31 +17,37 @@ import {
   peekPendingRoomAction,
   savePendingRoomAction,
 } from '@/lib/auth/pendingAction';
-import type { CmsSticker } from '@/lib/cms/types';
+import type { CmsSticker, SiteSettings } from '@/lib/cms/types';
 import { type AvatarId, DEFAULT_AVATAR_ID } from '@/lib/social/catalog';
 import { getSavedAvatar, getSavedNickname, saveAvatar, saveNickname } from '@/lib/storage/localStats';
 
-export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = use(params);
+function RoomPageContent({ code }: { code: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const wantSpectate = searchParams.get('spectate') === '1';
+
   const auth = useAuth();
-  const room = useRoom(code);
+  const room = useRoom(code, { spectate: wantSpectate });
   const voice = useVoiceChat(
     code,
-    room.state?.myPlayerId ?? null,
-    room.state?.mySeatIndex ?? null,
+    room.state && !room.state.isSpectator ? room.state.myPlayerId : null,
+    room.state && !room.state.isSpectator ? room.state.mySeatIndex : null,
   );
   const [nickname, setNickname] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
   const [authGateOpen, setAuthGateOpen] = useState(false);
   const [stickers, setStickers] = useState<CmsSticker[]>([]);
+  const [liveChatEnabled, setLiveChatEnabled] = useState(true);
   const resumedRef = useRef(false);
 
   useEffect(() => {
-    fetch('/api/config', { cache: 'no-store' })
+    fetch('/api/config')
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { stickers?: CmsSticker[] } | null) => {
+      .then((data: { stickers?: CmsSticker[]; settings?: SiteSettings } | null) => {
         if (Array.isArray(data?.stickers)) setStickers(data.stickers);
+        if (typeof data?.settings?.liveChatEnabled === 'boolean') {
+          setLiveChatEnabled(data.settings.liveChatEnabled);
+        }
       })
       .catch(() => {});
   }, []);
@@ -56,6 +64,21 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     }
   }, [auth.profile]);
 
+  // Auto-open login modal when trying to spectate while logged out
+  useEffect(() => {
+    if (room.authRequiredForSpectate && !auth.profile) {
+      savePendingRoomAction({ type: 'spectate', code: code.toUpperCase() });
+      setAuthGateOpen(true);
+    }
+  }, [auth.profile, code, room.authRequiredForSpectate]);
+
+  // Re-fetch spectator view automatically after login completes
+  useEffect(() => {
+    if (wantSpectate && auth.profile && room.authRequiredForSpectate) {
+      void room.refresh();
+    }
+  }, [auth.profile, room, wantSpectate]);
+
   // Host-Halo Effect: apply room's active theme (including VIP Host theme) to the whole table
   const roomTheme = room.state?.roomTheme;
   const userTheme = auth.profile?.equippedTheme ?? 'classic-green';
@@ -69,13 +92,20 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     };
   }, [roomTheme, userTheme]);
 
-  // Auto-resume invite join immediately after Google OAuth redirect back to /room/[code]
+  // Auto-resume invite join/spectate immediately after Google OAuth redirect back to /room/[code]
   useEffect(() => {
     if (resumedRef.current || room.loading || room.state || !auth.profile || !auth.accessToken) {
       return;
     }
     const pending = peekPendingRoomAction();
-    if (!pending || pending.type !== 'join' || pending.code !== code.toUpperCase()) return;
+    if (!pending || pending.type === 'create' || pending.code !== code.toUpperCase()) return;
+    if (pending.type === 'spectate') {
+      resumedRef.current = true;
+      clearPendingRoomAction();
+      router.replace(`/room/${code.toUpperCase()}?spectate=1`);
+      return;
+    }
+    if (pending.type !== 'join') return;
     resumedRef.current = true;
     clearPendingRoomAction();
     void (async () => {
@@ -86,21 +116,24 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
       saveAvatar(pending.avatar);
       await room.joinRoom(pending.nickname, pending.avatar);
     })();
-  }, [auth, code, room]);
+  }, [auth, code, room, router]);
 
-  // Refresh cloud account stats, FeltCoins & match history whenever a round finishes
+  // Refresh cloud account stats, FeltCoins & match history whenever a round finishes (players only)
   const roomStatus = room.state?.status;
+  const isSpectator = Boolean(room.state?.isSpectator);
   const roundNumber = room.state?.roundNumber ?? 0;
   useEffect(() => {
-    if (roomStatus === 'finished' && auth.profile) {
+    if (roomStatus === 'finished' && !isSpectator && auth.profile) {
       const t = setTimeout(() => void auth.refreshProfile(), 650);
       return () => clearTimeout(t);
     }
-  }, [auth, roomStatus, roundNumber]);
+  }, [auth, isSpectator, roomStatus, roundNumber]);
 
   const handleLeave = async () => {
-    voice.leaveVoice();
-    await room.leaveRoom();
+    if (!isSpectator) {
+      voice.leaveVoice();
+      await room.leaveRoom();
+    }
     router.push('/');
   };
 
@@ -121,36 +154,33 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
       setAuthGateOpen(true);
       return;
     }
+
     await room.joinRoom(cleanNick, avatar);
+  };
+
+  const handleSpectateClick = () => {
+    const upper = code.toUpperCase();
+    if (auth.flags.requireLoginForPlay && !auth.profile) {
+      savePendingRoomAction({ type: 'spectate', code: upper });
+      setAuthGateOpen(true);
+      return;
+    }
+    router.push(`/room/${upper}?spectate=1`);
   };
 
   if (room.loading) {
     return (
-      <main className="min-h-[100dvh] flex items-center justify-center p-4">
-        <div className="panel-card rounded-2xl px-6 py-5 text-center space-y-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/feltcrew-logo.webp"
-            alt="FeltCrew"
-            width={480}
-            height={320}
-            decoding="async"
-            className="h-14 w-auto mx-auto object-contain select-none"
-          />
-          <p className="text-sm font-semibold text-[var(--accent-gold)]">Memuat ruangan...</p>
-          <p className="text-xs text-[var(--text-muted)]">Menyiapkan meja FeltCrew untukmu.</p>
-        </div>
+      <main className="min-h-[100dvh] flex items-center justify-center p-6">
+        <p className="text-sm text-[var(--text-muted)]">Memuat meja permainan...</p>
       </main>
     );
   }
 
-  // Not joined yet (e.g., opened invite link directly)
   if (!room.state) {
-    const gameLabel =
-      room.preview?.gameType === 'domino-gaple' ? 'Domino Gaple' : 'Big Two';
+    const gameLabel = room.preview?.gameType === 'domino-gaple' ? 'Domino Gaple' : 'Big Two';
     return (
       <main className="min-h-[100dvh] flex items-center justify-center p-4">
-        <div className="w-full max-w-md panel-card rounded-2xl p-6 space-y-5 shadow-2xl">
+        <div className="panel-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
           <div className="text-center space-y-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -212,7 +242,29 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
                     ? 'Masuk Google & Gabung'
                     : 'Gabung ke Ruangan'}
               </button>
+
+              {room.preview.canSpectate && (
+                <button
+                  type="button"
+                  data-testid="invite-spectate-btn"
+                  onClick={handleSpectateClick}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition"
+                >
+                  <Eye className="w-4 h-4" aria-hidden="true" />
+                  <span>Tonton Meja</span>
+                </button>
+              )}
             </form>
+          )}
+
+          {room.authRequiredForSpectate && auth.flags.anyEnabled && (
+            <button
+              type="button"
+              onClick={() => setAuthGateOpen(true)}
+              className="w-full py-2.5 rounded-xl text-sm font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition"
+            >
+              Masuk Google untuk Menonton
+            </button>
           )}
 
           <button
@@ -231,7 +283,11 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             onClose={() => setAuthGateOpen(false)}
             onSendEmailOtp={auth.sendEmailOtp}
             onVerifyEmailOtp={auth.verifyEmailOtp}
-            onGoogleSignIn={() => auth.signInWithGoogle(`/room/${code.toUpperCase()}`)}
+            onGoogleSignIn={() =>
+              auth.signInWithGoogle(
+                `/room/${code.toUpperCase()}${wantSpectate ? '?spectate=1' : ''}`,
+              )
+            }
             onGoogleIdToken={auth.signInWithGoogleIdToken}
           />
         )}
@@ -277,7 +333,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             onLeave={handleLeave}
             onCopyNotice={room.showNotice}
           />
-          {room.state.status === 'finished' && (
+          {room.state.status === 'finished' && !isSpectator && (
             <RoundResultModal
               state={room.state}
               cloudStats={auth.profile ? auth.cloudStats : null}
@@ -313,6 +369,32 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
           onModeChanged={() => void room.refresh()}
         />
       )}
+
+      {room.state.isPublic && liveChatEnabled && (
+        <LiveChatPanel
+          messages={room.chatMessages}
+          stickers={stickers}
+          profile={auth.profile}
+          isSpectator={isSpectator}
+          onSendText={(text) => room.sendChatText(text, nickname || 'Penonton')}
+          onSendSticker={(stickerId) => room.sendChatSticker(stickerId, nickname || 'Penonton')}
+        />
+      )}
     </>
+  );
+}
+
+export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = use(params);
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-[100dvh] flex items-center justify-center p-6">
+          <p className="text-sm text-[var(--text-muted)]">Memuat meja permainan...</p>
+        </main>
+      }
+    >
+      <RoomPageContent code={code} />
+    </Suspense>
   );
 }

@@ -900,6 +900,50 @@ export default function AdminPortalPage() {
                       {settings.maintenanceMode ? 'Aktif' : 'Mati'}
                     </button>
                   </div>
+
+                  <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-white">Mode Menonton (Spectate)</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">Izinkan pengguna login menonton ruang publik</p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="admin-toggle-spectate"
+                      disabled={busy}
+                      onClick={() =>
+                        void handleSaveSettings({ spectateEnabled: !settings.spectateEnabled })
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                        settings.spectateEnabled
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                          : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                      }`}
+                    >
+                      {settings.spectateEnabled ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-white">Live Chat Ruang Publik</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">Komentar &amp; stiker real-time untuk penonton</p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="admin-toggle-livechat"
+                      disabled={busy}
+                      onClick={() =>
+                        void handleSaveSettings({ liveChatEnabled: !settings.liveChatEnabled })
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                        settings.liveChatEnabled
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                          : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                      }`}
+                    >
+                      {settings.liveChatEnabled ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                  </div>
                 </div>
               </section>
             </div>
@@ -961,6 +1005,31 @@ export default function AdminPortalPage() {
                     placeholder="Contoh: Turnamen komunitas dimulai Sabtu pukul 20.00 WIB."
                     className="w-full px-3 py-2 rounded-lg bg-black/35 border border-white/15 text-xs"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex items-center justify-between gap-2 rounded-xl bg-black/25 border border-white/10 px-3.5 py-2.5 cursor-pointer">
+                    <span className="text-xs font-semibold text-white">Mode Menonton Publik</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.spectateEnabled}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, spectateEnabled: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-500"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 rounded-xl bg-black/25 border border-white/10 px-3.5 py-2.5 cursor-pointer">
+                    <span className="text-xs font-semibold text-white">Live Chat Publik</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.liveChatEnabled}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, liveChatEnabled: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-500"
+                    />
+                  </label>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">

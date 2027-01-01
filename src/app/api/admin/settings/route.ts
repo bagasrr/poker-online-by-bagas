@@ -43,6 +43,14 @@ export async function PATCH(request: Request): Promise<Response> {
       typeof body.maintenanceMode === 'boolean'
         ? body.maintenanceMode
         : current.maintenanceMode;
+    const spectateEnabled =
+      typeof body.spectateEnabled === 'boolean'
+        ? body.spectateEnabled
+        : current.spectateEnabled;
+    const liveChatEnabled =
+      typeof body.liveChatEnabled === 'boolean'
+        ? body.liveChatEnabled
+        : current.liveChatEnabled;
 
     const rawGames =
       body.enabledGames && typeof body.enabledGames === 'object'
@@ -67,6 +75,8 @@ export async function PATCH(request: Request): Promise<Response> {
       announcement_text: announcementText,
       announcement_enabled: announcementEnabled,
       maintenance_mode: maintenanceMode,
+      spectate_enabled: spectateEnabled,
+      live_chat_enabled: liveChatEnabled,
       enabled_games: enabledGames,
       updated_at: nowIso,
     });
@@ -85,6 +95,8 @@ export async function PATCH(request: Request): Promise<Response> {
         announcementText,
         announcementEnabled,
         maintenanceMode,
+        spectateEnabled,
+        liveChatEnabled,
         enabledGames,
         updatedAt: nowIso,
       },

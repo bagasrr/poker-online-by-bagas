@@ -547,3 +547,95 @@ export function sanitizeRoomForPlayer(
     lastActionText: room.lastActionText,
   };
 }
+
+/**
+ * Strictly sanitized read-only room snapshot for public room spectators.
+ * NEVER leaks any player's private hand during gameplay (even when APP_MODE=dev).
+ * Cards are only revealed after round end (`status === 'finished'`).
+ */
+export function sanitizeRoomForSpectator(
+  room: RoomState,
+  now = Date.now(),
+): SanitizedRoomState {
+  const passedSet = new Set(room.passedSeats);
+  const readySet = new Set(room.rematchReadyIds);
+  const hideHandsForIntro =
+    room.status === 'starting' &&
+    room.countdownEndsAt !== null &&
+    now < room.countdownEndsAt + SHUFFLE_MS;
+  const revealHands = !hideHandsForIntro && room.status === 'finished';
+  const winner = room.winnerId ? room.players.find((p) => p.id === room.winnerId) : undefined;
+  const isDomino = room.gameType === 'domino-gaple';
+
+  return {
+    roomCode: room.roomCode,
+    gameType: room.gameType,
+    isPublic: Boolean(room.isPublic),
+    isSpectator: true,
+    roomTheme: room.roomTheme ?? 'classic-green',
+    hostIsVip: Boolean(room.hostIsVip),
+    appMode: 'prod',
+    canToggleMode: false,
+    status: room.status,
+    version: room.version,
+    turnTimerSeconds: room.turnTimerSeconds,
+    roundNumber: room.roundNumber,
+    myPlayerId: '',
+    mySeatIndex: -1,
+    myHand: [],
+    ...(isDomino
+      ? {
+          myDominoHand: [],
+          domino: room.domino ?? {
+            chain: [],
+            leftEnd: null,
+            rightEnd: null,
+            consecutivePasses: 0,
+          },
+        }
+      : {}),
+    myFinishRank: null,
+    players: [...room.players]
+      .sort((a, b) => a.seatIndex - b.seatIndex)
+      .map((p) => {
+        const rankIdx = room.finishOrder.indexOf(p.id);
+        const handLen = isDomino ? (p.dominoHand?.length ?? 0) : p.hand.length;
+        return {
+          id: p.id,
+          nickname: p.nickname,
+          avatar: p.avatar ? sanitizeAvatarId(p.avatar) : defaultAvatarForSeat(p.seatIndex),
+          ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
+          ...(p.isVip ? { isVip: true } : {}),
+          ...(p.equippedBombFx && p.equippedBombFx !== 'default'
+            ? { equippedBombFx: p.equippedBombFx }
+            : {}),
+          seatIndex: p.seatIndex,
+          isHost: p.isHost,
+          ...(p.isBot ? { isBot: true } : {}),
+          isConnected: p.isConnected,
+          cardCount: hideHandsForIntro ? 0 : handLen,
+          hasPassed: passedSet.has(p.seatIndex),
+          ...(rankIdx >= 0 ? { finishRank: rankIdx + 1 } : {}),
+          ...(readySet.has(p.id) ? { readyForRematch: true } : {}),
+          ...(revealHands && !isDomino ? { revealedHand: sortCardsByRank(p.hand) } : {}),
+          ...(revealHands && isDomino
+            ? { revealedDominoHand: [...(p.dominoHand ?? [])] }
+            : {}),
+        };
+      }),
+    currentTurnSeat: room.currentTurnSeat,
+    turnExpiresAt: room.turnExpiresAt,
+    countdownEndsAt: room.countdownEndsAt,
+    serverNow: now,
+    mustIncludeThreeDiamond: room.mustIncludeThreeDiamond,
+    isFreeTurn: room.isFreeTurn,
+    lastPlay: room.lastPlay ? toSanitizedLastPlay(room.lastPlay) : null,
+    tablePile: room.tablePile.map(toSanitizedLastPlay),
+    finishOrder: room.finishOrder,
+    winnerId: room.winnerId,
+    winnerNickname: winner?.nickname ?? null,
+    winnerSeat: room.winnerSeat,
+    lastRoundUsedPreviousWinner: room.lastRoundUsedPreviousWinner,
+    lastActionText: room.lastActionText,
+  };
+}

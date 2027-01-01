@@ -1,5 +1,11 @@
+import { getAuthenticatedUser } from '@/lib/account/server';
+import { getSiteSettings } from '@/lib/cms/server';
 import { getAppMode } from '@/lib/config/appMode';
-import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
+import { isServerLoginRequired } from '@/lib/config/authFlags';
+import {
+  sanitizeRoomForPlayer,
+  sanitizeRoomForSpectator,
+} from '@/lib/games/capsa-banting/engine';
 import { MAX_PLAYERS } from '@/lib/games/capsa-banting/types';
 import { getRoom, jsonNoStore } from '@/lib/rooms/store';
 
@@ -23,6 +29,33 @@ export async function GET(
     const me = playerToken ? room.players.find((p) => p.token === playerToken) : undefined;
 
     if (!me) {
+      const wantSpectate = new URL(request.url).searchParams.get('spectate') === '1';
+      const settings = await getSiteSettings();
+      const canSpectate = Boolean(room.isPublic && settings.spectateEnabled);
+
+      if (wantSpectate) {
+        if (!canSpectate) {
+          return jsonNoStore(
+            { error: 'Mode menonton tidak tersedia untuk ruangan ini.' },
+            403,
+          );
+        }
+        if (isServerLoginRequired()) {
+          const authUser = await getAuthenticatedUser(request);
+          if (!authUser) {
+            return jsonNoStore(
+              { error: 'Silakan masuk dengan akun Google terlebih dahulu untuk menonton ruangan publik.' },
+              401,
+            );
+          }
+        }
+        return jsonNoStore({
+          joined: false,
+          spectating: true,
+          state: sanitizeRoomForSpectator(room, Date.now()),
+        });
+      }
+
       // Public preview only for invite-link landing page — zero hands or private tokens exposed.
       return jsonNoStore({
         joined: false,
@@ -31,6 +64,8 @@ export async function GET(
         playerCount: room.players.length,
         maxPlayers: MAX_PLAYERS,
         status: room.status,
+        isPublic: Boolean(room.isPublic),
+        canSpectate,
       });
     }
 

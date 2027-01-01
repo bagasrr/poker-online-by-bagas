@@ -166,6 +166,7 @@ export interface SanitizedRoomState {
   roomCode: string;
   gameType: GameType;
   isPublic: boolean;
+  isSpectator?: boolean;
   roomTheme: TableThemeId;
   hostIsVip: boolean;
   appMode: AppMode;
@@ -207,7 +208,23 @@ export interface PublicRoomSummary {
   maxPlayers: number;
   turnTimerSeconds: TurnTimerOption;
   status: RoomStatus;
+  canSpectate?: boolean;
   createdAt: number;
+}
+
+export interface RoomChatEvent {
+  id: string;
+  senderName: string;
+  senderRole: 'viewer' | 'player';
+  senderIsVip?: boolean;
+  type: 'text' | 'sticker';
+  text?: string;
+  stickerId?: string;
+  stickerLabel?: string;
+  stickerEmoji?: string;
+  stickerImageUrl?: string | null;
+  stickerTone?: string;
+  sentAt: number;
 }
 
 export const SUIT_ORDER: Record<Suit, number> = {
