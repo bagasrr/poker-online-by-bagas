@@ -4,8 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CloudGameStats, UserProfile } from '@/lib/account/server';
 import { type AuthFeatureFlags, getAuthFeatureFlags } from '@/lib/config/authFlags';
 import { resolveUiError } from '@/lib/errors/catalog';
-import type { AvatarId } from '@/lib/social/catalog';
-import { getGameStats, resetGameStats } from '@/lib/storage/localStats';
+import { type AvatarId, MAX_FAVORITE_EMOTES } from '@/lib/social/catalog';
+import {
+  getFavoriteEmoteIds,
+  getGameStats,
+  resetGameStats,
+  saveFavoriteEmoteIds,
+} from '@/lib/storage/localStats';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export interface UseAuthReturn {
@@ -28,7 +33,9 @@ export interface UseAuthReturn {
     displayName?: string;
     avatarPreset?: AvatarId;
     avatarUrl?: null;
+    favoriteEmotes?: string[];
   }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  toggleFavoriteEmote: (emoteId: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   uploadAvatar: (file: File) => Promise<{ ok: true } | { ok: false; error: string }>;
   claimDaily: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   claimQuest: (questId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
@@ -46,6 +53,7 @@ export function useAuth(): UseAuthReturn {
   const [cloudStats, setCloudStats] = useState<CloudGameStats | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const autoSyncAttemptedRef = useRef(false);
+  const favSyncAttemptedRef = useRef(false);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -84,6 +92,35 @@ export function useAuth(): UseAuthReturn {
           setProfile(data.profile);
           if (typeof document !== 'undefined') {
             document.documentElement.dataset.theme = data.profile.equippedTheme;
+          }
+          if (data.profile.favoriteEmotes.length > 0) {
+            saveFavoriteEmoteIds(data.profile.favoriteEmotes);
+          } else if (!favSyncAttemptedRef.current) {
+            const localFavs = getFavoriteEmoteIds();
+            if (localFavs.length > 0) {
+              favSyncAttemptedRef.current = true;
+              void fetch('/api/profile', {
+                method: 'PATCH',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ favoriteEmotes: localFavs }),
+              })
+                .then(async (favRes) => {
+                  if (!favRes.ok) return;
+                  const favData = (await favRes.json().catch(() => ({}))) as {
+                    profile?: UserProfile;
+                  };
+                  if (favData.profile) {
+                    setProfile(favData.profile);
+                    saveFavoriteEmoteIds(favData.profile.favoriteEmotes);
+                  }
+                })
+                .catch(() => {
+                  favSyncAttemptedRef.current = false;
+                });
+            }
           }
         }
         if (data.stats) setCloudStats(data.stats);
@@ -287,6 +324,7 @@ export function useAuth(): UseAuthReturn {
       displayName?: string;
       avatarPreset?: AvatarId;
       avatarUrl?: null;
+      favoriteEmotes?: string[];
     }): Promise<{ ok: true } | { ok: false; error: string }> => {
       if (!accessToken) {
         return { ok: false, error: 'Silakan masuk ke akun terlebih dahulu.' };
@@ -314,6 +352,50 @@ export function useAuth(): UseAuthReturn {
       }
     },
     [accessToken],
+  );
+
+  const toggleFavoriteEmote = useCallback(
+    async (emoteId: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const clean = emoteId.trim();
+      if (!clean) return { ok: false, error: 'Stiker tidak dikenal.' };
+      if (!accessToken || !profile) {
+        return { ok: false, error: 'Silakan masuk ke akun terlebih dahulu.' };
+      }
+      const prev = profile.favoriteEmotes;
+      const next = prev.includes(clean)
+        ? prev.filter((id) => id !== clean)
+        : [clean, ...prev].slice(0, MAX_FAVORITE_EMOTES);
+      // Optimistic update so star pinning feels instant while persisting to Supabase DB
+      setProfile((cur) => (cur ? { ...cur, favoriteEmotes: next } : cur));
+      saveFavoriteEmoteIds(next);
+      try {
+        const res = await fetch('/api/profile', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ favoriteEmotes: next }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfile;
+          error?: string;
+        };
+        if (!res.ok || !data.profile) {
+          setProfile((cur) => (cur ? { ...cur, favoriteEmotes: prev } : cur));
+          saveFavoriteEmoteIds(prev);
+          return { ok: false, error: resolveUiError(data, 'INTERNAL_ERROR') };
+        }
+        setProfile(data.profile);
+        saveFavoriteEmoteIds(data.profile.favoriteEmotes);
+        return { ok: true };
+      } catch {
+        setProfile((cur) => (cur ? { ...cur, favoriteEmotes: prev } : cur));
+        saveFavoriteEmoteIds(prev);
+        return { ok: false, error: 'Koneksi bermasalah saat menyimpan favorit.' };
+      }
+    },
+    [accessToken, profile],
   );
 
   const uploadAvatar = useCallback(
@@ -447,6 +529,7 @@ export function useAuth(): UseAuthReturn {
     setCloudStats(null);
     setAuthError(null);
     autoSyncAttemptedRef.current = false;
+    favSyncAttemptedRef.current = false;
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = 'classic-green';
     }
@@ -466,6 +549,7 @@ export function useAuth(): UseAuthReturn {
     signInWithGoogle,
     signInWithGoogleIdToken,
     updateProfile,
+    toggleFavoriteEmote,
     uploadAvatar,
     claimDaily,
     claimQuest,

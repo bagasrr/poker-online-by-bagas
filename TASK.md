@@ -270,6 +270,7 @@
 
 ### Phase 10 — Perbaikan Bubble Emote Desktop/Mobile, Tab `Terbuka`/`Terkunci` & Pin Favorit
 - [x] **10.1** Perbaiki error emote ditelan senyap (`useRoom.ts`), posisikan bubble di atas avatar (`GameTable.tsx` & `DominoTable.tsx`), fallback CMS defensif, dan buat `EmotePicker.tsx` reusable dengan tab `Terbuka`/`Terkunci` + pin favorit ke paling atas (`localStorage`)
+- [x] **10.2** Simpan daftar stiker favorit ke Supabase DB (`public.profiles.favorite_emotes text[]`) via `GET/PATCH /api/profile` dengan update optimistik di `useAuth` & sinkron lintas perangkat + rilis `v1.2.0`
 
 ### Backlog Lanjutan
 - [ ] **Pending (Privat)** Validasi minimum FeltCoins untuk Meja Privat (saat ini di-bypass agar mabar bareng teman tetap bebas; evaluasi ulang saat monetisasi penuh)

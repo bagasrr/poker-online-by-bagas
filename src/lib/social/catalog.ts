@@ -154,6 +154,24 @@ export function getEmoteMeta(id: string): EmoteMeta | null {
   return EMOTE_MAP.get(id) ?? null;
 }
 
+export const MAX_FAVORITE_EMOTES = 50;
+const FAVORITE_EMOTE_ID_RE = /^[a-z0-9_-]{1,48}$/i;
+
+export function sanitizeFavoriteEmotes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim();
+    if (!FAVORITE_EMOTE_ID_RE.test(clean) || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= MAX_FAVORITE_EMOTES) break;
+  }
+  return out;
+}
+
 export type StickerProfileAccess = {
   isVip?: boolean;
   inventory?: readonly string[];

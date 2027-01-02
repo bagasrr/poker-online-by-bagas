@@ -5,8 +5,10 @@ import {
   defaultAvatarForSeat,
   isStickerUnlockedForProfile,
   isValidEmoteId,
+  MAX_FAVORITE_EMOTES,
   partitionAndSortStickers,
   sanitizeAvatarId,
+  sanitizeFavoriteEmotes,
 } from '../catalog';
 
 describe('social avatar & emote catalog', () => {
@@ -76,5 +78,17 @@ describe('social avatar & emote catalog', () => {
     const result = partitionAndSortStickers(list, null, ['santai', 'sultan', 'ngakak']);
     expect(result.unlocked.map((s) => s.id)).toEqual(['santai', 'ngakak', 'bomb']);
     expect(result.locked.map((s) => s.id)).toEqual(['sultan', 'panik']);
+  });
+
+  it('sanitizes favorite emote lists (dedup, invalid filter, max cap)', () => {
+    expect(sanitizeFavoriteEmotes('bad')).toEqual([]);
+    expect(
+      sanitizeFavoriteEmotes([' santai ', 'ngakak', 'santai', 123, '', 'bad id!', 'ok_1-2']),
+    ).toEqual(['santai', 'ngakak', 'ok_1-2']);
+    const many = Array.from({ length: 65 }, (_, i) => `emote_${i}`);
+    const capped = sanitizeFavoriteEmotes(many);
+    expect(capped).toHaveLength(MAX_FAVORITE_EMOTES);
+    expect(capped[0]).toBe('emote_0');
+    expect(capped[MAX_FAVORITE_EMOTES - 1]).toBe(`emote_${MAX_FAVORITE_EMOTES - 1}`);
   });
 });

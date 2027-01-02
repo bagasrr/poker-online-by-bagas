@@ -54,6 +54,7 @@ interface DominoTableProps {
   onPlayTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
   onPass: () => Promise<boolean>;
   onSendEmote: (emoteId: string) => Promise<boolean>;
+  onToggleFavoriteEmote?: (emoteId: string) => void | Promise<void>;
   onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
   onUpdateVisibility: (isPublic: boolean) => Promise<void>;
   onKick: (playerId: string) => Promise<void>;
@@ -164,6 +165,7 @@ export function DominoTable({
   onPlayTile,
   onPass,
   onSendEmote,
+  onToggleFavoriteEmote,
   onUpdateTimer,
   onUpdateVisibility,
   onKick,
@@ -885,6 +887,7 @@ export function DominoTable({
                     setEmoteOpen(false);
                     void onSendEmote(em.id);
                   }}
+                  onToggleFavorite={onToggleFavoriteEmote}
                   className="absolute bottom-11 right-0 z-50 w-[276px] sm:w-[308px] rounded-2xl panel-card p-2.5 shadow-2xl"
                 />
               )}

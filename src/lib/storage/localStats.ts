@@ -1,5 +1,10 @@
 import type { GameType } from '@/lib/games/capsa-banting/types';
-import { type AvatarId, DEFAULT_AVATAR_ID, sanitizeAvatarId } from '@/lib/social/catalog';
+import {
+  type AvatarId,
+  DEFAULT_AVATAR_ID,
+  sanitizeAvatarId,
+  sanitizeFavoriteEmotes,
+} from '@/lib/social/catalog';
 
 export interface GameStats {
   gamesPlayed: number;
@@ -203,9 +208,8 @@ export function clearRoomSession(roomCode: string): void {
   }
 }
 
-// ponytail: favorite emote order lives in browser localStorage; sync to profiles JSONB only if cross-device sync is requested.
+// Guest fallback + instant local mirror for favorite emote order (synced to public.profiles.favorite_emotes when signed in).
 const FAVORITE_EMOTES_KEY = 'poker_online_fav_emotes_v1';
-const MAX_FAVORITE_EMOTES = 50;
 export const FAVORITE_EMOTES_EVENT = 'feltcrew:fav-emotes-changed';
 
 export function getFavoriteEmoteIds(): string[] {
@@ -213,12 +217,22 @@ export function getFavoriteEmoteIds(): string[] {
   try {
     const raw = window.localStorage.getItem(FAVORITE_EMOTES_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+    return sanitizeFavoriteEmotes(JSON.parse(raw));
   } catch {
     return [];
   }
+}
+
+export function saveFavoriteEmoteIds(ids: readonly string[]): string[] {
+  const clean = sanitizeFavoriteEmotes(ids);
+  if (typeof window === 'undefined') return clean;
+  try {
+    window.localStorage.setItem(FAVORITE_EMOTES_KEY, JSON.stringify(clean));
+    window.dispatchEvent(new Event(FAVORITE_EMOTES_EVENT));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return clean;
 }
 
 export function toggleFavoriteEmoteId(emoteId: string): string[] {
@@ -227,12 +241,6 @@ export function toggleFavoriteEmoteId(emoteId: string): string[] {
   const current = getFavoriteEmoteIds();
   const next = current.includes(clean)
     ? current.filter((id) => id !== clean)
-    : [clean, ...current].slice(0, MAX_FAVORITE_EMOTES);
-  try {
-    window.localStorage.setItem(FAVORITE_EMOTES_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event(FAVORITE_EMOTES_EVENT));
-  } catch {
-    // Ignore storage quota errors
-  }
-  return next;
+    : [clean, ...current];
+  return saveFavoriteEmoteIds(next);
 }

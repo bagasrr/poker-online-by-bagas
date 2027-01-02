@@ -328,6 +328,7 @@ function RoomPageContent({ code }: { code: string }) {
             onPlayTile={room.playDominoTile}
             onPass={room.passTurn}
             onSendEmote={room.sendEmote}
+            onToggleFavoriteEmote={(id) => void auth.toggleFavoriteEmote(id)}
             onUpdateTimer={room.updateTimer}
             onUpdateVisibility={room.updateVisibility}
             onKick={room.kickPlayer}
@@ -373,6 +374,7 @@ function RoomPageContent({ code }: { code: string }) {
           onPlay={room.playCards}
           onPass={room.passTurn}
           onSendEmote={room.sendEmote}
+          onToggleFavoriteEmote={(id) => void auth.toggleFavoriteEmote(id)}
           onLeave={handleLeave}
           onNotify={room.showNotice}
           onModeChanged={() => void room.refresh()}
@@ -387,6 +389,7 @@ function RoomPageContent({ code }: { code: string }) {
           isSpectator={isSpectator}
           onSendText={(text) => room.sendChatText(text, nickname || 'Penonton')}
           onSendSticker={(stickerId) => room.sendChatSticker(stickerId, nickname || 'Penonton')}
+          onToggleFavoriteEmote={(id) => void auth.toggleFavoriteEmote(id)}
         />
       )}
     </>

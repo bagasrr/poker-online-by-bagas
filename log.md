@@ -775,3 +775,20 @@
     - Big Two Mobile: picker `width: 280` di dalam `360px`, `footerZ: 50 > chatZ: 40`, bubble `{ x: 133, y: 574.5, width: 93, height: 26.5 }`.
     - Domino Gaple Desktop & Mobile: bubble terlihat dan utuh di dalam viewport (`desktop`: `x: 1005.8, y: 255`; `mobile`: `x: 157.6, y: 620.6`).
 - **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).
+
+---
+
+## 2027-01-02 — Phase 10B: Favorit Stiker di Supabase DB + Rilis `v1.2.0`
+
+- **Permintaan Eksplisit User:** Simpan stiker favorit di database Supabase, push ke Git, merge ke `master`, lalu tagging agar terdeploy ke Vercel.
+- **Migrasi DB Supabase Produksi (`hpnxuevtsqcwmkrzmmxb`):**
+  - `supabase/migrations/20270102100513_phase10b_favorite_emotes.sql` diterapkan via `supabase db push --remote --yes`: menambah `favorite_emotes text[] NOT NULL DEFAULT '{}'::text[]` + constraint `profiles_favorite_emotes_max_50` (`cardinality <= 50`) pada `public.profiles` (tetap RLS ketat `service_role` only). `supabase migration list --remote` menunjukkan 13/13 migrasi sinkron.
+- **Implementasi:**
+  - `src/lib/social/catalog.ts` & `__tests__/catalog.test.ts`: `MAX_FAVORITE_EMOTES = 50` & `sanitizeFavoriteEmotes`.
+  - `src/lib/account/server.ts` & `src/app/api/profile/route.ts`: ekspos `favoriteEmotes` pada `GET /api/profile` dan terima validasi array + simpan ke `public.profiles.favorite_emotes` pada `PATCH /api/profile`.
+  - `src/lib/storage/localStats.ts`, `src/hooks/useAuth.ts`, `src/components/EmotePicker.tsx`, `GameTable.tsx`, `DominoTable.tsx`, `LiveChatPanel.tsx`, `src/app/room/[code]/page.tsx`: `toggleFavoriteEmote` optimistik dengan cermin `localStorage` & auto-sync satu kali favorit tamu saat login.
+  - `docs/contracts/api-and-realtime.md`: dokumentasi Bagian 16.
+- **Verifikasi:**
+  - `npm run test` (**88/88 passed**, 18 file), `typecheck` (0 error), `lint` (0 warning), `graphify update .` (`1054 nodes, 3127 edges, 67 communities`).
+  - `next build` terisolasi (exit 0) + `PATCH /api/profile` tanpa JWT `401` + smoke test Playwright Big Two & Domino Desktop/Mobile lolos semua (`0` console/page error).
+- **Rilis Git:** Commit di `development`, push `origin/development`, merge ke `master`, push `origin/master`, tag `v1.2.0` untuk trigger deploy Vercel.

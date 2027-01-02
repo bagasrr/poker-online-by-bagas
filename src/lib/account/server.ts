@@ -17,7 +17,12 @@ import {
   sanitizeTableTheme,
   type TableThemeId,
 } from '@/lib/shop/catalog';
-import { type AvatarId, DEFAULT_AVATAR_ID, sanitizeAvatarId } from '@/lib/social/catalog';
+import {
+  type AvatarId,
+  DEFAULT_AVATAR_ID,
+  sanitizeAvatarId,
+  sanitizeFavoriteEmotes,
+} from '@/lib/social/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
 export interface AuthenticatedUser {
@@ -48,6 +53,7 @@ export interface UserProfile {
   bannedReason: string | null;
   bannedAt: string | null;
   adRefills: AdRefillState;
+  favoriteEmotes: string[];
   inventory: string[];
 }
 
@@ -94,7 +100,7 @@ export interface LeaderboardEntry {
 
 const MAX_RECORDED_ROUNDS = 50;
 const PROFILE_SELECT =
-  'user_id, display_name, avatar_preset, avatar_url, migrated_local_stats, role, is_lifetime_vip, coins, rank_points, streak_days, last_daily_claim_at, daily_quests, equipped_theme, equipped_bomb_fx, club_pass_until, is_banned, banned_reason, banned_at, ad_refills';
+  'user_id, display_name, avatar_preset, avatar_url, migrated_local_stats, role, is_lifetime_vip, coins, rank_points, streak_days, last_daily_claim_at, daily_quests, equipped_theme, equipped_bomb_fx, club_pass_until, is_banned, banned_reason, banned_at, ad_refills, favorite_emotes';
 
 /**
  * Pure guard that blocks banned users across player/social/shop APIs.
@@ -201,6 +207,7 @@ function mapProfileRow(
     bannedReason: typeof row.banned_reason === 'string' ? row.banned_reason : null,
     bannedAt: typeof row.banned_at === 'string' ? row.banned_at : null,
     adRefills: normalizeAdRefills(row.ad_refills, todayKey),
+    favoriteEmotes: sanitizeFavoriteEmotes(row.favorite_emotes),
     inventory,
   };
 }

@@ -5,7 +5,7 @@ import {
   getUserStats,
 } from '@/lib/account/server';
 import { jsonNoStore, validateNickname } from '@/lib/rooms/store';
-import { sanitizeAvatarId } from '@/lib/social/catalog';
+import { sanitizeAvatarId, sanitizeFavoriteEmotes } from '@/lib/social/catalog';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -71,12 +71,21 @@ export async function PATCH(request: Request): Promise<Response> {
     // Allow explicitly clearing custom uploaded avatar back to preset (null)
     const avatarUrl = body.avatarUrl === null ? null : current.avatarUrl;
 
+    let favoriteEmotes = current.favoriteEmotes;
+    if (body.favoriteEmotes !== undefined) {
+      if (!Array.isArray(body.favoriteEmotes)) {
+        return jsonNoStore({ error: 'Daftar stiker favorit tidak valid.' }, 400);
+      }
+      favoriteEmotes = sanitizeFavoriteEmotes(body.favoriteEmotes);
+    }
+
     const { error } = await supabase
       .from('profiles')
       .update({
         display_name: displayName,
         avatar_preset: avatarPreset,
         avatar_url: avatarUrl,
+        favorite_emotes: favoriteEmotes,
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', user.id);
@@ -92,6 +101,7 @@ export async function PATCH(request: Request): Promise<Response> {
         displayName,
         avatarPreset,
         avatarUrl,
+        favoriteEmotes,
       },
     });
   } catch (err) {

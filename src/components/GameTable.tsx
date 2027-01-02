@@ -78,6 +78,7 @@ interface GameTableProps {
   onPlay: (cards: Card[]) => Promise<boolean>;
   onPass: () => Promise<boolean>;
   onSendEmote: (emoteId: string) => Promise<boolean>;
+  onToggleFavoriteEmote?: (emoteId: string) => void | Promise<void>;
   onLeave: () => Promise<void>;
   onNotify: (msg: string) => void;
   onModeChanged?: () => void;
@@ -708,6 +709,7 @@ export function GameTable({
   onPlay,
   onPass,
   onSendEmote,
+  onToggleFavoriteEmote,
   onLeave,
   onNotify,
   onModeChanged,
@@ -1053,6 +1055,7 @@ export function GameTable({
           profile={profile}
           disabled={emoteCooldown}
           onSelect={(item, unlocked) => void handleSendEmote(item, unlocked)}
+          onToggleFavorite={onToggleFavoriteEmote}
           className={`absolute bottom-full ${align === 'left' ? 'left-0' : 'right-0'} mb-2 z-50 panel-card rounded-2xl p-2.5 shadow-2xl w-[280px] sm:w-[312px]`}
         />
       )}

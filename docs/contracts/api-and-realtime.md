@@ -317,3 +317,14 @@ export interface SanitizedRoomState {
     }
     ```
   - Client memetakan error melalui `resolveUiError(payload, fallbackCode)` dan memblokir bocoran stack trace / jargon DB.
+
+---
+
+## 16. Pembaruan Fase 10B (Favorit Stiker di Supabase DB)
+
+- **Migrasi DB Supabase (`20270102100513_phase10b_favorite_emotes.sql`):**
+  - Menambah kolom `favorite_emotes text[] not null default '{}'::text[]` pada `public.profiles` dengan constraint `profiles_favorite_emotes_max_50` (`cardinality(favorite_emotes) <= 50`), tetap terlindungi RLS ketat (`service_role` only).
+- **Endpoint `GET /api/profile` & `PATCH /api/profile`:**
+  - Respons `profile` kini menyertakan `favoriteEmotes: string[]`.
+  - `PATCH /api/profile` menerima opsional `favoriteEmotes?: string[]`, memvalidasi tipe array (`400` bila tidak valid), men-sanitasi (`sanitizeFavoriteEmotes`: `[a-z0-9_-]{1,48}`, dedup menjaga urutan, maks `50`), menyimpan ke `public.profiles.favorite_emotes`, dan mengembalikan `profile` terbaru.
+  - Client (`useAuth.ts`) melakukan update optimistik dengan cermin `localStorage` + auto-sync satu kali jika pengguna sempat menyematkan favorit saat menjadi tamu sebelum login.

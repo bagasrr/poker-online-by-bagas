@@ -21,6 +21,7 @@ interface LiveChatPanelProps {
   isSpectator?: boolean;
   onSendText: (text: string) => Promise<boolean>;
   onSendSticker: (stickerId: string) => Promise<boolean>;
+  onToggleFavoriteEmote?: (emoteId: string) => void | Promise<void>;
 }
 
 export function LiveChatPanel({
@@ -30,6 +31,7 @@ export function LiveChatPanel({
   isSpectator = false,
   onSendText,
   onSendSticker,
+  onToggleFavoriteEmote,
 }: LiveChatPanelProps) {
   const [open, setOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
@@ -205,6 +207,7 @@ export function LiveChatPanel({
               disabled={sending}
               testIdPrefix="chat-sticker"
               onSelect={(st) => void handleStickerClick(st)}
+              onToggleFavorite={onToggleFavoriteEmote}
               className="border-t border-white/10 bg-[#061510] p-2.5 shrink-0"
             />
           )}

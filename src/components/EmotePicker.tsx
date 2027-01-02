@@ -17,6 +17,7 @@ interface EmotePickerProps {
   profile?: UserProfile | null;
   disabled?: boolean;
   onSelect: (sticker: CmsSticker, unlocked: boolean) => void;
+  onToggleFavorite?: (emoteId: string) => void | Promise<void>;
   testIdPrefix?: string;
   className?: string;
 }
@@ -26,15 +27,16 @@ export function EmotePicker({
   profile = null,
   disabled = false,
   onSelect,
+  onToggleFavorite,
   testIdPrefix = 'emote',
   className = '',
 }: EmotePickerProps) {
   const [activeTab, setActiveTab] = useState<'unlocked' | 'locked'>('unlocked');
   // Picker only mounts on client click, so lazy init avoids a 1-frame unsorted flash after reload.
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => getFavoriteEmoteIds());
+  const [localFavoriteIds, setLocalFavoriteIds] = useState<string[]>(() => getFavoriteEmoteIds());
 
   useEffect(() => {
-    const sync = () => setFavoriteIds(getFavoriteEmoteIds());
+    const sync = () => setLocalFavoriteIds(getFavoriteEmoteIds());
     sync();
     window.addEventListener(FAVORITE_EMOTES_EVENT, sync);
     window.addEventListener('storage', sync);
@@ -43,6 +45,8 @@ export function EmotePicker({
       window.removeEventListener('storage', sync);
     };
   }, []);
+
+  const favoriteIds = profile ? profile.favoriteEmotes : localFavoriteIds;
 
   const normalizedStickers = useMemo<CmsSticker[]>(
     () =>
@@ -71,7 +75,11 @@ export function EmotePicker({
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
   const handleToggleFavorite = (emoteId: string) => {
-    setFavoriteIds(toggleFavoriteEmoteId(emoteId));
+    if (profile && onToggleFavorite) {
+      void onToggleFavorite(emoteId);
+      return;
+    }
+    setLocalFavoriteIds(toggleFavoriteEmoteId(emoteId));
   };
 
   return (
