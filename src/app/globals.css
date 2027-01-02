@@ -630,6 +630,42 @@ body {
   animation: flap-roll 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes chart-line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.anim-chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chart-line-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes chart-dot-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.anim-chart-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-dot-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-countdown-pop,
   .anim-shuffle-left,
@@ -656,7 +692,11 @@ body {
   .anim-emote-pop,
   .anim-modal-pop,
   .anim-coin-burst,
-  .anim-flap-roll {
+  .anim-flap-roll,
+  .anim-chart-line,
+  .anim-chart-dot {
     animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 }

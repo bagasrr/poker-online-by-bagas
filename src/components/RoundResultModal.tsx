@@ -11,6 +11,7 @@ import { shareOrDownloadResultCard } from '@/lib/social/shareCard';
 import { getGameStats } from '@/lib/storage/localStats';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayingCard } from './PlayingCard';
+import { SessionRankChart } from './SessionRankChart';
 
 interface RoundResultModalProps {
   state: SanitizedRoomState;
@@ -93,6 +94,7 @@ export function RoundResultModal({
           nickname: p.nickname,
           remainingCards: p.cardCount,
           isMe: p.id === state.myPlayerId,
+          avatar: p.avatar,
         })),
         themeId: activeThemeId,
         themeAssets: matchedThemeItem?.themeAssets,
@@ -200,65 +202,77 @@ export function RoundResultModal({
 
         {tab === 'session' && hasHistory ? (
           <section data-testid="session-stats-panel" className="space-y-3">
-            <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/25">
-              <table className="w-full text-left border-collapse min-w-[340px]">
-                <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-(--text-muted)">
-                    <th className="py-2 px-3">Pemain</th>
-                    {roundHistory.map((h) => (
-                      <th key={h.roundNumber} className="py-2 px-1.5 text-center">
-                        R{h.roundNumber}
-                      </th>
-                    ))}
-                    <th className="py-2 px-3 text-right text-(--accent-gold)">1st</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10 text-xs">
-                  {ordered.map((player) => {
-                    const wins = roundHistory.reduce((acc, h) => {
-                      const st = h.standings.find((s) => s.playerId === player.id);
-                      return acc + (st?.rank === 1 ? 1 : 0);
-                    }, 0);
-                    return (
-                      <tr key={player.id}>
-                        <td className="py-2.5 px-3 font-semibold text-white whitespace-nowrap">
-                          {player.nickname}
-                          {player.id === state.myPlayerId ? ' (Kamu)' : ''}
-                        </td>
-                        {roundHistory.map((h) => {
-                          const st = h.standings.find((s) => s.playerId === player.id);
-                          const r = st?.rank ?? 0;
-                          const label = r === 1 ? '1st' : r === 2 ? '2nd' : r === 3 ? '3rd' : r >= 4 ? 'L' : '-';
-                          const cls =
-                            r === 1
-                              ? 'bg-amber-500/25 text-(--accent-gold)'
-                              : r === 2
-                                ? 'bg-white/10 text-slate-100'
-                                : r === 3
-                                  ? 'bg-amber-900/30 text-amber-200'
-                                  : r >= 4
-                                    ? 'bg-rose-500/20 text-rose-300'
-                                    : 'text-(--text-muted)';
-                          return (
-                            <td key={h.roundNumber} className="py-2 px-1 text-center">
-                              <span className={`inline-block min-w-[26px] px-1 py-0.5 rounded text-[10px] font-extrabold ${cls}`}>
-                                {label}
-                              </span>
-                            </td>
-                          );
-                        })}
-                        <td className="py-2.5 px-3 text-right font-extrabold text-(--accent-gold)">
-                          {wins}×
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {roundHistory.length >= 2 ? (
+              <SessionRankChart
+                key={`chart-${roundHistory.length}`}
+                players={ordered}
+                myPlayerId={state.myPlayerId}
+                roundHistory={roundHistory}
+              />
+            ) : (
+              <div
+                data-testid="session-stats-table"
+                className="overflow-x-auto rounded-xl border border-white/10 bg-black/25"
+              >
+                <table className="w-full text-left border-collapse min-w-[340px]">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-(--text-muted)">
+                      <th className="py-2 px-3">Pemain</th>
+                      {roundHistory.map((h) => (
+                        <th key={h.roundNumber} className="py-2 px-1.5 text-center">
+                          R{h.roundNumber}
+                        </th>
+                      ))}
+                      <th className="py-2 px-3 text-right text-(--accent-gold)">1st</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10 text-xs">
+                    {ordered.map((player) => {
+                      const wins = roundHistory.reduce((acc, h) => {
+                        const st = h.standings.find((s) => s.playerId === player.id);
+                        return acc + (st?.rank === 1 ? 1 : 0);
+                      }, 0);
+                      return (
+                        <tr key={player.id}>
+                          <td className="py-2.5 px-3 font-semibold text-white whitespace-nowrap">
+                            {player.nickname}
+                            {player.id === state.myPlayerId ? ' (Kamu)' : ''}
+                          </td>
+                          {roundHistory.map((h) => {
+                            const st = h.standings.find((s) => s.playerId === player.id);
+                            const r = st?.rank ?? 0;
+                            const label = r === 1 ? '1st' : r === 2 ? '2nd' : r === 3 ? '3rd' : r >= 4 ? 'L' : '-';
+                            const cls =
+                              r === 1
+                                ? 'bg-amber-500/25 text-(--accent-gold)'
+                                : r === 2
+                                  ? 'bg-white/10 text-slate-100'
+                                  : r === 3
+                                    ? 'bg-amber-900/30 text-amber-200'
+                                    : r >= 4
+                                      ? 'bg-rose-500/20 text-rose-300'
+                                      : 'text-(--text-muted)';
+                            return (
+                              <td key={h.roundNumber} className="py-2 px-1 text-center">
+                                <span className={`inline-block min-w-[26px] px-1 py-0.5 rounded text-[10px] font-extrabold ${cls}`}>
+                                  {label}
+                                </span>
+                              </td>
+                            );
+                          })}
+                          <td className="py-2.5 px-3 text-right font-extrabold text-(--accent-gold)">
+                            {wins}×
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
             <p className="text-[11px] text-center text-(--text-muted)">
               Menampilkan hingga 20 ronde terakhir pada sesi meja ini. Ikut disertakan saat klik{' '}
-              <strong className="text-(--text-primary)">Bagikan Hasil</strong>.
+              <strong className="text-(--text-primary)">{MESSAGES.roundResult.shareButton}</strong>.
             </p>
           </section>
         ) : (

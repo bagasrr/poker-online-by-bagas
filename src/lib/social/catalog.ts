@@ -16,18 +16,57 @@ export interface AvatarMeta {
   label: string;
   bg: string;
   ring: string;
+  lineColor: string;
 }
 
 export const AVATAR_LIST: readonly AvatarMeta[] = [
-  { id: 'cat-orange', label: 'Kucing Oren', bg: '#f59e0b', ring: '#fde68a' },
-  { id: 'cat-tuxedo', label: 'Kucing Tuxedo', bg: '#334155', ring: '#cbd5e1' },
-  { id: 'cat-cool', label: 'Kucing Kece', bg: '#7c3aed', ring: '#ddd6fe' },
-  { id: 'shiba', label: 'Shiba', bg: '#ea580c', ring: '#fed7aa' },
-  { id: 'panda', label: 'Panda', bg: '#0f766e', ring: '#99f6e4' },
-  { id: 'fox', label: 'Rubah', bg: '#dc2626', ring: '#fecaca' },
-  { id: 'owl', label: 'Burung Hantu', bg: '#4f46e5', ring: '#c7d2fe' },
-  { id: 'robot', label: 'Robot', bg: '#0284c7', ring: '#bae6fd' },
+  { id: 'cat-orange', label: 'Kucing Oren', bg: '#f59e0b', ring: '#fde68a', lineColor: '#f59e0b' },
+  { id: 'cat-tuxedo', label: 'Kucing Tuxedo', bg: '#334155', ring: '#cbd5e1', lineColor: '#cbd5e1' },
+  { id: 'cat-cool', label: 'Kucing Kece', bg: '#7c3aed', ring: '#ddd6fe', lineColor: '#a78bfa' },
+  { id: 'shiba', label: 'Shiba', bg: '#ea580c', ring: '#fed7aa', lineColor: '#fb923c' },
+  { id: 'panda', label: 'Panda', bg: '#0f766e', ring: '#99f6e4', lineColor: '#2dd4bf' },
+  { id: 'fox', label: 'Rubah', bg: '#dc2626', ring: '#fecaca', lineColor: '#f87171' },
+  { id: 'owl', label: 'Burung Hantu', bg: '#4f46e5', ring: '#c7d2fe', lineColor: '#818cf8' },
+  { id: 'robot', label: 'Robot', bg: '#0284c7', ring: '#bae6fd', lineColor: '#38bdf8' },
 ];
+
+const FALLBACK_CHART_COLORS = [
+  '#34d399',
+  '#f472b6',
+  '#facc15',
+  '#60a5fa',
+  '#fb7185',
+  '#a3e635',
+] as const;
+
+const AVATAR_LINE_COLOR_MAP = new Map<AvatarId, string>(
+  AVATAR_LIST.map((a) => [a.id, a.lineColor]),
+);
+
+/**
+ * Assigns each player a high-contrast line chart color derived from their avatar.
+ * Guarantees distinct colors when two or more players share the same avatar preset.
+ */
+export function assignPlayerChartColors(
+  players: readonly { id: string; avatar?: AvatarId }[],
+): Record<string, string> {
+  const used = new Set<string>();
+  const out: Record<string, string> = {};
+  for (const player of players) {
+    const safeId = sanitizeAvatarId(player.avatar);
+    const preferred = AVATAR_LINE_COLOR_MAP.get(safeId) ?? '#f59e0b';
+    if (!used.has(preferred)) {
+      used.add(preferred);
+      out[player.id] = preferred;
+      continue;
+    }
+    const alt =
+      FALLBACK_CHART_COLORS.find((c) => !used.has(c)) ?? preferred;
+    used.add(alt);
+    out[player.id] = alt;
+  }
+  return out;
+}
 
 export const DEFAULT_AVATAR_ID: AvatarId = 'cat-orange';
 

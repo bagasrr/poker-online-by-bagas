@@ -1,13 +1,14 @@
 import type { PotSettlementSummary } from '@/lib/economy/pot';
 import type { RoomRoundHistoryEntry } from '@/lib/games/capsa-banting/types';
 import type { TableThemeId, ThemeAssets } from '@/lib/shop/catalog';
-import { RANK_BADGE_LABELS } from './catalog';
+import { assignPlayerChartColors, type AvatarId, RANK_BADGE_LABELS } from './catalog';
 
 export interface ShareResultRow {
   rank: number;
   nickname: string;
   remainingCards: number;
   isMe: boolean;
+  avatar?: AvatarId;
 }
 
 export interface ShareCardPayload {
@@ -258,9 +259,9 @@ export async function renderRoundResultCard(payload: ShareCardPayload): Promise<
     y += rowHeight + rowGap;
   }
 
-  // Session round-by-round statistics panel (R1..R10)
+  // Session statistics panel: Line Graph for Round 2+, compact table for Round 1
   if (hasHistory) {
-    const shownRounds = history.slice(-8);
+    const shownRounds = history.slice(-10);
     const panelY = y + 18;
     const panelH = 300;
     ctx.fillStyle = 'rgba(4, 10, 8, 0.72)';
@@ -280,38 +281,122 @@ export async function renderRoundResultCard(payload: ShareCardPayload): Promise<
       panelY + 42,
     );
 
-    // Header columns
-    const colStartX = 365;
-    const colGap = 62;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = pal.textMuted;
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-    shownRounds.forEach((r, idx) => {
-      ctx.fillText(`R${r.roundNumber}`, colStartX + idx * colGap, panelY + 80);
-    });
-    ctx.textAlign = 'right';
-    ctx.fillStyle = pal.accent;
-    ctx.fillText('1st', width - 122, panelY + 80);
+    if (shownRounds.length >= 2) {
+      const topRows = payload.rows.slice(0, 4);
+      const colorMap = assignPlayerChartColors(
+        topRows.map((r) => ({ id: r.nickname, avatar: r.avatar })),
+      );
+      const chartLeft = 205;
+      const chartRight = width - 140;
+      const chartSpan = Math.max(1, chartRight - chartLeft);
+      const yRows = [panelY + 78, panelY + 124, panelY + 170, panelY + 216];
+      const yLabels = ['1st', '2nd', '3rd', 'LOSER'];
 
-    // Player rows
-    let sy = panelY + 116;
-    const names = payload.rows.slice(0, 4).map((r) => r.nickname);
-    for (const nick of names) {
-      let wins = 0;
-      for (const h of history) {
-        const st = h.standings.find((s) => s.nickname === nick);
-        if (st?.rank === 1) wins += 1;
+      // Gridlines + Y-axis labels
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.5;
+      yRows.forEach((ry, i) => {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(chartLeft - 8, ry);
+        ctx.lineTo(chartRight + 10, ry);
+        ctx.stroke();
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = RANK_COLORS[i]!;
+        ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+        ctx.fillText(yLabels[i]!, chartLeft - 18, ry + 6);
+      });
+      ctx.setLineDash([]);
+
+      // X-axis labels
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pal.textMuted;
+      ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+      shownRounds.forEach((r, idx) => {
+        const px = chartLeft + (idx / Math.max(1, shownRounds.length - 1)) * chartSpan;
+        ctx.fillText(`R${r.roundNumber}`, px, panelY + 248);
+      });
+
+      // Avatar-colored Bezier lines + nodes
+      for (const row of topRows) {
+        const lineColor = colorMap[row.nickname] ?? '#f59e0b';
+        const pts: { x: number; y: number }[] = [];
+        shownRounds.forEach((r, idx) => {
+          const st = r.standings.find((s) => s.nickname === row.nickname);
+          if (!st) return;
+          const px = chartLeft + (idx / Math.max(1, shownRounds.length - 1)) * chartSpan;
+          const py = yRows[Math.max(0, Math.min(3, st.rank - 1))]!;
+          pts.push({ x: px, y: py });
+        });
+        if (pts.length === 0) continue;
+
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0]!.x, pts[0]!.y);
+        for (let i = 1; i < pts.length; i += 1) {
+          const prev = pts[i - 1]!;
+          const curr = pts[i]!;
+          const midX = (prev.x + curr.x) / 2;
+          ctx.bezierCurveTo(midX, prev.y, midX, curr.y, curr.x, curr.y);
+        }
+        ctx.stroke();
+
+        pts.forEach((pt, idx) => {
+          const isLast = idx === pts.length - 1;
+          ctx.fillStyle = lineColor;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, isLast ? 8 : 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#071913';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        });
       }
 
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#f6f3e9';
-      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(nick.slice(0, 12), 122, sy + 8);
+      // Compact legend row
+      const legendY = panelY + 280;
+      const colW = (width - 244) / Math.max(1, topRows.length);
+      topRows.forEach((row, idx) => {
+        const lx = 122 + idx * colW;
+        const lineColor = colorMap[row.nickname] ?? '#f59e0b';
+        let wins = 0;
+        for (const h of history) {
+          if (h.standings.find((s) => s.nickname === row.nickname)?.rank === 1) wins += 1;
+        }
+        ctx.fillStyle = lineColor;
+        ctx.beginPath();
+        ctx.arc(lx + 8, legendY - 5, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f6f3e9';
+        ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${row.nickname.slice(0, 10)} (${wins}×)`, lx + 22, legendY);
+      });
+    } else {
+      // Round 1 compact table
+      const colStartX = 480;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pal.textMuted;
+      ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`R${shownRounds[0]!.roundNumber}`, colStartX, panelY + 80);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.accent;
+      ctx.fillText('1st', width - 122, panelY + 80);
 
-      shownRounds.forEach((r, idx) => {
-        const st = r.standings.find((s) => s.nickname === nick);
+      let sy = panelY + 116;
+      const names = payload.rows.slice(0, 4).map((r) => r.nickname);
+      for (const nick of names) {
+        const st = shownRounds[0]!.standings.find((s) => s.nickname === nick);
         const rank = st?.rank ?? 0;
-        const cx = colStartX + idx * colGap;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f6f3e9';
+        ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+        ctx.fillText(nick.slice(0, 16), 122, sy + 8);
+
         ctx.fillStyle =
           rank === 1
             ? 'rgba(229, 196, 83, 0.25)'
@@ -319,21 +404,21 @@ export async function renderRoundResultCard(payload: ShareCardPayload): Promise<
               ? 'rgba(251, 113, 133, 0.2)'
               : 'rgba(255, 255, 255, 0.08)';
         ctx.beginPath();
-        ctx.roundRect(cx - 22, sy - 18, 44, 34, 8);
+        ctx.roundRect(colStartX - 28, sy - 18, 56, 34, 8);
         ctx.fill();
 
         ctx.textAlign = 'center';
         ctx.fillStyle = rank === 0 ? pal.textMuted : RANK_COLORS[Math.min(3, rank - 1)]!;
         ctx.font = '800 18px system-ui, -apple-system, sans-serif';
-        const tag = rank === 1 ? '1' : rank === 2 ? '2' : rank === 3 ? '3' : rank >= 4 ? 'L' : '-';
-        ctx.fillText(tag, cx, sy + 6);
-      });
+        const tag = rank === 1 ? '1st' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : rank >= 4 ? 'L' : '-';
+        ctx.fillText(tag, colStartX, sy + 6);
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pal.accent;
-      ctx.font = '800 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`${wins}×`, width - 122, sy + 8);
-      sy += 48;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = pal.accent;
+        ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${rank === 1 ? 1 : 0}×`, width - 122, sy + 8);
+        sy += 48;
+      }
     }
   }
 

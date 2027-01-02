@@ -6,8 +6,8 @@
     "semantic_hash": ""
   },
   "next.config.ts": {
-    "mtime": 1798873506.7169456,
-    "seen": 1798873523.599623,
+    "mtime": 1798880738.6204734,
+    "seen": 1798881368.274629,
     "ast_hash": "e738533abcab7dfd2ca4024a43c3859a",
     "semantic_hash": ""
   },
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/components/RoundResultModal.tsx": {
-    "mtime": 1798880587.7915165,
-    "seen": 1798880643.1440058,
-    "ast_hash": "e1fbea13127e880f4198be9f1160e89e",
+    "mtime": 1798881349.104865,
+    "seen": 1798881368.2746859,
+    "ast_hash": "b0c594a98a1b3ffa4c36b8a978426713",
     "semantic_hash": ""
   },
   "src/hooks/useRoom.ts": {
@@ -174,8 +174,8 @@
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1798873506.717462,
-    "seen": 1798873523.599741,
+    "mtime": 1798880738.6208956,
+    "seen": 1798881368.2747571,
     "ast_hash": "16896e5c81e66f7ec5164054d9b03cb9",
     "semantic_hash": ""
   },
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798880538.708654,
-    "seen": 1798880643.144078,
-    "ast_hash": "8af100429bfca1df075dddd6bb8492ee",
+    "mtime": 1798881348.553424,
+    "seen": 1798881368.27476,
+    "ast_hash": "9a90e567e70b49ed1c7d13a18b2ab3d3",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798880538.7587802,
-    "seen": 1798880643.144084,
-    "ast_hash": "b6ff99a9bd152028b4485e92ed1c4d64",
+    "mtime": 1798881348.617716,
+    "seen": 1798881368.274766,
+    "ast_hash": "26cbeb076532661cedda5bf1892f3b41",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -276,15 +276,15 @@
     "semantic_hash": ""
   },
   "src/lib/social/__tests__/catalog.test.ts": {
-    "mtime": 1798708336.7948573,
-    "seen": 1798708368.6138968,
-    "ast_hash": "f46f98b7dc276fad9bdbd3c3c7e25336",
+    "mtime": 1798881349.4395385,
+    "seen": 1798881368.2747362,
+    "ast_hash": "c4dca79b926e50414b314f84c4d4e7a1",
     "semantic_hash": ""
   },
   "src/lib/social/catalog.ts": {
-    "mtime": 1798868170.210022,
-    "seen": 1798868203.464639,
-    "ast_hash": "b4f80527c0e647833bcf3d58bc37f548",
+    "mtime": 1798881348.6909912,
+    "seen": 1798881368.274737,
+    "ast_hash": "0347216660b981186971814403d6b064",
     "semantic_hash": ""
   },
   "supabase/migrations/20261231041509_grant_service_role_rooms.sql": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "src/lib/social/shareCard.ts": {
-    "mtime": 1798872264.308593,
-    "seen": 1798872426.347036,
-    "ast_hash": "88692d9ac9f15ddfb6b664edc9757549",
+    "mtime": 1798881349.2560334,
+    "seen": 1798881368.2747378,
+    "ast_hash": "621d27f71bbd5444173d85711d607dd0",
     "semantic_hash": ""
   },
   "supabase/migrations/20270101042153_phase3_economy_history_shop_orders.sql": {
@@ -813,6 +813,12 @@
     "mtime": 1798880538.8311477,
     "seen": 1798880643.144078,
     "ast_hash": "8fb30734c0b7a34df167dd686b533617",
+    "semantic_hash": ""
+  },
+  "src/components/SessionRankChart.tsx": {
+    "mtime": 1798881348.8661594,
+    "seen": 1798881368.274687,
+    "ast_hash": "c2d4ec4c0ea13a2b736554c54ddf008d",
     "semantic_hash": ""
   },
   "package-lock.json": {

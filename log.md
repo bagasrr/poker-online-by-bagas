@@ -734,3 +734,19 @@
     - Mobile `360×800`: Live Chat left (`left: 10`), `chatPanelVsSort: 0`, `chatToggleVsSort: 0`, `chatPanelVsOppStrip: 0`, `overflowX: false`.
     - `RoundResultModal`: `practice-bot-badge` (ikon Robot) `visible: true`, `title`/`aria-label`/`tooltipText`: `"Tercatat di Riwayat, tidak dihitung ke Winrate PvP"`.
 - **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).
+
+
+---
+
+## 2027-01-02 — Phase 9: Grafik Garis Statistik Sesi (Ronde 2+) Berwarna Avatar + Animasi
+
+- **Persetujuan User:** `"oke gas"` untuk mengimplementasikan grafik garis animasi (`SessionRankChart`) untuk Ronde 2+ (Ronde 1 tetap tabel) lengkap dengan warna mengikuti avatar, legenda avatar + nama, dan render grafik pada gambar PNG `Bagikan Hasil`.
+- **Verifikasi Phase 9:**
+  - `npm run test` (**85/85 passed**, 18 file termasuk unit test `assignPlayerChartColors` di `catalog.test.ts`).
+  - `npm run typecheck` (exit 0), `npm run lint` (exit 0, 0 warning), `graphify update .` (`1038 nodes, 3046 edges, 73 communities`).
+  - `next build` terisolasi `.next-verify` (exit 0, dibersihkan setelah selesai).
+  - **Playwright (`1280×800` & `360×800`):**
+    - Ronde 1: `r1TableVisible: true`, `r1ChartVisible: false` (tabel ringkas).
+    - Ronde 2: `r2Done: true`, `lineCount: 4`, `uniqueColorCount: 4`, `strokes: ["#2dd4bf","#f87171","#cbd5e1","#f59e0b"]`, `allHaveAnimClass: true`, `legendCount: 4`, `overflowX: false`, `mobileOverflow: false`, `errors: []`.
+    - Share Card PNG `feltcrew-ronde-2-9SE2MM.png` terunduh bersih dengan Canvas Line Graph berwarna avatar.
+- **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).
