@@ -1,4 +1,5 @@
 import {
+  assertNotBanned,
   getAuthenticatedUser,
   getOrCreateProfile,
   getUserStats,
@@ -23,6 +24,10 @@ export async function POST(request: Request): Promise<Response> {
     const profile = await getOrCreateProfile(user);
     if (!profile) {
       return jsonNoStore({ error: 'Profil tidak ditemukan.' }, 404);
+    }
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error }, banCheck.status);
     }
     if (profile.migratedLocalStats) {
       const stats = await getUserStats(user.id, 'capsa-banting');

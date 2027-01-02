@@ -91,7 +91,6 @@ function HomeContent() {
   const [quickStartOpen, setQuickStartOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('create');
-  const [migrateNotice, setMigrateNotice] = useState<string | null>(null);
 
   const [nickname, setNickname] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>(DEFAULT_AVATAR_ID);
@@ -549,9 +548,6 @@ function HomeContent() {
 
   const activeStats = auth.profile && auth.cloudStats ? auth.cloudStats : stats;
   const showStatsBar = Boolean(auth.profile || activeStats.gamesPlayed > 0);
-  const canMigrateLocal = Boolean(
-    auth.profile && !auth.profile.migratedLocalStats && stats.gamesPlayed > 0,
-  );
   const myTier = auth.profile ? getRankTier(auth.profile.rankPoints) : null;
   const canClaimDaily = auth.profile
     ? computeDailyClaim(auth.profile.streakDays, auth.profile.lastDailyClaimAt).canClaim
@@ -900,18 +896,7 @@ function HomeContent() {
                   <span>Klaim Harian</span>
                 </button>
               )}
-              {canMigrateLocal ? (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await auth.migrateLocalStats();
-                    setMigrateNotice(res.ok ? res.message : res.error);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500 text-[#072116] text-[11px] font-extrabold hover:bg-emerald-400 transition"
-                >
-                  Pindahkan {stats.gamesPlayed} Data Lokal
-                </button>
-              ) : auth.profile ? (
+              {auth.profile ? (
                 <button
                   type="button"
                   onClick={() => setProfileOpen(true)}
@@ -946,9 +931,6 @@ function HomeContent() {
                 </div>
               )}
             </div>
-            {migrateNotice && (
-              <p className="text-xs text-emerald-300 font-semibold sm:w-full">{migrateNotice}</p>
-            )}
           </section>
         )}
 
@@ -1431,7 +1413,6 @@ function HomeContent() {
           onClose={() => setProfileOpen(false)}
           onUpdateProfile={auth.updateProfile}
           onUploadAvatar={auth.uploadAvatar}
-          onMigrateLocalStats={auth.migrateLocalStats}
           onSignOut={auth.signOut}
         />
       )}

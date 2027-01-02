@@ -252,6 +252,10 @@
 - [x] **7B.3** Integrasi `entryStake` (`0 / 100 / 500 / 2.000 FeltCoins`) khusus Meja Publik (badge di list ruang publik, escrow saat mulai PvP, payout saat finis)
 - [x] **7B.4** API `POST /api/rewards/ad-refill` (`+100 FeltCoins`, maks `5×/hari` WIB, cooldown `15d`) + modal `RewardedAdModal` (5 detik placeholder siap hubungkan ke Google Ads SDK)
 
+### Phase 7C — Auto-Sinkron Statistik Lokal Saat Login & Pemerataan Jarak 4 Kursi Desktop
+- [x] **7C.1** Ganti tombol manual *"Pindahkan Data Lokal"* di Beranda & `ProfileModal` dengan auto-sinkron senyap di `useAuth` saat user login (+ guard `assertNotBanned` di `/api/stats/migrate` & reset `localStorage` setelah sukses)
+- [x] **7C.2** Geser kursi 2 (`jam 5`) & kursi 3 (`jam 7`) pada mode desktop (`GameTable.tsx` & `DominoTable.tsx`) mendekat ke arah jam 6 dengan jarak antar-kursi dan jarak ke border meja seragam
+
 ### Backlog Lanjutan
 - [ ] **Pending (Privat)** Validasi minimum FeltCoins untuk Meja Privat (saat ini di-bypass agar mabar bareng teman tetap bebas; evaluasi ulang saat monetisasi penuh)
 - [ ] **4.1** Integrasi Google AdSense / H5 Games Ads SDK ke `RewardedAdModal` & paket B2B Branded Table

@@ -696,3 +696,19 @@
   - Playwright headless (`1280×800` & `360×800`): `shopVisible: false`, `mobileShopVisible: false`, `hasRpLabel: false`, `mobileOverflow: false`, `stakeBadgeVisible: true`, `configPaymentAvailable: false`, `configCountry: "ID"`, `adRefillUnauthStatus: 401`, `adminUsersUnauthStatus: 401`, `r1Done: true`, `r2Done: true`, `sessionTabVisible: true`, `downloadFilename: "feltcrew-ronde-2-32VL7D.png"`. Zero runtime/page errors.
 - **Catatan Pending:** Validasi minimum FeltCoins untuk Meja Privat dicatat di `TASK.md` sebagai pending (saat ini di-bypass). Login Google lokal tinggal mengisi `SUPABASE_SERVICE_ROLE_KEY` pada `.env.local` (error `503` kini tampil jelas di UI).
 - **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).
+
+
+---
+
+## 2027-01-02 — Phase 7C: Auto-Sinkron Data Lokal Saat Login & Pemerataan Jarak 4 Kursi Desktop
+
+- **Persetujuan User:** `"ada satu lagi untuk kursi 2 dan 3 pada mode desktop tolong untuk di move closer to arah jam 6, dan gw mau ke 4 kursi punya jarak yang sama. dann gas code"`
+- **Perubahan:**
+  1. Menghapus tombol manual `"Pindahkan X Data Lokal"` di Beranda & `"Pindahkan ke Akun"` di `ProfileModal`; diganti auto-sinkron senyap di `useAuth` saat login + reset statistik lokal setelah sukses + guard `assertNotBanned` di `POST /api/stats/migrate`.
+  2. Menggeser kursi 2 (`clock-seat-5`) & kursi 3 (`clock-seat-7`) mendekat ke arah jam 6 pada `GameTable.tsx` & `DominoTable.tsx` dengan jarak antar-kursi & jarak ke border meja seragam.
+- **Verifikasi Phase 7C:**
+  - `npm run test` (**80/80 passed**), `tsc --noEmit` (exit 0), `eslint` (exit 0, 0 warning), `graphify update .`.
+  - Playwright (`1280×800` & `844×390`): `hasManualMigrateBtn: false`, `errors: []`, `overflowX: false`, `overlapFooterPx: 0`, `overlapHandPx: 0`.
+  - **Big Two & Domino Gaple Desktop (`1280×800`):** `gapFromRailPx` exact **`17px / 17px / 17px / 17px`** pada keempat kursi; `chordDist`: `9↔7: 269px`, `7↔5: 254px`, `5↔3: 269px`.
+  - **Big Two Landscape (`844×390`):** `gapFromRailPx` `17px / 11px / 11px / 15px` (nol overlap border meja); `chordDist`: `9↔7: 127px`, `7↔5: 116px`, `5↔3: 134px`.
+- **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).

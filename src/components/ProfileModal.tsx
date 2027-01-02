@@ -12,7 +12,6 @@ import {
   SHOP_CATALOG,
 } from '@/lib/shop/catalog';
 import type { AvatarId } from '@/lib/social/catalog';
-import { getGameStats } from '@/lib/storage/localStats';
 import { applyActiveTheme } from '@/lib/theme/applyTheme';
 import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
 import { InlineSpinner, LoadingModalOverlay } from './ActionFeedbackOverlay';
@@ -31,7 +30,6 @@ interface ProfileModalProps {
     avatarUrl?: null;
   }) => Promise<{ ok: true } | { ok: false; error: string }>;
   onUploadAvatar: (file: File) => Promise<{ ok: true } | { ok: false; error: string }>;
-  onMigrateLocalStats: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   onSignOut: () => Promise<void>;
 }
 
@@ -47,7 +45,6 @@ export function ProfileModal({
   onClose,
   onUpdateProfile,
   onUploadAvatar,
-  onMigrateLocalStats,
   onSignOut,
 }: ProfileModalProps) {
   const [tab, setTab] = useState<'profile' | 'collection' | 'history'>('profile');
@@ -60,8 +57,6 @@ export function ProfileModal({
   const [notice, setNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const localStats = getGameStats('capsa-banting');
-  const canMigrate = !profile.migratedLocalStats && localStats.gamesPlayed > 0;
   const tier = getRankTier(profile.rankPoints);
 
   useEffect(() => {
@@ -130,19 +125,6 @@ export function ProfileModal({
       return;
     }
     setNotice('Kembali menggunakan avatar preset.');
-  };
-
-  const handleMigrate = async () => {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    const res = await onMigrateLocalStats();
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    setNotice(res.message);
   };
 
   const handleEquip = async (patch: { themeId?: string; bombFxId?: BombFxId }) => {
@@ -490,23 +472,6 @@ export function ProfileModal({
                   <p className="text-[10px] text-(--text-muted)">Winrate</p>
                 </div>
               </div>
-
-              {canMigrate && (
-                <div className="mt-2 pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="text-[11px] text-(--text-muted)">
-                    Ada <strong className="text-(--text-primary)">{localStats.gamesPlayed}</strong>{' '}
-                    main tersimpan di perangkat ini.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleMigrate()}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-50 transition shrink-0"
-                  >
-                    Pindahkan ke Akun
-                  </button>
-                </div>
-              )}
             </section>
 
             {/* Custom Avatar Upload */}

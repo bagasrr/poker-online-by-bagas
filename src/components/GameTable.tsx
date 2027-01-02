@@ -1425,31 +1425,31 @@ export function GameTable({
             />
           </div>
 
-          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (uniform margin outside tilted rail) */}
+          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (equal chord spacing & uniform margin outside tilted rail) */}
           {[
             {
               seatIdx: 0,
               clockLabel: '3' as const,
               side: 'right' as const,
-              pos: 'left-[calc(100%+18px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:left-[calc(100%+12px)] [@media(max-height:460px)]:top-[26%]',
+              pos: 'left-[calc(100%+33px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:left-[calc(100%+18px)] [@media(max-height:460px)]:top-[26%]',
             },
             {
               seatIdx: 1,
               clockLabel: '5' as const,
               side: 'right' as const,
-              pos: 'left-[92%] top-[93%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]',
+              pos: 'left-[70%] top-[calc(96%+14px)] [@media(max-height:460px)]:left-[70%] [@media(max-height:460px)]:top-[calc(94%+10px)]',
             },
             {
               seatIdx: 2,
               clockLabel: '7' as const,
               side: 'left' as const,
-              pos: 'right-[92%] top-[93%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]',
+              pos: 'right-[70%] top-[calc(96%+14px)] [@media(max-height:460px)]:right-[70%] [@media(max-height:460px)]:top-[calc(94%+10px)]',
             },
             {
               seatIdx: 3,
               clockLabel: '9' as const,
               side: 'left' as const,
-              pos: 'right-[calc(100%+18px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:right-[calc(100%+12px)] [@media(max-height:460px)]:top-[26%]',
+              pos: 'right-[calc(100%+33px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:right-[calc(100%+18px)] [@media(max-height:460px)]:top-[26%]',
             },
           ].map(({ seatIdx, clockLabel, side, pos }) => {
             const p = state.players.find((pl) => pl.seatIndex === seatIdx);

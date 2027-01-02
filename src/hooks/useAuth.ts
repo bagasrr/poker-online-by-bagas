@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CloudGameStats, UserProfile } from '@/lib/account/server';
 import { type AuthFeatureFlags, getAuthFeatureFlags } from '@/lib/config/authFlags';
 import type { AvatarId } from '@/lib/social/catalog';
-import { getGameStats } from '@/lib/storage/localStats';
+import { getGameStats, resetGameStats } from '@/lib/storage/localStats';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export interface UseAuthReturn {
@@ -29,7 +29,6 @@ export interface UseAuthReturn {
     avatarUrl?: null;
   }) => Promise<{ ok: true } | { ok: false; error: string }>;
   uploadAvatar: (file: File) => Promise<{ ok: true } | { ok: false; error: string }>;
-  migrateLocalStats: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   claimDaily: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   claimQuest: (questId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   claimAdRefill: () => Promise<
@@ -45,6 +44,7 @@ export function useAuth(): UseAuthReturn {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [cloudStats, setCloudStats] = useState<CloudGameStats | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const autoSyncAttemptedRef = useRef(false);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -86,6 +86,40 @@ export function useAuth(): UseAuthReturn {
           }
         }
         if (data.stats) setCloudStats(data.stats);
+
+        // Silently auto-sync any guest localStorage stats once after login, then clear local copy
+        if (data.profile && !data.profile.migratedLocalStats && !autoSyncAttemptedRef.current) {
+          const local = getGameStats('capsa-banting');
+          if (local.gamesPlayed > 0) {
+            autoSyncAttemptedRef.current = true;
+            void fetch('/api/stats/migrate', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                gamesPlayed: local.gamesPlayed,
+                gamesWon: local.gamesWon,
+                currentStreak: local.currentStreak,
+                bestStreak: local.bestStreak,
+              }),
+            })
+              .then(async (migRes) => {
+                if (!migRes.ok) return;
+                const migData = (await migRes.json().catch(() => ({}))) as {
+                  profile?: UserProfile;
+                  stats?: CloudGameStats;
+                };
+                if (migData.profile) setProfile(migData.profile);
+                if (migData.stats) setCloudStats(migData.stats);
+                resetGameStats('capsa-banting');
+              })
+              .catch(() => {
+                autoSyncAttemptedRef.current = false;
+              });
+          }
+        }
         return { ok: true };
       } catch {
         const msg = 'Koneksi ke server profil terputus. Coba ulangi sebentar lagi.';
@@ -310,50 +344,6 @@ export function useAuth(): UseAuthReturn {
     [accessToken],
   );
 
-  const migrateLocalStats = useCallback(async (): Promise<
-    { ok: true; message: string } | { ok: false; error: string }
-  > => {
-    if (!accessToken) {
-      return { ok: false, error: 'Silakan masuk ke akun terlebih dahulu.' };
-    }
-    const local = getGameStats('capsa-banting');
-    if (local.gamesPlayed <= 0) {
-      return { ok: false, error: 'Tidak ada statistik perangkat untuk dipindahkan.' };
-    }
-    try {
-      const res = await fetch('/api/stats/migrate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          gamesPlayed: local.gamesPlayed,
-          gamesWon: local.gamesWon,
-          currentStreak: local.currentStreak,
-          bestStreak: local.bestStreak,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        profile?: UserProfile;
-        stats?: CloudGameStats;
-        message?: string;
-        error?: string;
-      };
-      if (!res.ok) {
-        return { ok: false, error: data.error ?? 'Gagal memindahkan statistik ke akun.' };
-      }
-      if (data.profile) setProfile(data.profile);
-      if (data.stats) setCloudStats(data.stats);
-      return {
-        ok: true,
-        message: data.message ?? 'Statistik perangkat berhasil digabungkan ke akunmu!',
-      };
-    } catch {
-      return { ok: false, error: 'Koneksi bermasalah. Coba lagi sebentar.' };
-    }
-  }, [accessToken]);
-
   const claimDaily = useCallback(async (): Promise<
     { ok: true; message: string } | { ok: false; error: string }
   > => {
@@ -455,6 +445,7 @@ export function useAuth(): UseAuthReturn {
     setProfile(null);
     setCloudStats(null);
     setAuthError(null);
+    autoSyncAttemptedRef.current = false;
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = 'classic-green';
     }
@@ -475,7 +466,6 @@ export function useAuth(): UseAuthReturn {
     signInWithGoogleIdToken,
     updateProfile,
     uploadAvatar,
-    migrateLocalStats,
     claimDaily,
     claimQuest,
     claimAdRefill,

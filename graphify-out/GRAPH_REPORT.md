@@ -1,24 +1,24 @@
 # Graph Report - poker-online  (2027-01-02)
 
 ## Corpus Check
-- 129 files · ~113,359 words
+- 129 files · ~113,493 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 993 nodes · 2940 edges · 57 communities (50 shown, 7 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 123 edges (avg confidence: 0.95)
+- 996 nodes · 2950 edges · 58 communities (49 shown, 9 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 129 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6a1659f7`
+- Built from commit: `0107d12e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- GameTable.tsx
+- capsa-banting/types.ts
 - vitest
-- store.ts
+- localStats.ts
 - Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)
 - 2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)
 - package.json
@@ -26,53 +26,54 @@
 - Traceability Log (`poker-online`)
 - cms/server.ts
 - Master Backlog (`poker-online`)
-- domino-gaple/engine.ts
+- DominoTable.tsx
 - feedback/route.ts
 - react
-- sanitizeRoomForPlayer
+- store.ts
 - Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)
 - app/page.tsx
 - postcss.config.mjs
 - 20270101024352_create_feedback.sql
 - steps
-- RoomState
+- social/catalog.ts
 - 2026-12-31 — Usulan Revisi Phase 1H (Bot Testing, Animasi Taruh Kartu & Punggung Kartu Lawan)
 - 2026-12-31 — Usulan Revisi Phase 1L (Turn Spotlight, Stiker Combo, Sound Effect & Fix Mobile Header DEV)
 - 20270101042153_phase3_economy_history_shop_orders.sql
 - 2026-12-31 — Phase 1N: Push GitHub, Setup Supabase Produksi & Deploy Vercel
 - 2026-12-28 — Penyesuaian Stack Full Ekosistem Vercel (Next.js + Supabase) & Mulai Eksekusi MVP
 - 2026-12-28 — Riset Awal, Diskusi Arsitektur & Draft PRD v1
-- capsa-banting/types.ts
+- RoundResultModal.tsx
 - eslint.config.mjs
 - jsonNoStore
 - 2026-12-28 — Finalisasi Aturan Capsa Banting, PRD v1.0 Lengkap & Backlog Terperinci
-- capsa-banting/engine.ts
+- FeltCrew — Master Business & Product Roadmap Tracker
 - 2026-12-31 — Bugfix Phase 1M (Stiker & Sound Kombinasi Muncul Ulang Saat Pass)
 - 2026-12-31 — Rencana & Implementasi Phase 2A (Gelombang 1: Big Two, Layout Adaptif, Avatar & Stiker Reaksi)
-- account/server.ts
+- rooms/route.ts
 - dependencies
 - scripts
-- combos.ts
-- bot.ts
+- cms/types.ts
+- history/route.ts
 - supabase/server.ts
 - useVoiceChat.ts
-- Card
+- 2. Implementasi & Verifikasi
 - Global AI Agent Instructions (`poker-online`)
 - 2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja)
 - feltcoins.ts
-- lifecycle.ts
+- 2026-12-31 — Phase 2A-Fix: Auto-Inactive Ruangan AFK (90d), Transfer Host & Daftar Ruangan Publik
 - Panduan Prompt AI Image Generator — Aset Default Theme (`Classic Casino Hijau`)
+- 2027-01-01 — Phase 4: Super-Admin Lifetime VIP, Portal Admin CMS (`/admin`), Privasi Email, Bot-Winrate Guard & Animasi Loading
 - checkout/route.ts
-- 2027-01-01 — Google Sign-In Popup (`Google Identity Services` + `signInWithIdToken`) untuk Branding `FeltCrew`
+- 2027-01-02 — Persetujuan & Rencana Eksekusi Phase 7A + Phase 7B
 - 2027-01-01 — Phase 2AF.8: Halaman `/about` (Profil Pengembang, Kontak & Kotak Saran)
 - 2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`)
 - 2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal)
-- 2027-01-01 — Roadmap Bisnis Social Casino 5-Stage & Proposal Kontrak Phase 3A–3C
+- ProfileModal.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `jsonNoStore()` - 73 edges
 2. `getSupabaseServerClient()` - 65 edges
-3. `Traceability Log (`poker-online`)` - 36 edges
+3. `Traceability Log (`poker-online`)` - 37 edges
 4. `GameTable()` - 35 edges
 5. `getAuthenticatedUser()` - 30 edges
 6. `requireAdmin()` - 28 edges
@@ -82,33 +83,33 @@
 10. `SanitizedRoomState` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `2027-01-01 — Phase 5D: Meja Bulat Simetris (`jam 3, 5, 7, 9`) & Badge `1st`–`4th`` --references--> `TableRimSeat()`  [INFERRED]
+  log.md → src/components/GameTable.tsx
 - `3. Laporan Penyelesaian Phase 1L` --references--> `OpponentSeat()`  [INFERRED]
   log.md → src/components/GameTable.tsx
-- `A. Implementasi Produk & Teknis (`Phase 3A`)` --references--> `LeaderboardModal()`  [INFERRED]
-  docs/ROADMAP.md → src/components/LeaderboardModal.tsx
-- `A. Implementasi Produk & Teknis (`Phase 3A`)` --references--> `RoundResultModal()`  [INFERRED]
-  docs/ROADMAP.md → src/components/RoundResultModal.tsx
-- `Phase 2C — Gelombang 3: Akun Opsional (Email OTP + Google OAuth Ber-Flag Env), Custom Avatar & Cloud Winrate` --references--> `recordServerRoundStats()`  [INFERRED]
-  TASK.md → src/lib/account/server.ts
-- `Phase 1K — Bugfix Pass-Lock Putaran & Bot AI Kombinasi` --references--> `applyPlay()`  [INFERRED]
+- `Phase 1B — Pure Game Engine Capsa Banting (`src/lib/games/capsa-banting/`)` --references--> `sanitizeRoomForPlayer()`  [INFERRED]
   TASK.md → src/lib/games/capsa-banting/engine.ts
+- `Phase 1C — Server Room Store, Realtime & Next.js API Routes` --references--> `broadcastRoomUpdate()`  [INFERRED]
+  TASK.md → src/lib/supabase/server.ts
+- `Phase 1D — Frontend Theme Tokens, Local Storage, Home & Lobby` --references--> `useRoom()`  [INFERRED]
+  TASK.md → src/hooks/useRoom.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (57 total, 7 thin omitted)
+## Communities (58 total, 9 thin omitted)
 
-### Community 0 - "GameTable.tsx"
-Cohesion: 0.17
-Nodes (30): 2027-01-01 — Phase 5D: Meja Bulat Simetris (`jam 3, 5, 7, 9`) & Badge `1st`–`4th`, 2027-01-01 — Phase 5F: Penyederhanaan Hasil Ronde, Badge `1st`–`LOSER`, & Tombol `"Bagikan Hasil"`, EmoteBubble(), finishCalloutMeta(), GameTable(), OpponentCards(), OpponentSeat(), scatterForPlay() (+22 more)
+### Community 0 - "capsa-banting/types.ts"
+Cohesion: 0.05
+Nodes (105): Repository Structure, `Card`, `Suit`, `Rank`, 1. Laporan Bug & Permintaan User, 2026-12-31 — Phase 1K (Bugfix Pass-Lock Putaran & Upgrade Bot AI Kombinasi), 2027-01-01 — Phase 5F: Penyederhanaan Hasil Ronde, Badge `1st`–`LOSER`, & Tombol `"Bagikan Hasil"`, 2. Implementasi & Verifikasi, 2. Perbaikan Akar Masalah, 2. Rencana & Usulan Perubahan Kontrak (+97 more)
 
 ### Community 1 - "vitest"
-Cohesion: 0.26
-Nodes (9): vitest, dynamic, GET(), getAuthFeatureFlags(), getDeploymentCountry(), isPaymentAvailable(), isPaymentEnabled(), parseFlag() (+1 more)
+Cohesion: 0.20
+Nodes (14): 2027-01-01 — Phase 6: Meja Oval Lebar 3D Tilt, Aset Tema Dinamis (Desktop/Mobile + Auto-WebP), & Tema Personal-Only, dynamic, GET(), dynamic, POST(), getAuthFeatureFlags(), getDeploymentCountry(), isPaymentAvailable() (+6 more)
 
-### Community 2 - "store.ts"
-Cohesion: 0.15
-Nodes (28): dynamic, PATCH(), dynamic, POST(), dynamic, GET(), POST(), assertNotBanned() (+20 more)
+### Community 2 - "localStats.ts"
+Cohesion: 0.19
+Nodes (21): AboutPage(), CATEGORIES, OTHER_PROJECTS, SOCIAL_LINKS, getOptionalAuthHeader(), useRoom(), clearRoomSession(), defaultStore() (+13 more)
 
 ### Community 3 - "Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)"
 Cohesion: 0.07
@@ -127,48 +128,48 @@ Cohesion: 0.10
 Nodes (19): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+11 more)
 
 ### Community 7 - "Traceability Log (`poker-online`)"
-Cohesion: 0.12
-Nodes (16): 1. Klarifikasi User (Putaran 2), 1. Permintaan & Persetujuan User, 1. Permintaan User, 2026-12-28 — Klarifikasi Jenis Game & Revisi PRD v2 (Capsa Banting + Multi-Game), 2027-01-01 — Fitur Urut Kartu by Kombo (`Urut: Kombo`) di Big Two, 2027-01-01 — Konfirmasi Domain `feltcrew.com` & Push Branch `development`, 2027-01-01 — Phase 2AF.9: Setup Auto-Deploy Vercel via GitHub Actions (`master` & `main`), 2027-01-01 — Phase 2B & 2C (Gelombang 2: Voice Chat + Gelombang 3: Login Opsional, Custom Avatar & Cloud Winrate) (+8 more)
+Cohesion: 0.11
+Nodes (17): 1. Klarifikasi User (Putaran 2), 1. Permintaan User, 1. Permintaan User, 2026-12-28 — Klarifikasi Jenis Game & Revisi PRD v2 (Capsa Banting + Multi-Game), 2027-01-01 — Fitur Urut Kartu by Kombo (`Urut: Kombo`) di Big Two, 2027-01-01 — Konfirmasi Domain `feltcrew.com` & Push Branch `development`, 2027-01-01 — Phase 2AF.9: Setup Auto-Deploy Vercel via GitHub Actions (`master` & `main`), 2027-01-01 — Phase 2B & 2C (Gelombang 2: Voice Chat + Gelombang 3: Login Opsional, Custom Avatar & Cloud Winrate) (+9 more)
 
 ### Community 8 - "cms/server.ts"
-Cohesion: 0.06
-Nodes (58): 13. Pembaruan Fase 6 (Aset Tema Dinamis Desktop/Mobile, Auto-WebP Upload & Tema Personal-Only), 2027-01-01 — Phase 6: Meja Oval Lebar 3D Tilt, Aset Tema Dinamis (Desktop/Mobile + Auto-WebP), & Tema Personal-Only, AdminFeedback, AdminOverviewRoom, AdminPortalPage(), AdminSection, AdminUserRow, DEFAULT_META (+50 more)
+Cohesion: 0.05
+Nodes (55): 13. Pembaruan Fase 6 (Aset Tema Dinamis Desktop/Mobile, Auto-WebP Upload & Tema Personal-Only), 1. Permintaan User, 2027-01-01 — Google Sign-In Popup (`Google Identity Services` + `signInWithIdToken`) untuk Branding `FeltCrew`, 2. Implementasi & Verifikasi, AdminFeedback, AdminOverviewRoom, AdminPortalPage(), AdminSection (+47 more)
 
 ### Community 9 - "Master Backlog (`poker-online`)"
 Cohesion: 0.07
 Nodes (29): 1. Permintaan User, 2026-12-28 — Usulan Revisi Phase 1G (Waiting di Meja Hijau, Countdown, Shuffle & Bagi Kartu), 2. Rencana & Usulan Perubahan Kontrak, 3. Laporan Penyelesaian Phase 1G, RoomStatus, Master Backlog (`poker-online`), Phase 0 — Inisialisasi & Spesifikasi, Phase 1A — Setup Next.js + Supabase Migration & Kontrak (+21 more)
 
-### Community 10 - "domino-gaple/engine.ts"
-Cohesion: 0.12
-Nodes (39): dynamic, POST(), DominoTable(), DominoTableProps, DominoTileView(), PIP_POSITIONS, PipFace(), GameTableProps (+31 more)
+### Community 10 - "DominoTable.tsx"
+Cohesion: 0.20
+Nodes (24): StickerDrawerProps, DominoTable(), DominoTableProps, DominoTileView(), PIP_POSITIONS, PipFace(), GameTableProps, ModeToggle() (+16 more)
 
 ### Community 11 - "feedback/route.ts"
-Cohesion: 0.15
-Nodes (15): AboutPage(), CATEGORIES, OTHER_PROJECTS, SOCIAL_LINKS, dynamic, g, getClientKey(), lastSubmitByClient (+7 more)
+Cohesion: 0.21
+Nodes (11): dynamic, g, getClientKey(), lastSubmitByClient, LocalFeedbackRecord, POST(), CATEGORY_SET, FEEDBACK_CATEGORIES (+3 more)
 
 ### Community 13 - "react"
 Cohesion: 0.18
 Nodes (5): nextConfig, next@^15.5.31, next, metadata, viewport
 
-### Community 14 - "sanitizeRoomForPlayer"
-Cohesion: 0.13
-Nodes (26): dynamic, GET(), POST(), BOT_NAMES, dynamic, POST(), dynamic, POST() (+18 more)
+### Community 14 - "store.ts"
+Cohesion: 0.05
+Nodes (84): 2. Implementasi, vitest, DELETE(), dynamic, dynamic, GET(), POST(), dynamic (+76 more)
 
 ### Community 15 - "Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)"
-Cohesion: 0.04
-Nodes (45): 10. Pembaruan Fase 5 (Pagination, Infinite Scroll, Cache CMS & `PAYMENT_ENABLE`), 11. Pembaruan Fase 5B (Spectate Ruang Publik, Live Chat & Stiker Viewer), 12. Pembaruan Fase 5C (Toggle Rekomendasi Kartu & Batu), 14. Pembaruan Fase 7A & 7B (Rating Opsi A, Ban/Koin Admin, `PAYMENT_AVAILABLE`/`COUNTRY`, Statistik Sesi, Share Card Tema, Stake Pool & Rewarded Ads), 1. Keamanan & Privasi Anti-Cheat, 2. Daftar Endpoint REST (Next.js Route Handlers), 3. Tipe Data Utama, 4. Event Realtime Broadcast (+37 more)
+Cohesion: 0.07
+Nodes (29): 10. Pembaruan Fase 5 (Pagination, Infinite Scroll, Cache CMS & `PAYMENT_ENABLE`), 11. Pembaruan Fase 5B (Spectate Ruang Publik, Live Chat & Stiker Viewer), 12. Pembaruan Fase 5C (Toggle Rekomendasi Kartu & Batu), 14. Pembaruan Fase 7A & 7B (Rating Opsi A, Ban/Koin Admin, `PAYMENT_AVAILABLE`/`COUNTRY`, Statistik Sesi, Share Card Tema, Stake Pool & Rewarded Ads), 1. Keamanan & Privasi Anti-Cheat, 2. Daftar Endpoint REST (Next.js Route Handlers), 3. Tipe Data Utama, 4. Event Realtime Broadcast (+21 more)
 
 ### Community 16 - "app/page.tsx"
-Cohesion: 0.06
-Nodes (90): Repository Structure, 2. Implementasi & Verifikasi, lucide-react, react, HomeContent(), HomePage(), MobileTab, PLAYABLE_GAMES (+82 more)
+Cohesion: 0.20
+Nodes (20): HomeContent(), HomePage(), MobileTab, PLAYABLE_GAMES, TIMER_OPTIONS, RoomPage(), RoomPageContent(), AuthModal() (+12 more)
 
 ### Community 20 - "steps"
 Cohesion: 0.09
 Nodes (21): concurrency, cancel-in-progress, group, env, runs-on, steps, VERCEL_ORG_ID, VERCEL_PROJECT_ID (+13 more)
 
-### Community 21 - "RoomState"
-Cohesion: 0.12
-Nodes (19): 2. Rancangan & Usulan Perubahan Kontrak, ActivePotState, ENTRY_STAKE_OPTIONS, PotContribution, PotLayer, PotPayoutRow, PotSettlementSummary, RoomRoundHistoryEntry (+11 more)
+### Community 21 - "social/catalog.ts"
+Cohesion: 0.13
+Nodes (15): BOT_NAMES, dynamic, LiveChatPanelProps, RoomChatEvent, AVATAR_IDS, AVATAR_SET, AvatarMeta, DEFAULT_AVATAR_ID (+7 more)
 
 ### Community 22 - "2026-12-31 — Usulan Revisi Phase 1H (Bot Testing, Animasi Taruh Kartu & Punggung Kartu Lawan)"
 Cohesion: 0.67
@@ -194,25 +195,25 @@ Nodes (4): 1. Keputusan User (Putaran 4), 2026-12-28 — Penyesuaian Stack Full 
 Cohesion: 0.50
 Nodes (4): 1. Permintaan Awal User, 2026-12-28 — Riset Awal, Diskusi Arsitektur & Draft PRD v1, 2. Hasil Riset & Usulan, 3. Keputusan User (Putaran 1)
 
-### Community 28 - "capsa-banting/types.ts"
-Cohesion: 0.13
-Nodes (20): 2. Rencana & Usulan Perubahan Kontrak, createShuffledDeck(), ALL_RANKS, ALL_SUITS, compareCards(), DominoRoundState, INTRO_TOTAL_MS, isValidCard() (+12 more)
+### Community 28 - "RoundResultModal.tsx"
+Cohesion: 0.20
+Nodes (15): LeaderboardModalProps, AvatarPickerProps, AvatarSvg(), PlayerAvatar(), PlayerAvatarProps, SIZE_CLASSES, ProfileModalProps, RoundResultModalProps (+7 more)
 
 ### Community 29 - "eslint.config.mjs"
 Cohesion: 0.20
 Nodes (6): compat, __dirname, eslintConfig, __filename, @eslint/eslintrc@^3, @eslint/eslintrc
 
 ### Community 30 - "jsonNoStore"
-Cohesion: 0.14
-Nodes (37): dynamic, GET(), DELETE(), dynamic, dynamic, GET(), PATCH(), DELETE() (+29 more)
+Cohesion: 0.15
+Nodes (39): dynamic, GET(), dynamic, GET(), PATCH(), DELETE(), dynamic, GET() (+31 more)
 
 ### Community 31 - "2026-12-28 — Finalisasi Aturan Capsa Banting, PRD v1.0 Lengkap & Backlog Terperinci"
 Cohesion: 0.67
 Nodes (3): 1. Keputusan User (Putaran 3), 2026-12-28 — Finalisasi Aturan Capsa Banting, PRD v1.0 Lengkap & Backlog Terperinci, 2. Tindakan yang Dijalankan
 
-### Community 32 - "capsa-banting/engine.ts"
-Cohesion: 0.21
-Nodes (16): 1. Laporan Bug & Permintaan User, dealFourHands(), applyPass(), applyPlay(), applyTimeout(), findNextSeatWithCards(), nextTurnExpiresAt(), samePlayerRoster() (+8 more)
+### Community 32 - "FeltCrew — Master Business & Product Roadmap Tracker"
+Cohesion: 0.13
+Nodes (14): A. Etalase Kosmetik, Club Pass & Midtrans QRIS (`Phase 3B`), A. Implementasi Produk & Teknis (`Phase 3A`), A. Implementasi Produk & Teknis (`Phase 3A`), B. Aksi Founder & Monetisasi Tambahan (Non-Coding / Setelah Trafik Tumbuh), B. Aksi Founder (Non-Coding / Bisnis — PRIORITAS SEKARANG!), B. Retensi Lanjutan (Setelah Trafik > 500 WAU), Catatan Update Harian, Dashboard Status Saat Ini (+6 more)
 
 ### Community 33 - "2026-12-31 — Bugfix Phase 1M (Stiker & Sound Kombinasi Muncul Ulang Saat Pass)"
 Cohesion: 0.67
@@ -222,37 +223,37 @@ Nodes (3): 1. Laporan Bug User, 2026-12-31 — Bugfix Phase 1M (Stiker & Sound K
 Cohesion: 0.67
 Nodes (3): 1. Keputusan User (Roadmap 3 Gelombang), 2026-12-31 — Rencana & Implementasi Phase 2A (Gelombang 1: Big Two, Layout Adaptif, Avatar & Stiker Reaksi), 2. Implementasi Gelombang 1
 
-### Community 35 - "account/server.ts"
-Cohesion: 0.10
-Nodes (34): dynamic, GET(), dynamic, GET(), dynamic, MIME_TO_EXT, POST(), GET() (+26 more)
+### Community 35 - "rooms/route.ts"
+Cohesion: 0.12
+Nodes (34): POST(), dynamic, MIME_TO_EXT, POST(), dynamic, GET(), PATCH(), dynamic (+26 more)
 
 ### Community 36 - "dependencies"
-Cohesion: 0.29
-Nodes (7): dependencies, lucide-react@^1.98.0, react@^19.3.1, react-dom@^19.3.1, @supabase/supabase-js@2.103.0, react-dom, @supabase/supabase-js
+Cohesion: 0.33
+Nodes (6): dependencies, lucide-react@^1.98.0, react@^19.3.1, react-dom@^19.3.1, @supabase/supabase-js@2.103.0, react-dom
 
 ### Community 37 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, build, dev, lint, start, test, typecheck
 
-### Community 38 - "combos.ts"
-Cohesion: 0.30
-Nodes (16): 2. Implementasi & Verifikasi, ComboGroup, compareFiveComboCandidate(), compareStrength(), detectStraight(), evaluateCombo(), findBestFiveCardCombo(), getRankCounts() (+8 more)
+### Community 38 - "cms/types.ts"
+Cohesion: 0.22
+Nodes (10): 6. Pembaruan Fase 2A (Gelombang 1 — Big Two, Avatar & Stiker Reaksi), ShopModalProps, RoomPreview, MatchHistoryEntry, DEFAULT_SITE_SETTINGS, PublicCmsConfig, SiteSettings, GameType (+2 more)
 
-### Community 39 - "bot.ts"
-Cohesion: 0.26
-Nodes (12): 2026-12-31 — Phase 1K (Bugfix Pass-Lock Putaran & Upgrade Bot AI Kombinasi), 2. Perbaikan Akar Masalah, 3. Hasil Verifikasi, 5. Revisi Aturan Bomb Global & Fitur Rekomendasi Kartu Otomatis (Phase 2AF.7), BotMove, chooseBotMove(), groupByRank(), listCandidateCombos() (+4 more)
+### Community 39 - "history/route.ts"
+Cohesion: 0.67
+Nodes (3): dynamic, GET(), getUserMatchHistory()
 
 ### Community 40 - "supabase/server.ts"
-Cohesion: 0.09
-Nodes (30): 1. Permintaan & Persetujuan User, 2027-01-01 — Phase 5B: Spectate Ruang Publik, Live Chat, Stiker Berbayar Viewer & Config Admin, 2. Implementasi & Verifikasi, dynamic, lastChatBySender, POST(), dynamic, lastEmoteByPlayer (+22 more)
+Cohesion: 0.10
+Nodes (25): ALLOWED_FOLDERS, dynamic, MIME_TO_EXT, dynamic, lastEmoteByPlayer, POST(), dynamic, GET() (+17 more)
 
 ### Community 41 - "useVoiceChat.ts"
-Cohesion: 0.24
-Nodes (13): 1. Laporan Bug & Akar Masalah, 2027-01-01 — Bugfix Voice Chat Full-Mesh (Non-Host Hanya Terhubung ke Host), 2. Perbaikan & Verifikasi, PeerEntry, useVoiceChat(), VoiceSignalPayload, isSupabaseClientConfigured(), computeMeshActions() (+5 more)
+Cohesion: 0.22
+Nodes (15): 1. Laporan Bug & Akar Masalah, 2027-01-01 — Bugfix Voice Chat Full-Mesh (Non-Host Hanya Terhubung ke Host), 2. Perbaikan & Verifikasi, @supabase/supabase-js, PeerEntry, useVoiceChat(), VoiceSignalPayload, getSupabaseBrowserClient() (+7 more)
 
-### Community 42 - "Card"
-Cohesion: 0.25
-Nodes (10): `Card`, `Suit`, `Rank`, PlayingCard(), PlayingCardProps, SIZE_CLASSES, StraightInfo, Card, isRedSuit(), Rank (+2 more)
+### Community 42 - "2. Implementasi & Verifikasi"
+Cohesion: 0.67
+Nodes (3): 1. Permintaan & Persetujuan User, 2027-01-01 — Phase 5B: Spectate Ruang Publik, Live Chat, Stiker Berbayar Viewer & Config Admin, 2. Implementasi & Verifikasi
 
 ### Community 43 - "Global AI Agent Instructions (`poker-online`)"
 Cohesion: 0.33
@@ -263,12 +264,12 @@ Cohesion: 0.67
 Nodes (3): 1. Permintaan User, 2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja), 2. Rencana & Usulan Perubahan Kontrak
 
 ### Community 47 - "feltcoins.ts"
-Cohesion: 0.15
-Nodes (21): dynamic, POST(), RewardedAdModalProps, AD_REFILL_COOLDOWN_MS, AD_REFILL_MAX_PER_DAY, AD_REFILL_REWARD_COINS, AdRefillState, advanceDailyQuests() (+13 more)
+Cohesion: 0.13
+Nodes (28): dynamic, dynamic, GET(), RewardedAdModalProps, applyRoundToStatsRow(), AuthenticatedUser, computeWinRate(), getLeaderboard() (+20 more)
 
-### Community 48 - "lifecycle.ts"
-Cohesion: 0.19
-Nodes (18): 1. Permintaan & Keputusan User, 2026-12-31 — Phase 2A-Fix: Auto-Inactive Ruangan AFK (90d), Transfer Host & Daftar Ruangan Publik, 2. Implementasi, 3. Tambahan Permintaan User (`+ Tambah Bot` di Produksi — 1 Bot Acak per Klik), 4. Aturan Baru Bomb vs Single 2 (Instant Win Ronde + Global Defuse), AFK_INACTIVE_MS, AFK_TURN_FALLBACK_MS, assignHost() (+10 more)
+### Community 48 - "2026-12-31 — Phase 2A-Fix: Auto-Inactive Ruangan AFK (90d), Transfer Host & Daftar Ruangan Publik"
+Cohesion: 0.50
+Nodes (4): 1. Permintaan & Keputusan User, 2026-12-31 — Phase 2A-Fix: Auto-Inactive Ruangan AFK (90d), Transfer Host & Daftar Ruangan Publik, 3. Tambahan Permintaan User (`+ Tambah Bot` di Produksi — 1 Bot Acak per Klik), 4. Aturan Baru Bomb vs Single 2 (Instant Win Ronde + Global Defuse)
 
 ### Community 49 - "Panduan Prompt AI Image Generator — Aset Default Theme (`Classic Casino Hijau`)"
 Cohesion: 0.18
@@ -278,43 +279,39 @@ Nodes (10): 1. Background Ruangan (`roomBgImageUrl`), 2. Tekstur Meja Desktop (`
 Cohesion: 0.31
 Nodes (10): dynamic, POST(), dynamic, POST(), resolvePurchasableItem(), createMidtransSnapTransaction(), fulfillPaidItem(), getMidtransConfig() (+2 more)
 
-### Community 53 - "2027-01-01 — Google Sign-In Popup (`Google Identity Services` + `signInWithIdToken`) untuk Branding `FeltCrew`"
-Cohesion: 0.67
-Nodes (3): 1. Permintaan User, 2027-01-01 — Google Sign-In Popup (`Google Identity Services` + `signInWithIdToken`) untuk Branding `FeltCrew`, 2. Implementasi & Verifikasi
-
 ### Community 56 - "2027-01-01 — Phase 2AF.8: Halaman `/about` (Profil Pengembang, Kontak & Kotak Saran)"
 Cohesion: 0.67
 Nodes (3): 1. Permintaan & Keputusan User, 2027-01-01 — Phase 2AF.8: Halaman `/about` (Profil Pengembang, Kontak & Kotak Saran), 2. Implementasi
 
 ### Community 57 - "2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`)"
-Cohesion: 0.50
-Nodes (4): 1. Permintaan User (12 Poin), 2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`), 2. Konfirmasi User, 3. Laporan Penyelesaian Phase 5
+Cohesion: 0.67
+Nodes (3): 1. Permintaan User (12 Poin), 2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`), 2. Konfirmasi User
 
 ### Community 58 - "2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal)"
-Cohesion: 0.67
-Nodes (3): 1. Permintaan User, 2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal), 3. Laporan Penyelesaian Phase 1I
+Cohesion: 0.50
+Nodes (4): 1. Permintaan User, 2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal), 2. Rancangan & Usulan Perubahan Kontrak, 3. Laporan Penyelesaian Phase 1I
 
-### Community 59 - "2027-01-01 — Roadmap Bisnis Social Casino 5-Stage & Proposal Kontrak Phase 3A–3C"
-Cohesion: 0.67
-Nodes (3): 1. Permintaan User, 2027-01-01 — Roadmap Bisnis Social Casino 5-Stage & Proposal Kontrak Phase 3A–3C, 2. Persetujuan User & Implementasi Penuh Phase 3A + 3B + 3C
+### Community 59 - "ProfileModal.tsx"
+Cohesion: 0.16
+Nodes (23): 2. Implementasi & Verifikasi, 2. Persetujuan User & Implementasi Penuh Phase 3A + 3B + 3C, 3. Laporan Penyelesaian Phase 5, lucide-react, react, InlineSpinner(), LoadingModalOverlay(), RewardBurstModal() (+15 more)
 
 ## Knowledge Gaps
-- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Traceability Log (`poker-online`)` connect `Traceability Log (`poker-online`)` to `GameTable.tsx`, `2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)`, `cms/server.ts`, `Master Backlog (`poker-online`)`, `2026-12-31 — Usulan Revisi Phase 1H (Bot Testing, Animasi Taruh Kartu & Punggung Kartu Lawan)`, `2026-12-31 — Usulan Revisi Phase 1L (Turn Spotlight, Stiker Combo, Sound Effect & Fix Mobile Header DEV)`, `2026-12-31 — Phase 1N: Push GitHub, Setup Supabase Produksi & Deploy Vercel`, `2026-12-28 — Penyesuaian Stack Full Ekosistem Vercel (Next.js + Supabase) & Mulai Eksekusi MVP`, `2026-12-28 — Riset Awal, Diskusi Arsitektur & Draft PRD v1`, `2026-12-28 — Finalisasi Aturan Capsa Banting, PRD v1.0 Lengkap & Backlog Terperinci`, `2026-12-31 — Bugfix Phase 1M (Stiker & Sound Kombinasi Muncul Ulang Saat Pass)`, `2026-12-31 — Rencana & Implementasi Phase 2A (Gelombang 1: Big Two, Layout Adaptif, Avatar & Stiker Reaksi)`, `bot.ts`, `supabase/server.ts`, `useVoiceChat.ts`, `2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja)`, `lifecycle.ts`, `2027-01-01 — Google Sign-In Popup (`Google Identity Services` + `signInWithIdToken`) untuk Branding `FeltCrew``, `2027-01-01 — Phase 2AF.8: Halaman `/about` (Profil Pengembang, Kontak & Kotak Saran)`, `2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`)`, `2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal)`, `2027-01-01 — Roadmap Bisnis Social Casino 5-Stage & Proposal Kontrak Phase 3A–3C`?**
-  _High betweenness centrality (0.077) - this node is a cross-community bridge._
+- **Why does `Traceability Log (`poker-online`)` connect `Traceability Log (`poker-online`)` to `capsa-banting/types.ts`, `vitest`, `2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)`, `cms/server.ts`, `Master Backlog (`poker-online`)`, `2026-12-31 — Usulan Revisi Phase 1H (Bot Testing, Animasi Taruh Kartu & Punggung Kartu Lawan)`, `2026-12-31 — Usulan Revisi Phase 1L (Turn Spotlight, Stiker Combo, Sound Effect & Fix Mobile Header DEV)`, `2026-12-31 — Phase 1N: Push GitHub, Setup Supabase Produksi & Deploy Vercel`, `2026-12-28 — Penyesuaian Stack Full Ekosistem Vercel (Next.js + Supabase) & Mulai Eksekusi MVP`, `2026-12-28 — Riset Awal, Diskusi Arsitektur & Draft PRD v1`, `2026-12-28 — Finalisasi Aturan Capsa Banting, PRD v1.0 Lengkap & Backlog Terperinci`, `2026-12-31 — Bugfix Phase 1M (Stiker & Sound Kombinasi Muncul Ulang Saat Pass)`, `2026-12-31 — Rencana & Implementasi Phase 2A (Gelombang 1: Big Two, Layout Adaptif, Avatar & Stiker Reaksi)`, `useVoiceChat.ts`, `2. Implementasi & Verifikasi`, `2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja)`, `2026-12-31 — Phase 2A-Fix: Auto-Inactive Ruangan AFK (90d), Transfer Host & Daftar Ruangan Publik`, `2027-01-01 — Phase 4: Super-Admin Lifetime VIP, Portal Admin CMS (`/admin`), Privasi Email, Bot-Winrate Guard & Animasi Loading`, `2027-01-02 — Persetujuan & Rencana Eksekusi Phase 7A + Phase 7B`, `2027-01-01 — Phase 2AF.8: Halaman `/about` (Profil Pengembang, Kontak & Kotak Saran)`, `2027-01-01 — Rencana & Persetujuan Phase 5 (12-Item Upgrade di Branch `development`)`, `2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal)`?**
+  _High betweenness centrality (0.084) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `GameTable()` (e.g. with `Repository Structure` and `Phase 5 — Desktop 30° Diamond Table, Admin Sidebar + CRUD, Optimasi Query, Infinite Scroll, Kinetic Title, `PAYMENT_ENABLE` & `lucide-react` (Branch `development`)`) actually correct?**
   _`GameTable()` has 4 INFERRED edges - model-reasoned connections that need verification._
+- **Should `capsa-banting/types.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05182072829131653 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `ProfileModal.tsx` to `capsa-banting/types.ts`, `localStats.ts`, `dependencies`, `package.json`, `cms/server.ts`, `useVoiceChat.ts`, `DominoTable.tsx`, `feltcoins.ts`, `app/page.tsx`, `social/catalog.ts`, `RoundResultModal.tsx`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Should `Product Requirements Document (PRD) — Poker Online (Platform Kartu Multiplayer)` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
-- **Why does `SanitizedRoomState` connect `domino-gaple/engine.ts` to `GameTable.tsx`, `capsa-banting/engine.ts`, `2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)`, `cms/server.ts`, `Master Backlog (`poker-online`)`, `2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja)`, `Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)`, `app/page.tsx`, `RoomState`, `capsa-banting/types.ts`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `SanitizedRoomState` connect `DominoTable.tsx` to `capsa-banting/types.ts`, `2026-12-31 — Usulan Revisi Phase 1J (Toggle `DEV` ↔ `TEST` Tanpa Edit `.env`)`, `cms/server.ts`, `Master Backlog (`poker-online`)`, `2026-12-31 — Usulan Revisi Phase 1I (Animasi Bagi Kartu & Tumpukan Kartu Bersinar di Meja)`, `store.ts`, `Kontrak API, Realtime & LocalStorage — `poker-online` (MVP Capsa Banting)`, `2026-12-31 — Rancangan Terpadu Phase 1I (`APP_MODE`, Flow Juara 1–4, Tumpukan Bersinar & Animasi Deal)`, `RoundResultModal.tsx`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.12554112554112554 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `app/page.tsx` to `GameTable.tsx`, `dependencies`, `package.json`, `cms/server.ts`, `useVoiceChat.ts`, `domino-gaple/engine.ts`, `feedback/route.ts`, `feltcoins.ts`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
-- **Should `compilerOptions` be split into smaller, more focused modules?**
-  _Cohesion score 0.1 - nodes in this community are weakly interconnected._
