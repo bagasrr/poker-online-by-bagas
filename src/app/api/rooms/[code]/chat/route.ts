@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { assertNotBanned, getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getCmsStickers, getSiteSettings } from '@/lib/cms/server';
 import { isServerLoginRequired } from '@/lib/config/authFlags';
 import type { RoomChatEvent } from '@/lib/games/capsa-banting/types';
@@ -45,6 +45,10 @@ export async function POST(
       : undefined;
 
     const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error }, banCheck.status);
+    }
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const rawNick =
       typeof body.nickname === 'string' ? body.nickname.trim().slice(0, 18) : '';

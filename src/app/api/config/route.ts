@@ -1,5 +1,5 @@
 import { getCmsShopItems, getCmsStickers, getSiteSettings } from '@/lib/cms/server';
-import { isPaymentEnabled } from '@/lib/config/authFlags';
+import { getDeploymentCountry, isPaymentAvailable } from '@/lib/config/authFlags';
 import { jsonNoStore } from '@/lib/rooms/store';
 
 export const dynamic = 'force-dynamic';
@@ -11,8 +11,17 @@ export async function GET(): Promise<Response> {
       getCmsStickers(false),
       getCmsShopItems(false),
     ]);
+    const paymentAvailable = isPaymentAvailable();
+    const country = getDeploymentCountry();
     return Response.json(
-      { settings, stickers, shopItems, paymentEnabled: isPaymentEnabled() },
+      {
+        settings,
+        stickers,
+        shopItems,
+        paymentEnabled: paymentAvailable,
+        paymentAvailable,
+        country,
+      },
       {
         status: 200,
         headers: {

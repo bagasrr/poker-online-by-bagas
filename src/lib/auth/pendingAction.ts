@@ -1,3 +1,4 @@
+import type { EntryStakeOption } from '@/lib/economy/pot';
 import type { GameType, TurnTimerOption } from '@/lib/games/capsa-banting/types';
 import type { AvatarId } from '@/lib/social/catalog';
 
@@ -12,6 +13,7 @@ export type PendingRoomAction =
       gameType: GameType;
       turnTimerSeconds: TurnTimerOption;
       isPublic: boolean;
+      entryStake?: EntryStakeOption;
       savedAt: number;
     }
   | {

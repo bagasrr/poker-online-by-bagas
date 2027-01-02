@@ -339,6 +339,8 @@ function RoomPageContent({ code }: { code: string }) {
             <RoundResultModal
               state={room.state}
               cloudStats={auth.profile ? auth.cloudStats : null}
+              activeThemeId={userTheme}
+              shopItems={shopItems}
               busy={room.busy}
               onRematch={room.startGame}
               onReady={room.markRematchReady}
@@ -357,6 +359,8 @@ function RoomPageContent({ code }: { code: string }) {
           recommendationEnabled={recommendationEnabled}
           voice={voice}
           cloudStats={auth.profile ? auth.cloudStats : null}
+          activeThemeId={userTheme}
+          shopItems={shopItems}
           busy={room.busy}
           onUpdateTimer={room.updateTimer}
           onUpdateVisibility={room.updateVisibility}

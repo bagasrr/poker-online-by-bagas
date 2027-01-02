@@ -274,3 +274,27 @@ export interface SanitizedRoomState {
   - `POST /api/shop` (`action: 'equip'`) memvalidasi `themeId` dinamis terhadap katalog aktif CMS (`canEquipTheme(..., catalog)`).
 - **Perilaku Tema Personal-Only (Host-Halo dihapus):**
   - Di Beranda maupun halaman ruangan (`/room/[code]`), tema dan seluruh aset visualnya selalu dirender dari `auth.profile.equippedTheme` milik masing-masing pengguna (guest → `classic-green`). Pemain lain di ruangan yang sama melihat tema miliknya sendiri.
+
+---
+
+## 14. Pembaruan Fase 7A & 7B (Rating Opsi A, Ban/Koin Admin, `PAYMENT_AVAILABLE`/`COUNTRY`, Statistik Sesi, Share Card Tema, Stake Pool & Rewarded Ads)
+
+- **Migrasi DB Supabase:**
+  - `20270102000000_phase7a_user_ban_and_coin_adjust.sql`: tambah `is_banned boolean not null default false`, `banned_reason text`, `banned_at timestamptz` pada `public.profiles` + partial index `idx_profiles_banned`.
+  - `20270102010000_phase7b_ad_refill.sql`: tambah `ad_refills jsonb not null default '{}'::jsonb` pada `public.profiles`.
+- **Rating (Opsi A — Skill/WR-Driven):**
+  - `rank_points` ditampilkan sebagai **`Rating`** di seluruh UI (`1st: +25, 2nd: +10, 3rd: -5, 4th: -15`, Bomb `+5`, minimum `0`, pertandingan vs Bot `0`).
+  - `GET /api/leaderboard` mengecualikan pengguna `is_banned = true` dan menyertakan `winRate` serta `gamesPlayed`.
+- **Env Gates (`GET /api/config`):**
+  - Mengembalikan `paymentAvailable` (dibaca dari `PAYMENT_AVAILABLE`, fallback `PAYMENT_ENABLE`, default `false`) dan `country` (dibaca dari `COUNTRY`, default `'ID'`).
+  - Saat `paymentAvailable === false`: tombol Toko di Navbar disembunyikan, `buy-coins` / `checkout` mengembalikan `503`, namun `POST /api/shop` (`action: 'equip'`) tetap aktif (tersedia melalui tab **Koleksi** di `ProfileModal`).
+- **Admin Users (`GET/PATCH /api/admin/users`):**
+  - Mendukung `coinsDelta` (`-100000..100000`, saldo dikunci `>= 0`), `isBanned: boolean`, dan `bannedReason?: string` (admin tidak bisa membatasi akunnya sendiri).
+  - Guard `403` untuk akun `is_banned = true` aktif di `/api/profile`, `/api/rooms`, `/api/rooms/[code]/{join,start,action,chat,emote}`, `/api/shop`, `/api/payments/checkout`, `/api/daily-claim`, dan `/api/rewards/ad-refill`.
+- **Slot Aset Tema #8 (`shareCardBgImageUrl`):**
+  - Folder `themes/share-card` (`1080×1350`, max `2 MB`, auto-WebP) pada `POST /api/admin/upload` & `cms_shop_items.theme_assets`.
+- **Statistik Sesi (`roundHistory`) & Pool Koin Meja Publik (`entryStake`):**
+  - `RoomState` / `SanitizedRoomState` memuat `roundHistory` (maks 20 ronde terakhir), `entryStake` (`0 | 100 | 500 | 2000`, dipaksa `0` untuk Meja Privat), `activePotTotal`, dan `lastPotSettlement` (layered All-In side-pots, `5%` coin sink pada layer diperebutkan, `0%` sink pada uncontested refund, split `75% / 25%`).
+  - `POST /api/rooms` & `/join` mengembalikan `402` (`INSUFFICIENT_COINS`) bila saldo kurang dari `entryStake` pada Meja Publik.
+- **Rewarded Ads Refill (`POST /api/rewards/ad-refill`):**
+  - Mengkredit `+100 FeltCoins` (maks `5×/hari` WIB, cooldown `15 detik`). Modal `RewardedAdModal` memakai countdown 5 detik sementara hingga Google Ads / H5 Games Ads SDK terhubung.

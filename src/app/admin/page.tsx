@@ -77,6 +77,9 @@ interface AdminUserRow {
   clubPassUntil: string | null;
   coins: number;
   rankPoints: number;
+  isBanned: boolean;
+  bannedReason: string | null;
+  bannedAt: string | null;
   createdAt: string;
 }
 
@@ -143,6 +146,10 @@ export default function AdminPortalPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [usersMeta, setUsersMeta] = useState<PaginationMeta>(DEFAULT_META);
   const [userQuery, setUserQuery] = useState('');
+  const [coinModalUser, setCoinModalUser] = useState<AdminUserRow | null>(null);
+  const [coinDeltaInput, setCoinDeltaInput] = useState('500');
+  const [banModalUser, setBanModalUser] = useState<AdminUserRow | null>(null);
+  const [banReasonInput, setBanReasonInput] = useState('');
 
   const authHeader = useCallback(
     (): Record<string, string> =>
@@ -575,7 +582,10 @@ export default function AdminPortalPage() {
     role?: 'user' | 'admin';
     isLifetimeVip?: boolean;
     grantVipDays?: number;
-  }) => {
+    coinsDelta?: number;
+    isBanned?: boolean;
+    bannedReason?: string;
+  }): Promise<boolean> => {
     setBusy(true);
     setBusyLabel('Memperbarui data pengguna...');
     setNotice(null);
@@ -589,11 +599,12 @@ export default function AdminPortalPage() {
       const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
       if (!res.ok) {
         setError(data.error ?? 'Gagal memperbarui pengguna.');
-        return;
+        return false;
       }
       cacheRef.current.clear();
       setNotice(data.message ?? 'Data pengguna berhasil diperbarui.');
       await loadUsers({ force: true });
+      return true;
     } finally {
       setBusy(false);
     }
@@ -1402,7 +1413,7 @@ export default function AdminPortalPage() {
                       <th className="py-2.5 px-2">Pengguna</th>
                       <th className="py-2.5 px-2">Peran</th>
                       <th className="py-2.5 px-2">Status VIP</th>
-                      <th className="py-2.5 px-2">Saldo &amp; RP</th>
+                      <th className="py-2.5 px-2">Saldo &amp; Rating</th>
                       <th className="py-2.5 px-2 text-right">Aksi</th>
                     </tr>
                   </thead>
@@ -1417,8 +1428,23 @@ export default function AdminPortalPage() {
                       users.map((u) => (
                         <tr key={u.userId} className="hover:bg-white/[0.03]">
                           <td className="py-3 px-2">
-                            <p className="font-semibold text-white">{u.displayName}</p>
+                            <p className="font-semibold text-white flex items-center gap-1.5 flex-wrap">
+                              <span>{u.displayName}</span>
+                              {u.isBanned && (
+                                <span
+                                  title={u.bannedReason ?? 'Dibatasi oleh Admin'}
+                                  className="px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-500/25 text-rose-200 border border-rose-400/45"
+                                >
+                                  DIBAN
+                                </span>
+                              )}
+                            </p>
                             <p className="text-[11px] text-(--text-muted)">{u.email ?? '-'}</p>
+                            {u.isBanned && u.bannedReason && (
+                              <p className="text-[10px] text-rose-300/90 mt-0.5">
+                                Alasan: {u.bannedReason}
+                              </p>
+                            )}
                           </td>
                           <td className="py-3 px-2">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${u.role === 'admin' ? 'bg-sky-500/15 text-sky-200 border-sky-400/35' : 'bg-white/5 text-(--text-muted) border-white/15'}`}>
@@ -1435,10 +1461,42 @@ export default function AdminPortalPage() {
                             )}
                           </td>
                           <td className="py-3 px-2 text-(--text-muted)">
-                            {u.coins.toLocaleString('id-ID')} Koin • {u.rankPoints} RP
+                            {u.coins.toLocaleString('id-ID')} Koin • {u.rankPoints} Rating
                           </td>
                           <td className="py-3 px-2 text-right">
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center flex-wrap justify-end gap-1.5">
+                              <button
+                                type="button"
+                                data-testid={`admin-coins-btn-${u.userId}`}
+                                disabled={busy}
+                                onClick={() => {
+                                  setCoinModalUser(u);
+                                  setCoinDeltaInput('500');
+                                }}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/35"
+                              >
+                                ± Koin
+                              </button>
+                              <button
+                                type="button"
+                                data-testid={`admin-ban-btn-${u.userId}`}
+                                disabled={busy}
+                                onClick={() => {
+                                  if (u.isBanned) {
+                                    void handleUpdateUser({ userId: u.userId, isBanned: false });
+                                  } else {
+                                    setBanModalUser(u);
+                                    setBanReasonInput('');
+                                  }
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                                  u.isBanned
+                                    ? 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border-sky-400/35'
+                                    : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-400/35'
+                                }`}
+                              >
+                                {u.isBanned ? 'Cabut Ban' : 'Ban'}
+                              </button>
                               <button
                                 type="button"
                                 disabled={busy}
@@ -1636,6 +1694,133 @@ export default function AdminPortalPage() {
         onSave={handleSaveSticker}
         onDelete={handleDeleteSticker}
       />
+
+      {coinModalUser && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="panel-card rounded-2xl max-w-md w-full p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider font-bold text-emerald-300">
+                  Penyesuaian FeltCoins
+                </p>
+                <h3 className="text-base font-bold text-white">{coinModalUser.displayName}</h3>
+                <p className="text-xs text-(--text-muted)">
+                  Saldo saat ini: {coinModalUser.coins.toLocaleString('id-ID')} FeltCoins
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCoinModalUser(null)}
+                aria-label="Tutup modal koin"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[500, 1000, 5000, -500].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setCoinDeltaInput(String(preset))}
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15"
+                >
+                  {preset > 0 ? `+${preset.toLocaleString('id-ID')}` : preset.toLocaleString('id-ID')}
+                </button>
+              ))}
+            </div>
+            <input
+              type="number"
+              value={coinDeltaInput}
+              onChange={(e) => setCoinDeltaInput(e.target.value)}
+              placeholder="Contoh: 1000 atau -500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/15 text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCoinModalUser(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const delta = Math.trunc(Number(coinDeltaInput));
+                  const ok = await handleUpdateUser({
+                    userId: coinModalUser.userId,
+                    coinsDelta: delta,
+                  });
+                  if (ok) setCoinModalUser(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50"
+              >
+                Simpan Perubahan Koin
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {banModalUser && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="panel-card rounded-2xl max-w-md w-full p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider font-bold text-rose-300">
+                  Pembatasan Akun
+                </p>
+                <h3 className="text-base font-bold text-white">Ban {banModalUser.displayName}</h3>
+                <p className="text-xs text-(--text-muted)">
+                  Pengguna yang diban tidak dapat membuat/bergabung meja, bermain, chat, maupun muncul di Peringkat.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBanModalUser(null)}
+                aria-label="Tutup modal ban"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <textarea
+              rows={3}
+              maxLength={180}
+              value={banReasonInput}
+              onChange={(e) => setBanReasonInput(e.target.value)}
+              placeholder="Alasan pembatasan (opsional, maks. 180 karakter)..."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/15 text-sm resize-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBanModalUser(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const ok = await handleUpdateUser({
+                    userId: banModalUser.userId,
+                    isBanned: true,
+                    bannedReason: banReasonInput.trim(),
+                  });
+                  if (ok) setBanModalUser(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                Konfirmasi Ban Akun
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectedFeedback && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">

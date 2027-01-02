@@ -14,6 +14,7 @@ const ALLOWED_FOLDERS = new Map<string, number>([
   ['themes/preview', 2 * 1024 * 1024],
   ['themes/banner', 2 * 1024 * 1024],
   ['themes/avatar-frame', 2 * 1024 * 1024],
+  ['themes/share-card', 2 * 1024 * 1024],
 ]);
 
 const MIME_TO_EXT: Record<string, string> = {

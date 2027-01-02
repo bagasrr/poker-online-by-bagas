@@ -1,4 +1,5 @@
 import {
+  assertNotBanned,
   getAuthenticatedUser,
   getOrCreateProfile,
   getUserStats,
@@ -19,6 +20,10 @@ export async function GET(request: Request): Promise<Response> {
     const profile = await getOrCreateProfile(user);
     if (!profile) {
       return jsonNoStore({ error: 'Layanan akun belum aktif.' }, 503);
+    }
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error, code: 'ACCOUNT_BANNED' }, banCheck.status);
     }
     const stats = await getUserStats(user.id, 'capsa-banting');
     return jsonNoStore({ profile, stats });
@@ -42,6 +47,10 @@ export async function PATCH(request: Request): Promise<Response> {
     const current = await getOrCreateProfile(user);
     if (!current) {
       return jsonNoStore({ error: 'Profil tidak ditemukan.' }, 404);
+    }
+    const banCheck = assertNotBanned(current);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error, code: 'ACCOUNT_BANNED' }, banCheck.status);
     }
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

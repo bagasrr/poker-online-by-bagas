@@ -62,6 +62,14 @@ Wide horizontal sleek casino victory banner ribbon frame, dark emerald and burni
 Circular luxury casino avatar frame ring ornament, burnished antique gold metallic beveled circle with delicate emerald jewel accents at top and bottom, completely hollow empty transparent center for player avatar portrait, isolated on transparent background, crisp flat 2D game UI icon asset, balanced symmetrical design, no text, no face, no watermark, 1:1 square
 ```
 
+### 8. Background Kartu Share IG Story / WA (`shareCardBgImageUrl`) *(Opsional)*
+- **Folder upload:** `themes/share-card`
+- **Ukuran rekomendasi:** `1080×1350` (`4:5`, vertikal)
+- **Prompt:**
+```text
+Luxury vertical mobile card game victory poster background, deep emerald green velvet felt gradient fading to dark vignette borders, subtle antique gold art-deco corner filigree framing, calm uncluttered dark center area designed for leaderboard and match stats overlay text, soft warm top spotlight, refined understated casino mood, no people, no cards, no text, no numbers, no watermark, 4:5 vertical portrait
+```
+
 ---
 
 ### Palet Warna Fallback Rekomendasi (`Classic Casino Hijau`)

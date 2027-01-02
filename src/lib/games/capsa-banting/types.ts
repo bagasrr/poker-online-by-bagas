@@ -1,5 +1,25 @@
+import type {
+  ActivePotState,
+  EntryStakeOption,
+  PotSettlementSummary,
+} from '@/lib/economy/pot';
 import type { BombFxId, TableThemeId } from '@/lib/shop/catalog';
 import type { AvatarId } from '@/lib/social/catalog';
+
+export type { ActivePotState, EntryStakeOption, PotSettlementSummary };
+
+export interface RoundStandingSnapshot {
+  playerId: string;
+  nickname: string;
+  rank: number;
+  remainingCards: number;
+}
+
+export interface RoomRoundHistoryEntry {
+  roundNumber: number;
+  completedAt: number;
+  standings: RoundStandingSnapshot[];
+}
 
 export type GameType = 'capsa-banting' | 'domino-gaple';
 
@@ -129,6 +149,10 @@ export interface RoomState {
   previousWinnerId: string | null;
   lastRoundUsedPreviousWinner: boolean;
   lastActionText: string | null;
+  entryStake?: EntryStakeOption;
+  activePot?: ActivePotState | null;
+  lastPotSettlement?: PotSettlementSummary | null;
+  roundHistory?: RoomRoundHistoryEntry[];
   createdAt: number;
   updatedAt: number;
 }
@@ -196,6 +220,10 @@ export interface SanitizedRoomState {
   winnerSeat: number | null;
   lastRoundUsedPreviousWinner: boolean;
   lastActionText: string | null;
+  entryStake?: EntryStakeOption;
+  activePotTotal?: number;
+  lastPotSettlement?: PotSettlementSummary | null;
+  roundHistory?: RoomRoundHistoryEntry[];
 }
 
 export interface PublicRoomSummary {
@@ -208,6 +236,7 @@ export interface PublicRoomSummary {
   maxPlayers: number;
   turnTimerSeconds: TurnTimerOption;
   status: RoomStatus;
+  entryStake?: EntryStakeOption;
   canSpectate?: boolean;
   createdAt: number;
 }

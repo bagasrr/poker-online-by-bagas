@@ -1,11 +1,19 @@
 'use client';
 
-import { Coins, Crown, X } from 'lucide-react';
+import { Coins, Crown, History, Palette, Tv, User, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CloudGameStats, MatchHistoryEntry, UserProfile } from '@/lib/account/server';
 import { getRankTier } from '@/lib/economy/feltcoins';
+import {
+  type BombFxId,
+  canEquipBombFx,
+  canEquipTheme,
+  type ShopItem,
+  SHOP_CATALOG,
+} from '@/lib/shop/catalog';
 import type { AvatarId } from '@/lib/social/catalog';
 import { getGameStats } from '@/lib/storage/localStats';
+import { applyActiveTheme } from '@/lib/theme/applyTheme';
 import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
 import { InlineSpinner, LoadingModalOverlay } from './ActionFeedbackOverlay';
 
@@ -13,6 +21,9 @@ interface ProfileModalProps {
   profile: UserProfile;
   cloudStats: CloudGameStats | null;
   accessToken: string | null;
+  catalog?: ShopItem[];
+  onProfileUpdated?: () => Promise<void>;
+  onOpenAdRefill?: () => void;
   onClose: () => void;
   onUpdateProfile: (patch: {
     displayName?: string;
@@ -30,13 +41,16 @@ export function ProfileModal({
   profile,
   cloudStats,
   accessToken,
+  catalog = SHOP_CATALOG,
+  onProfileUpdated,
+  onOpenAdRefill,
   onClose,
   onUpdateProfile,
   onUploadAvatar,
   onMigrateLocalStats,
   onSignOut,
 }: ProfileModalProps) {
-  const [tab, setTab] = useState<'profile' | 'history'>('profile');
+  const [tab, setTab] = useState<'profile' | 'collection' | 'history'>('profile');
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [avatarPreset, setAvatarPreset] = useState<AvatarId>(profile.avatarPreset);
   const [history, setHistory] = useState<MatchHistoryEntry[]>([]);
@@ -131,6 +145,47 @@ export function ProfileModal({
     setNotice(res.message);
   };
 
+  const handleEquip = async (patch: { themeId?: string; bombFxId?: BombFxId }) => {
+    if (!accessToken) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/shop', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ action: 'equip', ...patch }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? 'Gagal memasang item pilihanmu.');
+        return;
+      }
+      if (patch.themeId) applyActiveTheme(patch.themeId, catalog);
+      setNotice(data.message ?? 'Tampilan berhasil dipasang!');
+      if (onProfileUpdated) await onProfileUpdated();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const equippableThemes = catalog.filter(
+    (item) =>
+      item.type === 'theme' &&
+      item.themeId &&
+      canEquipTheme(item.themeId, profile.inventory, profile.isVip, catalog),
+  );
+  const equippableBombFx: { id: BombFxId; name: string }[] = (
+    [
+      { id: 'default' as BombFxId, name: 'Efek Bomb Standar' },
+      { id: 'golden-blast' as BombFxId, name: 'Efek Bomb Ledakan Emas' },
+      { id: 'lightning-strike' as BombFxId, name: 'Efek Bomb Petir Biru' },
+    ]
+  ).filter((fx) => canEquipBombFx(fx.id, profile.inventory, profile.isVip));
+
   return (
     <div
       role="dialog"
@@ -163,9 +218,20 @@ export function ProfileModal({
               <h2 id="profile-modal-title" className="text-lg font-extrabold truncate mt-0.5">
                 {profile.displayName}
               </h2>
-              <p className="text-xs text-(--accent-gold) font-bold flex items-center gap-1">
+              <p className="text-xs text-(--accent-gold) font-bold flex items-center gap-1.5 flex-wrap">
                 <Coins className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{profile.coins.toLocaleString('id-ID')} FeltCoins • {profile.rankPoints} RP</span>
+                <span>{profile.coins.toLocaleString('id-ID')} FeltCoins • {profile.rankPoints} Rating</span>
+                {onOpenAdRefill && (
+                  <button
+                    type="button"
+                    data-testid="profile-ad-refill-btn"
+                    onClick={onOpenAdRefill}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35"
+                  >
+                    <Tv className="w-3 h-3" aria-hidden="true" />
+                    <span>+100 Gratis</span>
+                  </button>
+                )}
               </p>
             </div>
           </div>
@@ -180,29 +246,44 @@ export function ProfileModal({
         </header>
 
         {/* Tabs */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-black/35 p-1 border border-white/10">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/35 p-1 border border-white/10">
           <button
             type="button"
             onClick={() => setTab('profile')}
-            className={`py-2 rounded-lg text-xs font-extrabold transition ${
+            className={`inline-flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-extrabold transition ${
               tab === 'profile'
                 ? 'bg-(--accent-gold) text-[#0c2118]'
                 : 'text-(--text-muted) hover:text-white'
             }`}
           >
-            👤 Profil &amp; Statistik
+            <User className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Profil</span>
+          </button>
+          <button
+            type="button"
+            data-testid="profile-collection-tab"
+            onClick={() => setTab('collection')}
+            className={`inline-flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-extrabold transition ${
+              tab === 'collection'
+                ? 'bg-(--accent-gold) text-[#0c2118]'
+                : 'text-(--text-muted) hover:text-white'
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Koleksi</span>
           </button>
           <button
             type="button"
             data-testid="profile-history-tab"
             onClick={() => setTab('history')}
-            className={`py-2 rounded-lg text-xs font-extrabold transition ${
+            className={`inline-flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-extrabold transition ${
               tab === 'history'
                 ? 'bg-(--accent-gold) text-[#0c2118]'
                 : 'text-(--text-muted) hover:text-white'
             }`}
           >
-            📜 Riwayat Pertandingan
+            <History className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Riwayat</span>
           </button>
         </div>
 
@@ -224,7 +305,82 @@ export function ProfileModal({
           </div>
         )}
 
-        {tab === 'history' ? (
+        {tab === 'collection' ? (
+          <section className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-(--accent-gold)">
+                Tema Meja Dimiliki
+              </p>
+              <div className="space-y-2">
+                {equippableThemes.map((item) => {
+                  const active = profile.equippedTheme === item.themeId;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl p-3 border flex items-center justify-between gap-3 ${
+                        active
+                          ? 'bg-amber-500/15 border-(--accent-gold)/55'
+                          : 'bg-black/25 border-white/10'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-bold truncate">{item.name}</p>
+                        <p className="text-[11px] text-(--text-muted) truncate">{item.tagline}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy || active}
+                        onClick={() => void handleEquip({ themeId: item.themeId })}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${
+                          active
+                            ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                            : 'bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover)'
+                        }`}
+                      >
+                        {active ? 'Dipakai' : 'Pasang'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-(--text-muted)">
+                Efek Bomb Dimiliki
+              </p>
+              <div className="space-y-2">
+                {equippableBombFx.map((fx) => {
+                  const active = profile.equippedBombFx === fx.id;
+                  return (
+                    <div
+                      key={fx.id}
+                      className={`rounded-xl p-3 border flex items-center justify-between gap-3 ${
+                        active
+                          ? 'bg-amber-500/15 border-(--accent-gold)/55'
+                          : 'bg-black/25 border-white/10'
+                      }`}
+                    >
+                      <p className="text-xs sm:text-sm font-bold truncate">{fx.name}</p>
+                      <button
+                        type="button"
+                        disabled={busy || active}
+                        onClick={() => void handleEquip({ bombFxId: fx.id })}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 transition ${
+                          active
+                            ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                            : 'bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover)'
+                        }`}
+                      >
+                        {active ? 'Dipakai' : 'Pasang'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        ) : tab === 'history' ? (
           <section className="space-y-2.5">
             {loadingHistory ? (
               <div className="flex flex-col items-center justify-center gap-2 py-8 text-(--accent-gold)">
@@ -288,11 +444,19 @@ export function ProfileModal({
                       <span className="text-(--text-muted) truncate">
                         Meja: {item.playersSummary.map((p) => p.nickname).join(', ')}
                       </span>
-                      <span className="font-bold text-emerald-300 shrink-0">
+                      <span
+                        className={`font-bold shrink-0 ${
+                          item.coinsDelta < 0 ? 'text-rose-300' : 'text-emerald-300'
+                        }`}
+                      >
                         <span className="inline-flex items-center gap-1">
-                          <span>+{item.coinsDelta}</span>
+                          <span>{item.coinsDelta >= 0 ? `+${item.coinsDelta}` : item.coinsDelta}</span>
                           <Coins className="w-3 h-3" aria-hidden="true" />
-                          <span>{item.hasBots ? '• Latihan' : `• +${item.rankPointsDelta} RP`}</span>
+                          <span>
+                            {item.hasBots
+                              ? '• Latihan'
+                              : `• ${item.rankPointsDelta >= 0 ? `+${item.rankPointsDelta}` : item.rankPointsDelta} Rating`}
+                          </span>
                         </span>
                       </span>
                     </div>

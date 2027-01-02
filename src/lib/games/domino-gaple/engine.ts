@@ -1,5 +1,10 @@
 import { randomInt } from 'node:crypto';
-import type { EngineResult } from '@/lib/games/capsa-banting/engine';
+import { settleTablePot } from '@/lib/economy/pot';
+import {
+  type EngineResult,
+  appendRoundHistory,
+  buildRoundHistoryEntry,
+} from '@/lib/games/capsa-banting/engine';
 import {
   COUNTDOWN_MS,
   DEAL_MS,
@@ -155,6 +160,8 @@ export function startDominoRound(room: RoomState, now: number): EngineResult {
       winnerSeat: null,
       lastRoundUsedPreviousWinner: !mustPlaySixSix,
       lastActionText: `Ronde ${nextRound} Domino Gaple dimulai! ${startReason}`,
+      lastPotSettlement: null,
+      roundHistory: room.roundHistory ?? [],
       updatedAt: now,
     },
   };
@@ -266,6 +273,16 @@ export function applyDominoPlay(
   // Instant win when player empties their hand
   if (remainingHand.length === 0) {
     const finishOrder = buildFinalDominoRanking(nextPlayers, player.id);
+    const roundHistory = appendRoundHistory(
+      room.roundHistory,
+      buildRoundHistoryEntry(room.roundNumber, nextPlayers, finishOrder, now, true),
+    );
+    const lastPotSettlement =
+      room.activePot && room.activePot.roundNumber === room.roundNumber
+        ? settleTablePot(room.activePot.contributions, finishOrder, {
+            entryStake: room.activePot.entryStake,
+          })
+        : null;
     return {
       ok: true,
       room: {
@@ -292,6 +309,9 @@ export function applyDominoPlay(
         previousWinnerId: player.id,
         previousRoundPlayerIds: nextPlayers.map((p) => p.id),
         lastActionText: `${player.nickname} menghabiskan kartu [${actualTile.left}|${actualTile.right}] dan Juara 1!`,
+        activePot: null,
+        lastPotSettlement,
+        roundHistory,
         updatedAt: now,
       },
     };
@@ -357,6 +377,16 @@ export function applyDominoPass(room: RoomState, seatIndex: number, now: number)
     const winnerId = finishOrder[0]!;
     const winner = room.players.find((p) => p.id === winnerId)!;
     const winnerPips = handPipSum(winner.dominoHand ?? []);
+    const roundHistory = appendRoundHistory(
+      room.roundHistory,
+      buildRoundHistoryEntry(room.roundNumber, room.players, finishOrder, now, true),
+    );
+    const lastPotSettlement =
+      room.activePot && room.activePot.roundNumber === room.roundNumber
+        ? settleTablePot(room.activePot.contributions, finishOrder, {
+            entryStake: room.activePot.entryStake,
+          })
+        : null;
     return {
       ok: true,
       room: {
@@ -378,6 +408,9 @@ export function applyDominoPass(room: RoomState, seatIndex: number, now: number)
         previousWinnerId: winner.id,
         previousRoundPlayerIds: room.players.map((p) => p.id),
         lastActionText: `Meja buntu (Gaple)! ${winner.nickname} Juara 1 dengan sisa titik terkecil (${winnerPips}).`,
+        activePot: null,
+        lastPotSettlement,
+        roundHistory,
         updatedAt: now,
       },
     };

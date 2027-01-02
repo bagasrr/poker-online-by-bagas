@@ -1,3 +1,4 @@
+import { isUserBannedById } from '@/lib/account/server';
 import { getAppMode } from '@/lib/config/appMode';
 import { chooseBotMove } from '@/lib/games/capsa-banting/bot';
 import {
@@ -15,7 +16,7 @@ import {
   isValidDominoTile,
 } from '@/lib/games/domino-gaple/engine';
 import { pickNextHostId } from '@/lib/rooms/lifecycle';
-import { jsonNoStore, mutateRoom, touchPlayerHeartbeat } from '@/lib/rooms/store';
+import { getRoom, jsonNoStore, mutateRoom, touchPlayerHeartbeat } from '@/lib/rooms/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,30 @@ export async function POST(
         return jsonNoStore({ error: hb.error }, hb.status);
       }
       return jsonNoStore({ ok: true });
+    }
+
+    // Block banned players from taking active gameplay actions (still allow leave/disconnect)
+    if (
+      actionType !== 'leave' &&
+      actionType !== 'disconnect' &&
+      actionType !== 'bot-step' &&
+      actionType !== 'timeout'
+    ) {
+      const snap = await getRoom(code, now);
+      const actor = snap?.players.find((p) => p.token === token);
+      if (actor?.userId) {
+        const ban = await isUserBannedById(actor.userId);
+        if (ban.banned) {
+          return jsonNoStore(
+            {
+              error: ban.reason
+                ? `Akun kamu sedang dibatasi oleh Admin. Alasan: ${ban.reason}`
+                : 'Akun kamu sedang dibatasi sementara oleh Admin FeltCrew.',
+            },
+            403,
+          );
+        }
+      }
     }
 
     let myId = '';

@@ -1,4 +1,4 @@
-import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { assertNotBanned, getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getSiteSettings } from '@/lib/cms/server';
 import { getAppMode } from '@/lib/config/appMode';
 import { isServerLoginRequired } from '@/lib/config/authFlags';
@@ -12,6 +12,7 @@ import {
   generateRoomCode,
   jsonNoStore,
   listPublicRoomsPaginated,
+  validateEntryStake,
   validateGameType,
   validateNickname,
   validateTurnTimer,
@@ -59,7 +60,25 @@ export async function POST(request: Request): Promise<Response> {
     const gameType = validateGameType(body.gameType);
     const turnTimerSeconds = validateTurnTimer(body.turnTimerSeconds);
     const isPublic = body.isPublic === true;
+    const entryStake = isPublic ? validateEntryStake(body.entryStake) : 0;
     const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
+
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error, code: 'ACCOUNT_BANNED' }, banCheck.status);
+    }
+
+    if (isPublic && entryStake > 0 && profile && profile.coins < entryStake) {
+      return jsonNoStore(
+        {
+          error: `Saldo FeltCoins belum cukup untuk pool meja ${entryStake.toLocaleString('id-ID')} koin (saldo kamu: ${profile.coins.toLocaleString('id-ID')}). Tonton iklan singkat untuk isi +100 koin gratis!`,
+          code: 'INSUFFICIENT_COINS',
+          requiredCoins: entryStake,
+          currentCoins: profile.coins,
+        },
+        402,
+      );
+    }
 
     const settings = await getSiteSettings();
     if (settings.maintenanceMode && profile?.role !== 'admin') {
@@ -91,6 +110,7 @@ export async function POST(request: Request): Promise<Response> {
         roomCode,
         gameType,
         isPublic,
+        entryStake,
         roomTheme,
         hostIsVip,
         status: 'lobby',

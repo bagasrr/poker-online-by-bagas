@@ -42,6 +42,7 @@ import {
   sortCardsBySuit,
 } from '@/lib/games/capsa-banting/types';
 import type { CmsSticker } from '@/lib/cms/types';
+import type { ShopItem, TableThemeId } from '@/lib/shop/catalog';
 import {
   EMOTE_LIST,
   type RoomEmoteEvent,
@@ -63,6 +64,8 @@ interface GameTableProps {
   recommendationEnabled?: boolean;
   voice: UseVoiceChatReturn;
   cloudStats?: CloudGameStats | null;
+  activeThemeId?: TableThemeId;
+  shopItems?: ShopItem[];
   busy: boolean;
   onUpdateTimer: (seconds: TurnTimerOption) => Promise<void>;
   onUpdateVisibility: (isPublic: boolean) => Promise<void>;
@@ -676,6 +679,8 @@ export function GameTable({
   recommendationEnabled = false,
   voice,
   cloudStats,
+  activeThemeId = 'classic-green',
+  shopItems = [],
   busy,
   onUpdateTimer,
   onUpdateVisibility,
@@ -2026,6 +2031,8 @@ export function GameTable({
         <RoundResultModal
           state={state}
           cloudStats={cloudStats}
+          activeThemeId={activeThemeId}
+          shopItems={shopItems}
           busy={busy}
           onRematch={onStart}
           onReady={onRematchReady}

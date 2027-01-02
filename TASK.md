@@ -238,8 +238,23 @@
 ### Phase 6B — Polish LiveChat, Arah Deal/Shuffle, Margin Kursi Meja, Combo Sort Kanan, Cursor, Tailwind v4 Lint & Panduan Aset Admin
 - [x] **6B.1** Naikkan ikon & rapikan kotak LiveChat (mobile kanan ringkas di bawah lawan atas, desktop pojok bawah kanan); perbaiki arah deal/shuffle (mobile `6/11/12/1`, desktop `3/5/7/9`); lebarkan + geser meja desktop sedikit ke atas & beri margin seragam untuk 4 kursi (`3/5/7/9`); tambah global `cursor-pointer`; bersihkan warning ESLint & Tailwind v4 canonical classes; tambah panduan upload + salin prompt AI di `/admin`; balik urutan **Urut: Kombo** sehingga kombo terkuat di kanan
 
+### Phase 7A — Governance, Rating (Opsi A), Payment/Country Gates, Quick-Start UX, Statistik Sesi & Themed Share Card
+- [x] **7A.1** Migrasi DB Supabase `20270102000000_phase7a_user_ban_and_coin_adjust.sql` (`is_banned`, `banned_reason`, `banned_at` + partial index)
+- [x] **7A.2** Ganti label `RP` → **`Rating`** di seluruh UI + formula skill/WR-driven Opsi A (`1st: +25, 2nd: +10, 3rd: -5, 4th: -15`, Bomb `+5`, floor `0`, bot `0`) + tampilkan `WR %` di Leaderboard & kecualikan user diban
+- [x] **7A.3** Tambah env `PAYMENT_AVAILABLE` (fallback `PAYMENT_ENABLE`, default `false`) & `COUNTRY` (default `'ID'`); sembunyikan tombol Toko saat nonaktif, blokir beli (`503`), tetap izinkan `equip`, & tambah tab **Koleksi** di `ProfileModal`
+- [x] **7A.4** Portal Admin (`/admin`): tambah kontrol **`± Koin`** & **`Ban` / `Cabut Ban`** (alasan ban + guard `403` lintas API pemain)
+- [x] **7A.5** Quick-Start Modal (`"Main Sekarang — Gratis"`) di Beranda + perbaikan tampilan error `GET /api/profile` pada `useAuth.ts`
+- [x] **7A.6** Simpan `roundHistory` (`R1..R20`) pada Big Two & Domino Gaple, tambah tab **Statistik Sesi (`R1–RN`)** di `RoundResultModal`, slot aset tema #8 (`shareCardBgImageUrl`), & render **Share Card `1080×1350`** dinamis sesuai tema aktif
+
+### Phase 7B — Pool Koin Meja Publik (All-In Side-Pot) & Rewarded Ads Refill
+- [x] **7B.1** Migrasi DB Supabase `20270102010000_phase7b_ad_refill.sql` (`ad_refills jsonb`)
+- [x] **7B.2** Engine pure **`settleTablePot`** (`src/lib/economy/pot.ts`) dengan layered All-In side-pots (`75%/25%`, `5%` coin sink, uncontested refund 0% sink) + unit test
+- [x] **7B.3** Integrasi `entryStake` (`0 / 100 / 500 / 2.000 FeltCoins`) khusus Meja Publik (badge di list ruang publik, escrow saat mulai PvP, payout saat finis)
+- [x] **7B.4** API `POST /api/rewards/ad-refill` (`+100 FeltCoins`, maks `5×/hari` WIB, cooldown `15d`) + modal `RewardedAdModal` (5 detik placeholder siap hubungkan ke Google Ads SDK)
+
 ### Backlog Lanjutan
-- [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
+- [ ] **Pending (Privat)** Validasi minimum FeltCoins untuk Meja Privat (saat ini di-bypass agar mabar bareng teman tetap bebas; evaluasi ulang saat monetisasi penuh)
+- [ ] **4.1** Integrasi Google AdSense / H5 Games Ads SDK ke `RewardedAdModal` & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins
 - [ ] **4.3** Multi-Bahasa (`ID / EN`) & TURN Server untuk scale Voice Chat global
 - [ ] **6.1** Upgrade visual meja 3D interaktif menggunakan **Three.js** *(pending terakhir)*

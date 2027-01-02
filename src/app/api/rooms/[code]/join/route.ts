@@ -1,4 +1,4 @@
-import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { assertNotBanned, getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getAppMode } from '@/lib/config/appMode';
 import { isServerLoginRequired } from '@/lib/config/authFlags';
 import { sanitizeRoomForPlayer } from '@/lib/games/capsa-banting/engine';
@@ -29,6 +29,10 @@ export async function POST(
       );
     }
     const profile = authUser ? await getOrCreateProfile(authUser).catch(() => null) : null;
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error, code: 'ACCOUNT_BANNED' }, banCheck.status);
+    }
 
     let resolvedId = '';
     let resolvedToken = '';
@@ -79,6 +83,15 @@ export async function POST(
           ok: false,
           status: 409,
           error: 'Ruangan sudah penuh (4/4 pemain).',
+        };
+      }
+
+      const requiredCoins = room.isPublic ? (room.entryStake ?? 0) : 0;
+      if (requiredCoins > 0 && profile && profile.coins < requiredCoins) {
+        return {
+          ok: false,
+          status: 402,
+          error: `Saldo FeltCoins belum cukup untuk bergabung (min. ${requiredCoins.toLocaleString('id-ID')} koin, saldomu ${profile.coins.toLocaleString('id-ID')}). Isi koin gratis lewat iklan singkat!`,
         };
       }
 

@@ -1,3 +1,4 @@
+import { settleTablePot } from "@/lib/economy/pot";
 import { defaultAvatarForSeat, sanitizeAvatarId } from "@/lib/social/catalog";
 import { canBeat, evaluateCombo } from "./combos";
 import { dealFourHands } from "./deck";
@@ -9,6 +10,7 @@ import {
   type LastPlay,
   MAX_PLAYERS,
   type PlayerSeatState,
+  type RoomRoundHistoryEntry,
   type RoomState,
   SHUFFLE_MS,
   type SanitizedLastPlay,
@@ -21,6 +23,42 @@ import {
   sameCard,
   sortCardsByRank,
 } from "./types";
+
+const MAX_ROOM_ROUND_HISTORY = 20;
+
+export function appendRoundHistory(
+  prev: readonly RoomRoundHistoryEntry[] | undefined,
+  entry: RoomRoundHistoryEntry,
+): RoomRoundHistoryEntry[] {
+  const filtered = (prev ?? []).filter((r) => r.roundNumber !== entry.roundNumber);
+  return [...filtered, entry].slice(-MAX_ROOM_ROUND_HISTORY);
+}
+
+export function buildRoundHistoryEntry(
+  roundNumber: number,
+  players: readonly PlayerSeatState[],
+  finishOrder: readonly string[],
+  completedAt: number,
+  isDomino = false,
+): RoomRoundHistoryEntry {
+  const standings = players
+    .map((p) => {
+      const idx = finishOrder.indexOf(p.id);
+      return {
+        playerId: p.id,
+        nickname: p.nickname,
+        rank: idx >= 0 ? idx + 1 : players.length,
+        remainingCards: isDomino ? (p.dominoHand?.length ?? 0) : p.hand.length,
+      };
+    })
+    .sort((a, b) => a.rank - b.rank);
+  return { roundNumber, completedAt, standings };
+}
+
+function getActivePotTotal(room: RoomState): number {
+  if (!room.activePot || room.activePot.roundNumber !== room.roundNumber) return 0;
+  return room.activePot.contributions.reduce((sum, c) => sum + Math.max(0, c.contributed), 0);
+}
 
 export type { IntroPhase } from "./types";
 export { getIntroPhase } from "./types";
@@ -120,6 +158,8 @@ export function startRound(room: RoomState, options: { now: number; deck?: reado
       winnerSeat: null,
       lastRoundUsedPreviousWinner: canUsePreviousWinner,
       lastActionText,
+      lastPotSettlement: null,
+      roundHistory: room.roundHistory ?? [],
       updatedAt: options.now,
     },
   };
@@ -213,6 +253,16 @@ export function applyPlay(room: RoomState, seatIndex: number, cards: readonly Ca
     }
     const championId = finishOrder[0] ?? player.id;
     const champion = updatedPlayers.find((p) => p.id === championId) ?? player;
+    const roundHistory = appendRoundHistory(
+      room.roundHistory,
+      buildRoundHistoryEntry(room.roundNumber, updatedPlayers, finishOrder, now, false),
+    );
+    const lastPotSettlement =
+      room.activePot && room.activePot.roundNumber === room.roundNumber
+        ? settleTablePot(room.activePot.contributions, finishOrder, {
+            entryStake: room.activePot.entryStake,
+          })
+        : null;
     return {
       ok: true,
       room: {
@@ -234,6 +284,9 @@ export function applyPlay(room: RoomState, seatIndex: number, cards: readonly Ca
         previousWinnerId: champion.id,
         previousRoundPlayerIds: updatedPlayers.map((p) => p.id),
         lastActionText: `Ronde selesai! Winner: ${champion.nickname}.`,
+        activePot: null,
+        lastPotSettlement,
+        roundHistory,
         updatedAt: now,
       },
     };
@@ -487,6 +540,10 @@ export function sanitizeRoomForPlayer(room: RoomState, playerId: string, now = D
     winnerSeat: room.winnerSeat,
     lastRoundUsedPreviousWinner: room.lastRoundUsedPreviousWinner,
     lastActionText: room.lastActionText,
+    entryStake: room.entryStake ?? 0,
+    activePotTotal: getActivePotTotal(room),
+    lastPotSettlement: room.lastPotSettlement ?? null,
+    roundHistory: room.roundHistory ?? [],
   };
 }
 
@@ -569,5 +626,9 @@ export function sanitizeRoomForSpectator(room: RoomState, now = Date.now()): San
     winnerSeat: room.winnerSeat,
     lastRoundUsedPreviousWinner: room.lastRoundUsedPreviousWinner,
     lastActionText: room.lastActionText,
+    entryStake: room.entryStake ?? 0,
+    activePotTotal: getActivePotTotal(room),
+    lastPotSettlement: room.lastPotSettlement ?? null,
+    roundHistory: room.roundHistory ?? [],
   };
 }

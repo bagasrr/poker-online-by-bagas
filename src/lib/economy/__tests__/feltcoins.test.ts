@@ -17,17 +17,19 @@ describe('FeltCoins economy, rank tiers, daily streak & quests', () => {
     expect(getRankTier(1600).progressPct).toBe(100);
   });
 
-  it('computes round rewards including Bomb bonus and Club Pass +25% VIP multiplier', () => {
+  it('computes Opsi A skill/WR-driven round rewards including Bomb bonus and Club Pass +25% VIP multiplier', () => {
     expect(computeRoundReward(1)).toEqual({ coinsDelta: 120, rankPointsDelta: 25 });
+    expect(computeRoundReward(2)).toEqual({ coinsDelta: 60, rankPointsDelta: 10 });
+    expect(computeRoundReward(3)).toEqual({ coinsDelta: 30, rankPointsDelta: -5 });
     expect(computeRoundReward(1, { usedBomb: true })).toEqual({
       coinsDelta: 160,
-      rankPointsDelta: 33,
+      rankPointsDelta: 30,
     });
     expect(computeRoundReward(1, { isVip: true })).toEqual({
       coinsDelta: 150,
       rankPointsDelta: 25,
     });
-    expect(computeRoundReward(4)).toEqual({ coinsDelta: 15, rankPointsDelta: 2 });
+    expect(computeRoundReward(4)).toEqual({ coinsDelta: 15, rankPointsDelta: -15 });
   });
 
   it('handles 7-day WIB daily streak claims, same-day guard, and missed-day reset', () => {

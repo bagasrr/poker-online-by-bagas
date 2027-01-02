@@ -21,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
     let profilesQuery = supabase
       .from('profiles')
       .select(
-        'user_id, display_name, role, is_lifetime_vip, coins, rank_points, club_pass_until, created_at',
+        'user_id, display_name, role, is_lifetime_vip, coins, rank_points, club_pass_until, is_banned, banned_reason, banned_at, created_at',
         { count: 'exact' },
       )
       .order('created_at', { ascending: false });
@@ -63,6 +63,9 @@ export async function GET(request: Request): Promise<Response> {
         clubPassUntil,
         coins: Number(row.coins ?? 0),
         rankPoints: Number(row.rank_points ?? 0),
+        isBanned: Boolean(row.is_banned),
+        bannedReason: typeof row.banned_reason === 'string' ? row.banned_reason : null,
+        bannedAt: typeof row.banned_at === 'string' ? row.banned_at : null,
         createdAt: String(row.created_at),
       };
     });
@@ -117,6 +120,43 @@ export async function PATCH(request: Request): Promise<Response> {
     if (body.grantVipDays !== undefined) {
       const days = Math.max(1, Math.min(365, Math.floor(Number(body.grantVipDays) || 30)));
       updates.club_pass_until = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    }
+
+    if (body.coinsDelta !== undefined) {
+      const delta = Math.trunc(Number(body.coinsDelta));
+      if (!Number.isFinite(delta) || delta === 0 || delta < -100_000 || delta > 100_000) {
+        return jsonNoStore(
+          { error: 'Perubahan FeltCoins harus berupa angka bulat antara -100.000 sampai +100.000.' },
+          400,
+        );
+      }
+      const { data: targetProf, error: targetErr } = await supabase
+        .from('profiles')
+        .select('coins')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (targetErr || !targetProf) {
+        return jsonNoStore({ error: 'Pengguna tidak ditemukan.' }, 404);
+      }
+      updates.coins = Math.max(0, Number(targetProf.coins ?? 0) + delta);
+    }
+
+    if (typeof body.isBanned === 'boolean') {
+      if (userId === guard.user.id && body.isBanned) {
+        return jsonNoStore({ error: 'Tidak bisa membatasi (ban) akunmu sendiri.' }, 400);
+      }
+      updates.is_banned = body.isBanned;
+      if (body.isBanned) {
+        const reason =
+          typeof body.bannedReason === 'string' && body.bannedReason.trim()
+            ? body.bannedReason.trim().slice(0, 180)
+            : null;
+        updates.banned_reason = reason;
+        updates.banned_at = new Date().toISOString();
+      } else {
+        updates.banned_reason = null;
+        updates.banned_at = null;
+      }
     }
 
     const { error } = await supabase.from('profiles').update(updates).eq('user_id', userId);

@@ -102,25 +102,88 @@ export function computeRoundReward(
   options?: { usedBomb?: boolean; isVip?: boolean },
 ): { coinsDelta: number; rankPointsDelta: number } {
   let coins = 15;
-  let rp = 2;
+  let rp = -15;
   if (finishRank === 1) {
     coins = 120;
     rp = 25;
   } else if (finishRank === 2) {
     coins = 60;
-    rp = 12;
+    rp = 10;
   } else if (finishRank === 3) {
     coins = 30;
-    rp = 5;
+    rp = -5;
   }
   if (options?.usedBomb) {
     coins += 40;
-    rp += 8;
+    rp += 5;
   }
   if (options?.isVip) {
     coins = Math.round(coins * 1.25);
   }
   return { coinsDelta: coins, rankPointsDelta: rp };
+}
+
+export const AD_REFILL_REWARD_COINS = 100;
+export const AD_REFILL_MAX_PER_DAY = 5;
+export const AD_REFILL_COOLDOWN_MS = 15_000;
+
+export interface AdRefillState {
+  dayKey: string;
+  count: number;
+  lastClaimAt: string | null;
+}
+
+export function normalizeAdRefills(raw: unknown, todayKey: string): AdRefillState {
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (obj.dayKey === todayKey) {
+      return {
+        dayKey: todayKey,
+        count: Math.max(0, Math.floor(Number(obj.count ?? 0))),
+        lastClaimAt: typeof obj.lastClaimAt === 'string' ? obj.lastClaimAt : null,
+      };
+    }
+  }
+  return { dayKey: todayKey, count: 0, lastClaimAt: null };
+}
+
+export function evaluateAdRefill(
+  raw: unknown,
+  now = Date.now(),
+):
+  | { ok: true; next: AdRefillState; rewardCoins: number; remainingToday: number }
+  | { ok: false; error: string; remainingToday: number } {
+  const todayKey = getJakartaDayKey(now);
+  const cur = normalizeAdRefills(raw, todayKey);
+  if (cur.count >= AD_REFILL_MAX_PER_DAY) {
+    return {
+      ok: false,
+      error: `Batas klaim iklan gratis hari ini sudah habis (${AD_REFILL_MAX_PER_DAY}/${AD_REFILL_MAX_PER_DAY}). Coba lagi besok ya!`,
+      remainingToday: 0,
+    };
+  }
+  if (cur.lastClaimAt) {
+    const elapsed = now - Date.parse(cur.lastClaimAt);
+    if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < AD_REFILL_COOLDOWN_MS) {
+      const waitSec = Math.ceil((AD_REFILL_COOLDOWN_MS - elapsed) / 1000);
+      return {
+        ok: false,
+        error: `Tunggu ${waitSec} detik sebelum menonton iklan berikutnya.`,
+        remainingToday: AD_REFILL_MAX_PER_DAY - cur.count,
+      };
+    }
+  }
+  const next: AdRefillState = {
+    dayKey: todayKey,
+    count: cur.count + 1,
+    lastClaimAt: new Date(now).toISOString(),
+  };
+  return {
+    ok: true,
+    next,
+    rewardCoins: AD_REFILL_REWARD_COINS,
+    remainingToday: AD_REFILL_MAX_PER_DAY - next.count,
+  };
 }
 
 export function computeDailyClaim(

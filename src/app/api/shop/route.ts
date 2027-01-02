@@ -1,6 +1,6 @@
-import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { assertNotBanned, getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { getCmsShopItems, resolvePurchasableItem } from '@/lib/cms/server';
-import { isPaymentEnabled } from '@/lib/config/authFlags';
+import { isPaymentAvailable } from '@/lib/config/authFlags';
 import { jsonNoStore } from '@/lib/rooms/store';
 import {
   canEquipBombFx,
@@ -19,7 +19,13 @@ export async function GET(request: Request): Promise<Response> {
       getCmsShopItems(false),
       user ? getOrCreateProfile(user).catch(() => null) : Promise.resolve(null),
     ]);
-    return jsonNoStore({ catalog, profile, paymentEnabled: isPaymentEnabled() });
+    const paymentAvailable = isPaymentAvailable();
+    return jsonNoStore({
+      catalog,
+      profile,
+      paymentEnabled: paymentAvailable,
+      paymentAvailable,
+    });
   } catch (err) {
     console.error('[GET /api/shop]', err);
     return jsonNoStore({ error: 'Gagal memuat katalog toko.' }, 500);
@@ -40,6 +46,10 @@ export async function POST(request: Request): Promise<Response> {
     const profile = await getOrCreateProfile(user);
     if (!profile) {
       return jsonNoStore({ error: 'Profil akun tidak ditemukan.' }, 404);
+    }
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error }, banCheck.status);
     }
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -97,6 +107,12 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     if (action === 'buy-coins') {
+      if (!isPaymentAvailable()) {
+        return jsonNoStore(
+          { error: 'Maaf Pembayaran Belum Tersedia', code: 'PAYMENT_DISABLED' },
+          503,
+        );
+      }
       const itemId = typeof body.itemId === 'string' ? body.itemId.trim() : '';
       const item = await resolvePurchasableItem(itemId);
       if (!item || item.priceCoins === null || item.priceCoins === 0) {

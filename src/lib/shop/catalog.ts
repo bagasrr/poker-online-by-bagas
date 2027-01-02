@@ -21,6 +21,7 @@ export interface ThemeAssets {
   previewImageUrl?: string | null;
   actionBannerImageUrl?: string | null;
   avatarFrameImageUrl?: string | null;
+  shareCardBgImageUrl?: string | null;
   colors?: ThemeColorTokens;
 }
 
@@ -112,6 +113,17 @@ export const THEME_ASSET_SLOTS: readonly {
     aiPrompt:
       'Circular luxury casino avatar frame ring ornament, metallic beveled circle with delicate jewel accents at top and bottom, completely hollow empty transparent center for portrait, isolated on transparent background, crisp flat 2D game UI icon asset, symmetrical, no text, no face, 1:1 square',
     maxDimension: 512,
+  },
+  {
+    key: 'shareCardBgImageUrl',
+    label: 'Background Kartu Share (IG/WA)',
+    folder: 'themes/share-card',
+    hint: '1080×1350 (4:5 vertikal)',
+    format: 'WebP / JPG / PNG',
+    tips: 'Latar vertikal untuk kartu hasil ronde yang dibagikan ke WA/IG Story. Hindari teks & biarkan area tengah tenang.',
+    aiPrompt:
+      'Luxury vertical mobile card game victory poster background, dark velvet felt gradient fading to vignette borders, subtle metallic corner filigree framing, calm uncluttered dark center area for leaderboard and stats overlay text, soft top spotlight, no people, no cards, no text, no numbers, no watermark, 4:5 vertical portrait',
+    maxDimension: 1350,
   },
 ];
 

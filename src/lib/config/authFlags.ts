@@ -77,9 +77,34 @@ export function isServerLoginRequired(): boolean {
 }
 
 /**
- * Payment feature gate controlled by PAYMENT_ENABLE env var (default: false).
- * When false, QRIS checkout is disabled and the UI shows "Maaf Pembayaran Belum Tersedia".
+ * Payment feature gate controlled by PAYMENT_AVAILABLE (fallback PAYMENT_ENABLE, default: false).
+ * When false, the Shop button is hidden and new purchases return 503 while owned items remain equippable.
  */
-export function isPaymentEnabled(envValue: string | undefined = process.env.PAYMENT_ENABLE): boolean {
-  return parseFlag(envValue, false);
+export function isPaymentAvailable(env?: {
+  PAYMENT_AVAILABLE?: string;
+  PAYMENT_ENABLE?: string;
+}): boolean {
+  const available = env ? env.PAYMENT_AVAILABLE : process.env.PAYMENT_AVAILABLE;
+  const legacy = env ? env.PAYMENT_ENABLE : process.env.PAYMENT_ENABLE;
+  if (available !== undefined && available.trim() !== '') {
+    return parseFlag(available, false);
+  }
+  return parseFlag(legacy, false);
+}
+
+/**
+ * Backwards-compatible alias for isPaymentAvailable().
+ */
+export function isPaymentEnabled(envValue?: string): boolean {
+  if (envValue !== undefined) return parseFlag(envValue, false);
+  return isPaymentAvailable();
+}
+
+/**
+ * Regional deployment code controlled by COUNTRY env var (default: 'ID').
+ * Used to keep Indonesian deployments strictly free of real-money/crypto betting copy.
+ */
+export function getDeploymentCountry(envValue: string | undefined = process.env.COUNTRY): string {
+  const clean = (envValue ?? 'ID').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(clean) ? clean : 'ID';
 }

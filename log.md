@@ -671,3 +671,28 @@
     - Mobile Portrait `360×800`: `toggleBottom: 588 < sortTop: 613`, `chatBox: 248×250` di `x=102, y=296` (`oppBottom: 112`), `overflowX: false`, `consoleErrors: 0`.
     - Mobile Landscape `844×390`: `overflowX: false`, `consoleErrors: 0` *(catatan minor: di layar landscape pendek `844×390`, pil `Live Chat` masih bersinggungan dengan tombol `Urut: Nilai`; belum diubah karena di luar scope ACC)*.
 - **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).
+
+
+---
+
+## 2027-01-02 — Persetujuan & Rencana Eksekusi Phase 7A + Phase 7B
+
+- **Keputusan User (`/plan`):**
+  - Menyetujui **1 platform terpadu (`FeltCrew`, `COUNTRY=ID`)** — Meja Privat bypass saldo minimum (dicatat sebagai pending di `TASK.md`), Meja Publik mendukung `entryStake`.
+  - **Formula Rating: Opsi A (Skill/WR-driven)** (`1st: +25, 2nd: +10, 3rd: -5, 4th: -15`, Bomb `+5`, floor `0`, vs-Bot `0` + tampilkan `WR %` di Leaderboard).
+  - **Instruksi Eksekusi:** `"rating gw pilih opsi A, kedua lngsung aja semuanya"` — menyetujui **Phase 7A + Phase 7B sekaligus** termasuk kedua migrasi DB (`is_banned`, `banned_reason`, `banned_at` + partial index, dan `ad_refills`) dan seluruh perubahan kontrak API.
+  - **Git Scope:** Commit lokal di branch `development` (tidak push/merge/tag tanpa instruksi eksplisit).
+
+### Laporan Penyelesaian Phase 7A + Phase 7B
+- **Migrasi Supabase Produksi (`hpnxuevtsqcwmkrzmmxb`):** berhasil diterapkan via `supabase db push --remote --yes`:
+  - `20270102000000_phase7a_user_ban_and_coin_adjust.sql` (`is_banned`, `banned_reason`, `banned_at` + partial index `idx_profiles_banned`)
+  - `20270102010000_phase7b_ad_refill.sql` (`ad_refills jsonb`)
+- **Verifikasi:**
+  - `npm run test` (**80/80 passed**, 17 file termasuk `phase7.test.ts` & `feltcoins.test.ts` Opsi A)
+  - `npm run typecheck` (exit 0)
+  - `npm run lint` (exit 0, 0 warning)
+  - `graphify update .` (`993 nodes, 2940 edges, 57 communities`)
+  - `next build` terisolasi `.next-verify` (exit 0, dibersihkan setelah selesai)
+  - Playwright headless (`1280×800` & `360×800`): `shopVisible: false`, `mobileShopVisible: false`, `hasRpLabel: false`, `mobileOverflow: false`, `stakeBadgeVisible: true`, `configPaymentAvailable: false`, `configCountry: "ID"`, `adRefillUnauthStatus: 401`, `adminUsersUnauthStatus: 401`, `r1Done: true`, `r2Done: true`, `sessionTabVisible: true`, `downloadFilename: "feltcrew-ronde-2-32VL7D.png"`. Zero runtime/page errors.
+- **Catatan Pending:** Validasi minimum FeltCoins untuk Meja Privat dicatat di `TASK.md` sebagai pending (saat ini di-bypass). Login Google lokal tinggal mengisi `SUPABASE_SERVICE_ROLE_KEY` pada `.env.local` (error `503` kini tampil jelas di UI).
+- **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).

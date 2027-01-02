@@ -1,4 +1,5 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+export { validateEntryStake } from '@/lib/economy/pot';
 import {
   type GameType,
   MAX_PLAYERS,
@@ -251,6 +252,7 @@ export async function listPublicRoomsPaginated(options?: {
       maxPlayers: MAX_PLAYERS,
       turnTimerSeconds: current.turnTimerSeconds,
       status: current.status,
+      entryStake: current.entryStake ?? 0,
       ...(includeSpectatable ? { canSpectate: true } : {}),
       createdAt: current.createdAt,
     });

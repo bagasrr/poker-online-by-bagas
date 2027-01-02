@@ -183,7 +183,12 @@ export function LeaderboardModal({
                     <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${myTier.colorClass}`}>
                       {myTier.badge} {myTier.name}
                     </span>
-                    <span className="text-xs font-bold text-white">{profile.rankPoints} RP</span>
+                    <span
+                      title="Rating skill dari hasil pertandingan PvP (naik saat 1st/2nd, turun saat 3rd/Loser)"
+                      className="text-xs font-bold text-white"
+                    >
+                      {profile.rankPoints} Rating
+                    </span>
                   </div>
                   <span className="inline-flex items-center gap-1 text-xs font-extrabold text-(--accent-gold)">
                     <Coins className="w-3.5 h-3.5" aria-hidden="true" />
@@ -198,7 +203,7 @@ export function LeaderboardModal({
                 </div>
                 <p className="text-[11px] text-(--text-muted)">
                   {myTier.nextMinPoints
-                    ? `Kumpulkan ${Math.max(0, myTier.nextMinPoints - profile.rankPoints)} RP lagi untuk naik peringkat berikutnya.`
+                    ? `Naikkan ${Math.max(0, myTier.nextMinPoints - profile.rankPoints)} Rating lagi dari pertandingan PvP untuk naik peringkat.`
                     : 'Kamu sudah mencapai puncak tertinggi: Raja Meja!'}
                 </p>
               </div>
@@ -256,15 +261,19 @@ export function LeaderboardModal({
                               </span>
                             )}
                           </p>
-                          <p className="text-[10px] text-(--text-muted) flex items-center gap-1">
+                          <p className="text-[10px] text-(--text-muted) flex items-center gap-1 flex-wrap">
                             <span>{tier.badge} {tier.name} •</span>
+                            <span className="text-emerald-300 font-semibold">
+                              {(item.winRate ?? 0).toFixed(0)}% WR
+                            </span>
+                            <span>•</span>
                             <Coins className="w-3 h-3 text-(--accent-gold)" aria-hidden="true" />
                             <span>{item.coins.toLocaleString('id-ID')}</span>
                           </p>
                         </div>
                       </div>
                       <span className="text-xs sm:text-sm font-extrabold text-(--accent-gold) shrink-0">
-                        {item.rankPoints} RP
+                        {item.rankPoints} Rating
                       </span>
                     </div>
                   );

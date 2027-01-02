@@ -1,4 +1,4 @@
-import { getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
+import { assertNotBanned, getAuthenticatedUser, getOrCreateProfile } from '@/lib/account/server';
 import { claimDailyQuest, computeDailyClaim } from '@/lib/economy/feltcoins';
 import { jsonNoStore } from '@/lib/rooms/store';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
@@ -19,6 +19,10 @@ export async function POST(request: Request): Promise<Response> {
     const profile = await getOrCreateProfile(user);
     if (!profile) {
       return jsonNoStore({ error: 'Profil tidak ditemukan.' }, 404);
+    }
+    const banCheck = assertNotBanned(profile);
+    if (!banCheck.ok) {
+      return jsonNoStore({ error: banCheck.error }, banCheck.status);
     }
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

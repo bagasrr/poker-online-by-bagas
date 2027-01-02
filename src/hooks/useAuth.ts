@@ -13,6 +13,8 @@ export interface UseAuthReturn {
   accessToken: string | null;
   profile: UserProfile | null;
   cloudStats: CloudGameStats | null;
+  authError: string | null;
+  clearAuthError: () => void;
   refreshProfile: () => Promise<void>;
   sendEmailOtp: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   verifyEmailOtp: (email: string, code: string) => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -30,6 +32,9 @@ export interface UseAuthReturn {
   migrateLocalStats: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   claimDaily: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   claimQuest: (questId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  claimAdRefill: () => Promise<
+    { ok: true; message: string; remainingToday: number } | { ok: false; error: string }
+  >;
   signOut: () => Promise<void>;
 }
 
@@ -39,40 +44,57 @@ export function useAuth(): UseAuthReturn {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [cloudStats, setCloudStats] = useState<CloudGameStats | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const loadAccount = useCallback(async (token: string | null) => {
-    if (!token) {
-      setProfile(null);
-      setCloudStats(null);
-      return;
-    }
-    try {
-      const res = await fetch('/api/profile', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          setProfile(null);
-          setCloudStats(null);
-        }
-        return;
+  const clearAuthError = useCallback(() => setAuthError(null), []);
+
+  const loadAccount = useCallback(
+    async (token: string | null): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!token) {
+        setProfile(null);
+        setCloudStats(null);
+        setAuthError(null);
+        return { ok: true };
       }
-      const data = (await res.json()) as {
-        profile?: UserProfile;
-        stats?: CloudGameStats;
-      };
-      if (data.profile) {
-        setProfile(data.profile);
-        if (typeof document !== 'undefined') {
-          document.documentElement.dataset.theme = data.profile.equippedTheme;
+      try {
+        const res = await fetch('/api/profile', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfile;
+          stats?: CloudGameStats;
+          error?: string;
+        };
+        if (!res.ok) {
+          const msg =
+            res.status === 503
+              ? 'Konfigurasi server akun belum lengkap. Pastikan koneksi database aktif.'
+              : data.error ?? 'Gagal memuat profil akunmu.';
+          if (res.status === 401 || res.status === 403) {
+            setProfile(null);
+            setCloudStats(null);
+          }
+          setAuthError(msg);
+          return { ok: false, error: msg };
         }
+        setAuthError(null);
+        if (data.profile) {
+          setProfile(data.profile);
+          if (typeof document !== 'undefined') {
+            document.documentElement.dataset.theme = data.profile.equippedTheme;
+          }
+        }
+        if (data.stats) setCloudStats(data.stats);
+        return { ok: true };
+      } catch {
+        const msg = 'Koneksi ke server profil terputus. Coba ulangi sebentar lagi.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
       }
-      if (data.stats) setCloudStats(data.stats);
-    } catch {
-      // Transient offline hiccup
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -162,7 +184,8 @@ export function useAuth(): UseAuthReturn {
         return { ok: false, error: 'Kode OTP tidak valid atau sudah kedaluwarsa.' };
       }
       setAccessToken(data.session.access_token);
-      await loadAccount(data.session.access_token);
+      const loaded = await loadAccount(data.session.access_token);
+      if (!loaded.ok) return loaded;
       return { ok: true };
     },
     [loadAccount],
@@ -217,7 +240,8 @@ export function useAuth(): UseAuthReturn {
         };
       }
       setAccessToken(data.session.access_token);
-      await loadAccount(data.session.access_token);
+      const loaded = await loadAccount(data.session.access_token);
+      if (!loaded.ok) return loaded;
       return { ok: true };
     },
     [flags.googleEnabled, loadAccount],
@@ -391,6 +415,37 @@ export function useAuth(): UseAuthReturn {
     [accessToken],
   );
 
+  const claimAdRefill = useCallback(async (): Promise<
+    { ok: true; message: string; remainingToday: number } | { ok: false; error: string }
+  > => {
+    if (!accessToken) {
+      return { ok: false, error: 'Masuk dengan Google dulu untuk mengisi koin gratis.' };
+    }
+    try {
+      const res = await fetch('/api/rewards/ad-refill', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        profile?: UserProfile;
+        message?: string;
+        remainingToday?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        return { ok: false, error: data.error ?? 'Gagal mengklaim hadiah iklan gratis.' };
+      }
+      if (data.profile) setProfile(data.profile);
+      return {
+        ok: true,
+        message: data.message ?? 'Selamat! +100 FeltCoins berhasil masuk ke saldomu.',
+        remainingToday: typeof data.remainingToday === 'number' ? data.remainingToday : 0,
+      };
+    } catch {
+      return { ok: false, error: 'Koneksi bermasalah. Coba sebentar lagi.' };
+    }
+  }, [accessToken]);
+
   const signOut = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
@@ -399,6 +454,7 @@ export function useAuth(): UseAuthReturn {
     setAccessToken(null);
     setProfile(null);
     setCloudStats(null);
+    setAuthError(null);
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = 'classic-green';
     }
@@ -410,6 +466,8 @@ export function useAuth(): UseAuthReturn {
     accessToken,
     profile,
     cloudStats,
+    authError,
+    clearAuthError,
     refreshProfile,
     sendEmailOtp,
     verifyEmailOtp,
@@ -420,6 +478,7 @@ export function useAuth(): UseAuthReturn {
     migrateLocalStats,
     claimDaily,
     claimQuest,
+    claimAdRefill,
     signOut,
   };
 }

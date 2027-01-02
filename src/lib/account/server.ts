@@ -1,8 +1,10 @@
 import {
+  type AdRefillState,
   advanceDailyQuests,
   computeRoundReward,
   type DailyQuestsState,
   getJakartaDayKey,
+  normalizeAdRefills,
   normalizeDailyQuests,
 } from '@/lib/economy/feltcoins';
 import type { GameType, RoomState } from '@/lib/games/capsa-banting/types';
@@ -42,6 +44,10 @@ export interface UserProfile {
   equippedBombFx: BombFxId;
   clubPassUntil: string | null;
   isVip: boolean;
+  isBanned: boolean;
+  bannedReason: string | null;
+  bannedAt: string | null;
+  adRefills: AdRefillState;
   inventory: string[];
 }
 
@@ -81,12 +87,52 @@ export interface LeaderboardEntry {
   avatarUrl: string | null;
   rankPoints: number;
   coins: number;
+  winRate: number;
+  gamesPlayed: number;
   isVip: boolean;
 }
 
 const MAX_RECORDED_ROUNDS = 50;
 const PROFILE_SELECT =
-  'user_id, display_name, avatar_preset, avatar_url, migrated_local_stats, role, is_lifetime_vip, coins, rank_points, streak_days, last_daily_claim_at, daily_quests, equipped_theme, equipped_bomb_fx, club_pass_until';
+  'user_id, display_name, avatar_preset, avatar_url, migrated_local_stats, role, is_lifetime_vip, coins, rank_points, streak_days, last_daily_claim_at, daily_quests, equipped_theme, equipped_bomb_fx, club_pass_until, is_banned, banned_reason, banned_at, ad_refills';
+
+/**
+ * Pure guard that blocks banned users across player/social/shop APIs.
+ */
+export function assertNotBanned(
+  profile: Pick<UserProfile, 'isBanned' | 'bannedReason'> | null | undefined,
+): { ok: true } | { ok: false; status: 403; error: string } {
+  if (!profile?.isBanned) return { ok: true };
+  const reason = profile.bannedReason?.trim();
+  return {
+    ok: false,
+    status: 403,
+    error: reason
+      ? `Akun kamu sedang dibatasi oleh Admin FeltCrew. Alasan: ${reason}`
+      : 'Akun kamu sedang dibatasi sementara oleh Admin FeltCrew. Hubungi pengelola melalui halaman Tentang jika butuh bantuan.',
+  };
+}
+
+/**
+ * Lightweight ban check for seated actions that only carry a room player's userId.
+ */
+export async function isUserBannedById(userId: string | undefined): Promise<{
+  banned: boolean;
+  reason: string | null;
+}> {
+  if (!userId) return { banned: false, reason: null };
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return { banned: false, reason: null };
+  const { data } = await supabase
+    .from('profiles')
+    .select('is_banned, banned_reason')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return {
+    banned: Boolean(data?.is_banned),
+    reason: typeof data?.banned_reason === 'string' ? data.banned_reason : null,
+  };
+}
 
 /**
  * Pure helper: only 100% human PvP matches count toward winrate & leaderboard RP.
@@ -151,6 +197,10 @@ function mapProfileRow(
     equippedBombFx: sanitizeBombFx(row.equipped_bomb_fx ?? DEFAULT_BOMB_FX_ID),
     clubPassUntil,
     isVip: isLifetimeVip || isClubPassActive(clubPassUntil),
+    isBanned: Boolean(row.is_banned),
+    bannedReason: typeof row.banned_reason === 'string' ? row.banned_reason : null,
+    bannedAt: typeof row.banned_at === 'string' ? row.banned_at : null,
+    adRefills: normalizeAdRefills(row.ad_refills, todayKey),
     inventory,
   };
 }
@@ -325,7 +375,8 @@ export async function getLeaderboard(limit = 20): Promise<LeaderboardEntry[]> {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('display_name, avatar_preset, avatar_url, rank_points, coins, club_pass_until, is_lifetime_vip')
+    .select('user_id, display_name, avatar_preset, avatar_url, rank_points, coins, club_pass_until, is_lifetime_vip')
+    .eq('is_banned', false)
     .order('rank_points', { ascending: false })
     .order('coins', { ascending: false })
     .limit(Math.min(50, Math.max(1, limit)));
@@ -334,17 +385,42 @@ export async function getLeaderboard(limit = 20): Promise<LeaderboardEntry[]> {
     throw new Error(`Gagal memuat papan peringkat: ${error.message}`);
   }
 
-  return (data ?? []).map((row, idx) => ({
-    position: idx + 1,
-    displayName: String(row.display_name ?? 'Pemain'),
-    avatarPreset: sanitizeAvatarId(row.avatar_preset),
-    avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
-    rankPoints: Math.max(0, Number(row.rank_points ?? 0)),
-    coins: Math.max(0, Number(row.coins ?? 0)),
-    isVip:
-      Boolean(row.is_lifetime_vip) ||
-      isClubPassActive(typeof row.club_pass_until === 'string' ? row.club_pass_until : null),
-  }));
+  const rows = data ?? [];
+  const userIds = rows.map((r) => String(r.user_id));
+  const statsByUser = new Map<string, { played: number; won: number }>();
+
+  if (userIds.length > 0) {
+    const { data: statsRows } = await supabase
+      .from('player_stats')
+      .select('user_id, games_played, games_won')
+      .in('user_id', userIds);
+    for (const s of statsRows ?? []) {
+      const uid = String(s.user_id);
+      const prev = statsByUser.get(uid) ?? { played: 0, won: 0 };
+      statsByUser.set(uid, {
+        played: prev.played + Math.max(0, Number(s.games_played ?? 0)),
+        won: prev.won + Math.max(0, Number(s.games_won ?? 0)),
+      });
+    }
+  }
+
+  return rows.map((row, idx) => {
+    const uid = String(row.user_id);
+    const agg = statsByUser.get(uid) ?? { played: 0, won: 0 };
+    return {
+      position: idx + 1,
+      displayName: String(row.display_name ?? 'Pemain'),
+      avatarPreset: sanitizeAvatarId(row.avatar_preset),
+      avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
+      rankPoints: Math.max(0, Number(row.rank_points ?? 0)),
+      coins: Math.max(0, Number(row.coins ?? 0)),
+      winRate: computeWinRate(agg.played, agg.won),
+      gamesPlayed: agg.played,
+      isVip:
+        Boolean(row.is_lifetime_vip) ||
+        isClubPassActive(typeof row.club_pass_until === 'string' ? row.club_pass_until : null),
+    };
+  });
 }
 
 /**
@@ -448,8 +524,19 @@ export async function recordServerRoundStats(room: RoomState): Promise<void> {
       isVip,
     });
 
-    // Bot matches: keep full match record with has_bots=true, award small practice coins, DO NOT touch winrate or RP.
-    const coinsDelta = hasBots ? Math.max(10, Math.round(baseReward.coinsDelta * 0.25)) : baseReward.coinsDelta;
+    const potRow =
+      countForWinrate && room.lastPotSettlement && (room.entryStake ?? 0) > 0
+        ? room.lastPotSettlement.payouts.find((r) => r.playerId === player.id) ?? null
+        : null;
+
+    // Bot matches: keep full match record with has_bots=true, award small practice coins, DO NOT touch winrate or Rating.
+    // Public stake PvP matches: contribution was escrowed at round start, so credit payout and record netDelta.
+    const coinsCredit = potRow
+      ? potRow.payout
+      : hasBots
+        ? Math.max(10, Math.round(baseReward.coinsDelta * 0.25))
+        : baseReward.coinsDelta;
+    const coinsDelta = potRow ? potRow.netDelta : coinsCredit;
     const rankPointsDelta = hasBots ? 0 : baseReward.rankPointsDelta;
 
     if (countForWinrate) {
@@ -488,8 +575,8 @@ export async function recordServerRoundStats(room: RoomState): Promise<void> {
       );
 
       if (prof) {
-        const nextCoins = Math.max(0, Number(prof.coins ?? 500)) + coinsDelta;
-        const nextRp = Math.max(0, Number(prof.rank_points ?? 0)) + rankPointsDelta;
+        const nextCoins = Math.max(0, Number(prof.coins ?? 500) + coinsCredit);
+        const nextRp = Math.max(0, Number(prof.rank_points ?? 0) + rankPointsDelta);
         const nextQuests = advanceDailyQuests(prof.daily_quests, didWin);
         await supabase
           .from('profiles')
@@ -514,7 +601,7 @@ export async function recordServerRoundStats(room: RoomState): Promise<void> {
       await supabase
         .from('profiles')
         .update({
-          coins: Math.max(0, Number(prof.coins ?? 500)) + coinsDelta,
+          coins: Math.max(0, Number(prof.coins ?? 500)) + coinsCredit,
           updated_at: nowIso,
         })
         .eq('user_id', userId);

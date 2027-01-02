@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getUserInventory } from '@/lib/account/server';
+import { getUserInventory, isUserBannedById } from '@/lib/account/server';
 import { getCmsStickers } from '@/lib/cms/server';
 import { getRoom, jsonNoStore } from '@/lib/rooms/store';
 import type { RoomEmoteEvent } from '@/lib/social/catalog';
@@ -43,6 +43,19 @@ export async function POST(
     const player = room.players.find((p) => p.token === token);
     if (!player) {
       return jsonNoStore({ error: 'Kamu tidak berada di ruangan ini.' }, 401);
+    }
+    if (player.userId) {
+      const ban = await isUserBannedById(player.userId);
+      if (ban.banned) {
+        return jsonNoStore(
+          {
+            error: ban.reason
+              ? `Akun kamu sedang dibatasi oleh Admin. Alasan: ${ban.reason}`
+              : 'Akun kamu sedang dibatasi sementara oleh Admin FeltCrew.',
+          },
+          403,
+        );
+      }
     }
 
     // Check entitlement for premium stickers (VIP / Pack owner / individual sticker owner)

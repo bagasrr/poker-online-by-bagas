@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Smile,
   Trophy,
+  Tv,
   Users,
   Wrench,
   X,
@@ -30,6 +31,7 @@ import { LeaderboardModal } from '@/components/LeaderboardModal';
 import { ModeToggle } from '@/components/ModeToggle';
 import { AvatarPicker, PlayerAvatar } from '@/components/PlayerAvatar';
 import { ProfileModal } from '@/components/ProfileModal';
+import { RewardedAdModal } from '@/components/RewardedAdModal';
 import { ShopModal } from '@/components/ShopModal';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -42,6 +44,7 @@ import {
   type SiteSettings,
 } from '@/lib/cms/types';
 import { computeDailyClaim, getRankTier } from '@/lib/economy/feltcoins';
+import { ENTRY_STAKE_OPTIONS, type EntryStakeOption } from '@/lib/economy/pot';
 import type { ShopItem } from '@/lib/shop/catalog';
 import { applyActiveTheme } from '@/lib/theme/applyTheme';
 import type {
@@ -84,6 +87,8 @@ function HomeContent() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [adRefillOpen, setAdRefillOpen] = useState(false);
+  const [quickStartOpen, setQuickStartOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('create');
   const [migrateNotice, setMigrateNotice] = useState<string | null>(null);
@@ -94,6 +99,8 @@ function HomeContent() {
   const [roomCode, setRoomCode] = useState('');
   const [turnTimer, setTurnTimer] = useState<TurnTimerOption>(20);
   const [isPublic, setIsPublic] = useState(false);
+  const [entryStake, setEntryStake] = useState<EntryStakeOption>(0);
+  const [insufficientCoins, setInsufficientCoins] = useState(false);
   const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
   const [publicTotal, setPublicTotal] = useState(0);
   const [publicHasMore, setPublicHasMore] = useState(false);
@@ -261,11 +268,13 @@ function HomeContent() {
       chosenGame: GameType;
       chosenTimer: TurnTimerOption;
       chosenPublic: boolean;
+      chosenStake?: EntryStakeOption;
       token: string | null;
     }) => {
       setBusy(true);
       setBusyText('Menyiapkan Ruangan...');
       setError(null);
+      setInsufficientCoins(false);
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (params.token) headers.Authorization = `Bearer ${params.token}`;
@@ -278,10 +287,12 @@ function HomeContent() {
             gameType: params.chosenGame,
             turnTimerSeconds: params.chosenTimer,
             isPublic: params.chosenPublic,
+            entryStake: params.chosenPublic ? (params.chosenStake ?? 0) : 0,
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
           error?: string;
+          code?: string;
           roomCode?: string;
           playerId?: string;
           playerToken?: string;
@@ -294,9 +305,15 @@ function HomeContent() {
             gameType: params.chosenGame,
             turnTimerSeconds: params.chosenTimer,
             isPublic: params.chosenPublic,
+            entryStake: params.chosenPublic ? (params.chosenStake ?? 0) : 0,
           });
           setAuthReason('create');
           setAuthOpen(true);
+          return;
+        }
+        if (res.status === 402 || data.code === 'INSUFFICIENT_COINS') {
+          setInsufficientCoins(true);
+          setError(data.error ?? 'Saldo FeltCoins belum cukup untuk meja ini.');
           return;
         }
         if (!res.ok || !data.roomCode || !data.playerId || !data.playerToken) {
@@ -330,6 +347,7 @@ function HomeContent() {
       setBusy(true);
       setBusyText('Menghubungkan ke Meja...');
       setError(null);
+      setInsufficientCoins(false);
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (params.token) headers.Authorization = `Bearer ${params.token}`;
@@ -343,6 +361,7 @@ function HomeContent() {
         });
         const data = (await res.json().catch(() => ({}))) as {
           error?: string;
+          code?: string;
           playerId?: string;
           playerToken?: string;
         };
@@ -355,6 +374,11 @@ function HomeContent() {
           });
           setAuthReason('join');
           setAuthOpen(true);
+          return;
+        }
+        if (res.status === 402 || data.code === 'INSUFFICIENT_COINS') {
+          setInsufficientCoins(true);
+          setError(data.error ?? 'Saldo FeltCoins belum cukup untuk bergabung.');
           return;
         }
         if (!res.ok || !data.playerId || !data.playerToken) {
@@ -405,6 +429,7 @@ function HomeContent() {
           chosenGame: pending.gameType,
           chosenTimer: pending.turnTimerSeconds,
           chosenPublic: pending.isPublic,
+          chosenStake: pending.entryStake,
           token: auth.accessToken,
         });
       } else {
@@ -447,6 +472,7 @@ function HomeContent() {
         gameType,
         turnTimerSeconds: turnTimer,
         isPublic,
+        entryStake: isPublic ? entryStake : 0,
       });
       setAuthReason('create');
       setAuthOpen(true);
@@ -459,6 +485,7 @@ function HomeContent() {
       chosenGame: gameType,
       chosenTimer: turnTimer,
       chosenPublic: isPublic,
+      chosenStake: isPublic ? entryStake : 0,
       token: auth.accessToken,
     });
   };
@@ -536,12 +563,8 @@ function HomeContent() {
   };
 
   const handleHeroPrimaryCta = () => {
-    setMobileTab('create');
-    const panel = document.getElementById('play-panel');
-    panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    window.setTimeout(() => {
-      document.getElementById('nickname-input')?.focus();
-    }, 220);
+    setError(null);
+    setQuickStartOpen(true);
   };
 
   return (
@@ -580,16 +603,18 @@ function HomeContent() {
               )}
             </button>
 
-            <button
-              type="button"
-              data-testid="open-shop-btn"
-              onClick={() => setShopOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/10 hover:border-(--accent-gold)/45 transition"
-              aria-label="Toko Kosmetik"
-            >
-              <ShoppingBag className="w-4 h-4 text-(--accent-gold)" aria-hidden="true" />
-              <span className="hidden sm:inline">Toko</span>
-            </button>
+            {paymentEnabled && (
+              <button
+                type="button"
+                data-testid="open-shop-btn"
+                onClick={() => setShopOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/10 hover:border-(--accent-gold)/45 transition"
+                aria-label="Toko Kosmetik"
+              >
+                <ShoppingBag className="w-4 h-4 text-(--accent-gold)" aria-hidden="true" />
+                <span className="hidden sm:inline">Toko</span>
+              </button>
+            )}
 
             {auth.profile ? (
               <button
@@ -853,7 +878,18 @@ function HomeContent() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              {auth.profile && auth.profile.coins < 100 && (
+                <button
+                  type="button"
+                  data-testid="low-coins-ad-btn"
+                  onClick={() => setAdRefillOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[11px] font-extrabold hover:bg-emerald-500/30 transition"
+                >
+                  <Tv className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Isi Koin (+100)</span>
+                </button>
+              )}
               {canClaimDaily && (
                 <button
                   type="button"
@@ -916,12 +952,22 @@ function HomeContent() {
           </section>
         )}
 
-        {error && (
+        {(error || auth.authError) && (
           <div
             role="alert"
-            className="rounded-xl bg-red-950/75 border border-red-400/40 px-4 py-2.5 text-xs sm:text-sm text-red-100"
+            className="rounded-xl bg-red-950/75 border border-red-400/40 px-4 py-2.5 text-xs sm:text-sm text-red-100 flex flex-wrap items-center justify-between gap-2"
           >
-            {error}
+            <span>{error ?? auth.authError}</span>
+            {insufficientCoins && auth.profile && (
+              <button
+                type="button"
+                onClick={() => setAdRefillOpen(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) shrink-0"
+              >
+                <Tv className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Tonton Iklan (+100 Koin)</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -1096,6 +1142,34 @@ function HomeContent() {
                   </button>
                 </div>
               </div>
+
+              {isPublic && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-(--text-muted)">
+                    Pool Koin Meja Publik (Opsional)
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {ENTRY_STAKE_OPTIONS.map((stake) => (
+                      <button
+                        key={stake}
+                        type="button"
+                        data-testid={`stake-${stake}`}
+                        onClick={() => setEntryStake(stake)}
+                        className={`py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                          entryStake === stake
+                            ? 'bg-emerald-500 text-[#072116] border-emerald-400'
+                            : 'bg-white/5 border-white/15 hover:bg-white/10 text-(--text-primary)'
+                        }`}
+                      >
+                        {stake === 0 ? 'Gratis' : stake.toLocaleString('id-ID')}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-(--text-muted)">
+                    Khusus Meja Publik PvP (koin hiburan FeltCoins). Meja Privat tetap bebas tanpa batas minimum.
+                  </p>
+                </div>
+              )}
             </div>
 
             <button
@@ -1241,7 +1315,7 @@ function HomeContent() {
                             </span>
                           )}
                         </p>
-                        <div className="flex items-center gap-1.5 text-[11px] text-(--text-muted)">
+                        <div className="flex items-center gap-1.5 text-[11px] text-(--text-muted) flex-wrap">
                           <span className="font-mono font-bold text-(--accent-gold)">
                             {rm.roomCode}
                           </span>
@@ -1251,6 +1325,18 @@ function HomeContent() {
                           <span className="text-emerald-300 font-semibold">
                             {rm.playerCount}/{rm.maxPlayers} pemain
                           </span>
+                          {(rm.entryStake ?? 0) > 0 && (
+                            <>
+                              <span>•</span>
+                              <span
+                                data-testid={`public-room-stake-${rm.roomCode}`}
+                                className="inline-flex items-center gap-0.5 text-amber-300 font-bold"
+                              >
+                                <Coins className="w-3 h-3" aria-hidden="true" />
+                                <span>Min. {(rm.entryStake ?? 0).toLocaleString('id-ID')}</span>
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1336,12 +1422,160 @@ function HomeContent() {
           profile={auth.profile}
           cloudStats={auth.cloudStats}
           accessToken={auth.accessToken}
+          catalog={cmsCatalog}
+          onProfileUpdated={auth.refreshProfile}
+          onOpenAdRefill={() => {
+            setProfileOpen(false);
+            setAdRefillOpen(true);
+          }}
           onClose={() => setProfileOpen(false)}
           onUpdateProfile={auth.updateProfile}
           onUploadAvatar={auth.uploadAvatar}
           onMigrateLocalStats={auth.migrateLocalStats}
           onSignOut={auth.signOut}
         />
+      )}
+
+      {adRefillOpen && auth.profile && (
+        <RewardedAdModal
+          adRefills={auth.profile.adRefills}
+          onClaimAdRefill={auth.claimAdRefill}
+          onClose={() => setAdRefillOpen(false)}
+        />
+      )}
+
+      {quickStartOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="quick-start-modal"
+          aria-labelledby="quick-start-title"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 anim-modal-pop">
+            <header className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-(--accent-gold)">
+                  Mulai Cepat
+                </p>
+                <h2 id="quick-start-title" className="text-xl font-extrabold mt-0.5">
+                  Siap Main Bareng Teman?
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickStartOpen(false)}
+                aria-label="Tutup"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </header>
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <PlayerAvatar
+                  avatar={avatar}
+                  avatarUrl={auth.profile?.avatarUrl}
+                  alt={nickname || 'Avatar'}
+                  size="md"
+                  className="ring-(--accent-gold)"
+                />
+                <input
+                  type="text"
+                  maxLength={18}
+                  value={nickname}
+                  onChange={(e) => handleNicknameChange(e.target.value)}
+                  placeholder="Nama panggilanmu (mis. Bagas)"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-(--text-muted)">
+                  Pilih Permainan
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {PLAYABLE_GAMES.map((g) => {
+                    const enabled = siteSettings.enabledGames[g.id];
+                    const active = gameType === g.id && enabled;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        disabled={!enabled && auth.profile?.role !== 'admin'}
+                        onClick={() => setGameType(g.id)}
+                        className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
+                          active
+                            ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
+                            : 'bg-white/5 border-white/15 hover:bg-white/10'
+                        }`}
+                      >
+                        <p className="font-extrabold">{g.label}</p>
+                        <p className={`text-[10px] ${active ? 'text-[#0c2118]/80' : 'text-(--text-muted)'}`}>
+                          {enabled ? g.sub : 'Nonaktif'}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setQuickStartOpen(false);
+                  void handleCreateRoom();
+                }}
+                className="w-full py-3 rounded-xl font-extrabold text-sm bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition"
+              >
+                Buat Meja Baru &amp; Ajak Teman
+              </button>
+
+              <div className="flex items-center gap-2 text-[11px] text-(--text-muted)">
+                <span className="h-px flex-1 bg-white/15" />
+                <span>atau gabung meja</span>
+                <span className="h-px flex-1 bg-white/15" />
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={roomCode}
+                  onChange={(e) =>
+                    setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
+                  }
+                  placeholder="KODE"
+                  className="flex-1 px-3 py-2 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-center font-mono font-extrabold tracking-widest uppercase text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={busy || roomCode.length !== 6}
+                  onClick={() => {
+                    setQuickStartOpen(false);
+                    void joinByCode(roomCode);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-45 transition"
+                >
+                  Gabung
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickStartOpen(false);
+                  jumpToPublicRooms();
+                }}
+                className="w-full py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/15 transition"
+              >
+                Lihat Daftar Meja Publik ({publicTotal})
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {leaderboardOpen && (
