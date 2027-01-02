@@ -173,7 +173,7 @@ export async function getCmsStickers(includeInactive = false): Promise<CmsSticke
   }
 
   const { data, error } = await query;
-  if (error || !data) return fallbackStickers();
+  if (error || !data || (!includeInactive && data.length === 0)) return fallbackStickers();
   const mapped = data.map((row) => mapStickerRow(row as Record<string, unknown>));
   if (!includeInactive) {
     activeStickersCache = { value: mapped, expiresAt: now + CMS_CACHE_TTL_MS };

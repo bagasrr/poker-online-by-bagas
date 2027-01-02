@@ -59,14 +59,22 @@ export async function POST(
     }
 
     // Check entitlement for premium stickers (VIP / Pack owner / individual sticker owner)
-    if (sticker.isPremium && player.userId && !player.isVip) {
-      const inv = await getUserInventory(player.userId);
-      const allowed = inv.includes('stickers-tengil-pro') || inv.includes(`sticker:${sticker.id}`);
-      if (!allowed) {
+    if (sticker.isPremium) {
+      if (!player.userId) {
         return jsonNoStore(
           { error: 'Stiker ini khusus VIP atau pemilik Pack Stiker di Toko.' },
           403,
         );
+      }
+      if (!player.isVip) {
+        const inv = await getUserInventory(player.userId);
+        const allowed = inv.includes('stickers-tengil-pro') || inv.includes(`sticker:${sticker.id}`);
+        if (!allowed) {
+          return jsonNoStore(
+            { error: 'Stiker ini khusus VIP atau pemilik Pack Stiker di Toko.' },
+            403,
+          );
+        }
       }
     }
 

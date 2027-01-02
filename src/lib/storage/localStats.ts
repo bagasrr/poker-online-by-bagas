@@ -202,3 +202,37 @@ export function clearRoomSession(roomCode: string): void {
     // Ignore
   }
 }
+
+// ponytail: favorite emote order lives in browser localStorage; sync to profiles JSONB only if cross-device sync is requested.
+const FAVORITE_EMOTES_KEY = 'poker_online_fav_emotes_v1';
+const MAX_FAVORITE_EMOTES = 50;
+export const FAVORITE_EMOTES_EVENT = 'feltcrew:fav-emotes-changed';
+
+export function getFavoriteEmoteIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(FAVORITE_EMOTES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function toggleFavoriteEmoteId(emoteId: string): string[] {
+  const clean = emoteId.trim();
+  if (!clean || typeof window === 'undefined') return getFavoriteEmoteIds();
+  const current = getFavoriteEmoteIds();
+  const next = current.includes(clean)
+    ? current.filter((id) => id !== clean)
+    : [clean, ...current].slice(0, MAX_FAVORITE_EMOTES);
+  try {
+    window.localStorage.setItem(FAVORITE_EMOTES_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(FAVORITE_EMOTES_EVENT));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}

@@ -3,7 +3,9 @@ import {
   assignPlayerChartColors,
   DEFAULT_AVATAR_ID,
   defaultAvatarForSeat,
+  isStickerUnlockedForProfile,
   isValidEmoteId,
+  partitionAndSortStickers,
   sanitizeAvatarId,
 } from '../catalog';
 
@@ -38,5 +40,41 @@ describe('social avatar & emote catalog', () => {
     expect(colors.p2).toBe('#2dd4bf');
     expect(colors.p4).toBe('#38bdf8');
     expect(new Set(Object.values(colors)).size).toBe(4);
+  });
+
+  it('evaluates sticker entitlement for guests, owners, and VIPs', () => {
+    expect(isStickerUnlockedForProfile({ id: 'ngakak', isPremium: false }, null)).toBe(true);
+    expect(isStickerUnlockedForProfile({ id: 'sultan', isPremium: true }, null)).toBe(false);
+    expect(
+      isStickerUnlockedForProfile(
+        { id: 'sultan', isPremium: true },
+        { isVip: false, inventory: ['sticker:sultan'] },
+      ),
+    ).toBe(true);
+    expect(
+      isStickerUnlockedForProfile(
+        { id: 'panik', isPremium: true },
+        { isVip: false, inventory: ['stickers-tengil-pro'] },
+      ),
+    ).toBe(true);
+    expect(
+      isStickerUnlockedForProfile(
+        { id: 'kopi', isPremium: true },
+        { isVip: true, inventory: [] },
+      ),
+    ).toBe(true);
+  });
+
+  it('partitions unlocked/locked stickers and pins favorites at top in exact order', () => {
+    const list = [
+      { id: 'ngakak', isPremium: false },
+      { id: 'bomb', isPremium: false },
+      { id: 'santai', isPremium: false },
+      { id: 'sultan', isPremium: true },
+      { id: 'panik', isPremium: true },
+    ];
+    const result = partitionAndSortStickers(list, null, ['santai', 'sultan', 'ngakak']);
+    expect(result.unlocked.map((s) => s.id)).toEqual(['santai', 'ngakak', 'bomb']);
+    expect(result.locked.map((s) => s.id)).toEqual(['sultan', 'panik']);
   });
 });

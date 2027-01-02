@@ -2,7 +2,6 @@
 
 import {
   Crown,
-  Lock,
   MessageSquare,
   Send,
   Smile,
@@ -13,7 +12,7 @@ import type { UserProfile } from '@/lib/account/server';
 import type { CmsSticker } from '@/lib/cms/types';
 import type { RoomChatEvent } from '@/lib/games/capsa-banting/types';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { EMOTE_LIST } from '@/lib/social/catalog';
+import { EmotePicker } from './EmotePicker';
 
 interface LiveChatPanelProps {
   messages: RoomChatEvent[];
@@ -50,32 +49,6 @@ export function LiveChatPanel({
       lastSeenCountRef.current = messages.length;
     }
   }, [messages.length, open]);
-
-  const stickerList: CmsSticker[] =
-    stickers.length > 0
-      ? stickers
-      : EMOTE_LIST.map((e, idx) => ({
-          id: e.id,
-          label: e.text,
-          emoji: e.emoji,
-          imageUrl: null,
-          tone: e.tone,
-          isPremium: Boolean(e.premiumPackId),
-          priceCoins: e.premiumPackId ? 500 : 0,
-          priceIdr: e.premiumPackId ? 9000 : 0,
-          isActive: true,
-          sortOrder: idx * 10,
-        }));
-
-  const isStickerUnlocked = (st: CmsSticker): boolean => {
-    if (!st.isPremium) return true;
-    if (!profile) return false;
-    return (
-      profile.isVip ||
-      profile.inventory.includes('stickers-tengil-pro') ||
-      profile.inventory.includes(`sticker:${st.id}`)
-    );
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,48 +199,14 @@ export function LiveChatPanel({
 
           {/* Sticker Picker Drawer */}
           {stickerOpen && (
-            <div
-              data-testid="live-chat-sticker-picker"
-              className="border-t border-white/10 bg-[#061510] p-2.5 max-h-48 overflow-y-auto grid grid-cols-3 gap-1.5 shrink-0"
-            >
-              {stickerList.map((st) => {
-                const unlocked = isStickerUnlocked(st);
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    data-testid={`chat-sticker-${st.id}`}
-                    disabled={sending}
-                    onClick={() => void handleStickerClick(st)}
-                    title={unlocked ? `Kirim ${st.label}` : 'Stiker berbayar — buka di Toko'}
-                    className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-xl border text-center transition ${
-                      unlocked
-                        ? 'bg-black/35 hover:bg-white/10 border-white/15'
-                        : 'bg-black/25 border-white/10 opacity-65 hover:opacity-90'
-                    }`}
-                  >
-                    {!unlocked && (
-                      <Lock
-                        className="w-3 h-3 text-(--accent-gold) absolute top-1 right-1"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {st.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={st.imageUrl} alt={st.label} className="w-6 h-6 object-contain" />
-                    ) : (
-                      <span aria-hidden="true" className="text-base leading-none">{st.emoji}</span>
-                    )}
-                    <span className="text-[10px] font-semibold text-white truncate max-w-full">
-                      {st.label}
-                    </span>
-                    {!unlocked && (
-                      <span className="text-[8px] font-bold text-(--accent-gold)">Toko</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <EmotePicker
+              stickers={stickers}
+              profile={profile}
+              disabled={sending}
+              testIdPrefix="chat-sticker"
+              onSelect={(st) => void handleStickerClick(st)}
+              className="border-t border-white/10 bg-[#061510] p-2.5 shrink-0"
+            />
           )}
 
           {/* Composer */}

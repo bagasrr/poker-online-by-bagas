@@ -322,6 +322,7 @@ function RoomPageContent({ code }: { code: string }) {
             busy={room.busy}
             activeEmotes={room.activeEmotes}
             stickers={stickers}
+            profile={auth.profile}
             recommendationEnabled={recommendationEnabled}
             voice={voice}
             onPlayTile={room.playDominoTile}
@@ -356,6 +357,7 @@ function RoomPageContent({ code }: { code: string }) {
           countdownSeconds={room.countdownSeconds}
           activeEmotes={room.activeEmotes}
           stickers={stickers}
+          profile={auth.profile}
           recommendationEnabled={recommendationEnabled}
           voice={voice}
           cloudStats={auth.profile ? auth.cloudStats : null}

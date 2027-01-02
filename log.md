@@ -750,3 +750,28 @@
     - Ronde 2: `r2Done: true`, `lineCount: 4`, `uniqueColorCount: 4`, `strokes: ["#2dd4bf","#f87171","#cbd5e1","#f59e0b"]`, `allHaveAnimClass: true`, `legendCount: 4`, `overflowX: false`, `mobileOverflow: false`, `errors: []`.
     - Share Card PNG `feltcrew-ronde-2-9SE2MM.png` terunduh bersih dengan Canvas Line Graph berwarna avatar.
 - **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).
+
+---
+
+## 2027-01-02 — Phase 10: Perbaikan Bubble Emote Desktop/Mobile, Tab `Terbuka`/`Terkunci` & Pin Favorit
+
+- **Permintaan & Persetujuan User:**
+  - User melaporkan di mode desktop tombol emot bisa diklik tapi bubble tidak muncul, lalu meminta pemisahan tab untuk stiker terkunci (`Terkunci`) dan terbuka (`Terbuka`), serta stiker favorit dipin paling atas. User menyetujui proposal dengan `"gas"`.
+- **Perbaikan & Implementasi:**
+  - `src/hooks/useRoom.ts`: `sendEmote` tidak lagi menelan error diam-diam — membaca fallback token dari `loadRoomSession` dan menampilkan pesan ramah pengguna via `resolveUiError`.
+  - `src/lib/cms/server.ts`: fallback defensif ke `EMOTE_LIST` jika query `cms_stickers` aktif mengembalikan `[]`.
+  - `src/app/api/rooms/[code]/emote/route.ts`: menyamakan aturan entitlement stiker premium untuk tamu (`!player.userId` → `403`).
+  - `src/lib/storage/localStats.ts`: menambah `getFavoriteEmoteIds()` & `toggleFavoriteEmoteId()` (`poker_online_fav_emotes_v1` + event sinkronisasi `feltcrew:fav-emotes-changed`).
+  - `src/lib/social/catalog.ts` & `__tests__/catalog.test.ts`: menambah `isStickerUnlockedForProfile` & `partitionAndSortStickers` + unit test.
+  - `src/lib/i18n/messages.ts`: menambah kamus copy `MESSAGES.emotePicker`.
+  - `src/components/EmotePicker.tsx`: komponen picker reusable dengan tab `Terbuka (N)` / `Terkunci (M)`, grid scrollable, bintang favorit (lazy init agar nol flicker setelah reload), serta dipakai bersama di `GameTable.tsx`, `DominoTable.tsx`, dan `LiveChatPanel.tsx`.
+  - `src/components/GameTable.tsx` & `src/components/DominoTable.tsx`: bubble emot Desktop dipindah tepat di atas pill avatar (`placement="above"`), footer `myEmote` dibatasi Mobile Portrait agar nol duplikat di Desktop, Domino Mobile kini menampilkan `myEmote`, dan `z-index` footer naik ke `z-50` saat picker terbuka.
+- **Verifikasi Phase 10:**
+  - `npm run test` (**87/87 passed**, 18 file).
+  - `npm run typecheck` (exit 0), `npm run lint` (exit 0, 0 warning), `graphify update .` (`1048 nodes, 3099 edges, 59 communities`).
+  - `next build` terisolasi `.next-verify` (exit 0, dibersihkan setelah selesai).
+  - **Playwright (`1280×800` & `360×800`):**
+    - Big Two Desktop: `Terbuka (6) | Terkunci (4)`, klik tab `Terkunci` → stiker premium tampil & terkunci, favorit `santai` naik ke slot #1 & persist setelah reload, `POST /api/rooms/[code]/emote` `200 OK`, `emote-bubble-0` tunggal (`visibleCount: 1`) & utuh di `{ x: 1002, y: 254.5, width: 108, height: 26 }`.
+    - Big Two Mobile: picker `width: 280` di dalam `360px`, `footerZ: 50 > chatZ: 40`, bubble `{ x: 133, y: 574.5, width: 93, height: 26.5 }`.
+    - Domino Gaple Desktop & Mobile: bubble terlihat dan utuh di dalam viewport (`desktop`: `x: 1005.8, y: 255`; `mobile`: `x: 157.6, y: 620.6`).
+- **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UseVoiceChatReturn } from '@/hooks/useVoiceChat';
-import type { CloudGameStats } from '@/lib/account/server';
+import type { CloudGameStats, UserProfile } from '@/lib/account/server';
 import {
   isSoundMuted,
   playCardSlapSfx,
@@ -45,11 +45,11 @@ import type { CmsSticker } from '@/lib/cms/types';
 import { MESSAGES } from '@/lib/i18n/messages';
 import type { ShopItem, TableThemeId } from '@/lib/shop/catalog';
 import {
-  EMOTE_LIST,
   type RoomEmoteEvent,
   getEmoteMeta,
   getRankBadge,
 } from '@/lib/social/catalog';
+import { EmotePicker } from './EmotePicker';
 import { ModeToggle } from './ModeToggle';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayingCard } from './PlayingCard';
@@ -62,6 +62,7 @@ interface GameTableProps {
   countdownSeconds: number | null;
   activeEmotes: Record<number, RoomEmoteEvent>;
   stickers?: CmsSticker[];
+  profile?: UserProfile | null;
   recommendationEnabled?: boolean;
   voice: UseVoiceChatReturn;
   cloudStats?: CloudGameStats | null;
@@ -335,8 +336,6 @@ function TableRimSeat({
         isLeft ? 'flex-row-reverse' : 'flex-row'
       }`}
     >
-      <EmoteBubble emote={emote} placement={isLeft ? 'left' : 'right'} />
-
       {/* Avatar Pill Hugging the Table Border */}
       <div
         className={`relative flex items-center gap-2 [@media(max-height:460px)]:gap-1.5 px-2 py-1.5 [@media(max-height:460px)]:px-1.5 [@media(max-height:460px)]:py-1 rounded-2xl border transition shrink-0 ${
@@ -351,6 +350,7 @@ function TableRimSeat({
                 : 'bg-black/55 border-white/15 backdrop-blur-xs'
         }`}
       >
+        <EmoteBubble emote={emote} placement="above" />
         <div className="relative shrink-0">
           <PlayerAvatar
             avatar={player.avatar}
@@ -692,6 +692,7 @@ export function GameTable({
   countdownSeconds,
   activeEmotes,
   stickers,
+  profile = null,
   recommendationEnabled = false,
   voice,
   cloudStats,
@@ -1029,61 +1030,31 @@ export function GameTable({
     }
   };
 
-  const handleSendEmote = async (emoteId: string) => {
+  const handleSendEmote = async (sticker: CmsSticker, unlocked: boolean) => {
+    if (!unlocked) {
+      onNotify(MESSAGES.emotePicker.lockedNotice);
+      return;
+    }
     if (emoteCooldown) return;
     setEmoteMenuOpen(false);
-    setEmoteCooldown(true);
-    if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
-    cooldownTimerRef.current = setTimeout(() => setEmoteCooldown(false), 1500);
-    await onSendEmote(emoteId);
+    const ok = await onSendEmote(sticker.id);
+    if (ok) {
+      setEmoteCooldown(true);
+      if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+      cooldownTimerRef.current = setTimeout(() => setEmoteCooldown(false), 1500);
+    }
   };
 
   const renderEmoteControl = (align: 'left' | 'right') => (
     <div className={align === 'left' ? 'relative shrink-0' : 'static sm:relative shrink-0'}>
       {emoteMenuOpen && (
-        <div
-          data-testid="emote-picker"
-          role="menu"
-          aria-label="Pilih stiker reaksi"
-          className={`absolute bottom-full ${align === 'left' ? 'left-0' : 'right-0'} mb-2 z-50 panel-card rounded-2xl p-2 shadow-2xl grid grid-cols-3 gap-1.5 w-[272px] sm:w-[300px]`}
-        >
-          {(stickers && stickers.length > 0
-            ? stickers
-            : EMOTE_LIST.map((e) => ({
-                id: e.id,
-                label: e.text,
-                emoji: e.emoji,
-                imageUrl: null,
-                tone: e.tone,
-                isPremium: Boolean(e.premiumPackId),
-                priceCoins: 0,
-                priceIdr: 0,
-                isActive: true,
-                sortOrder: 0,
-              }))
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitem"
-              data-testid={`emote-send-${item.id}`}
-              onClick={() => void handleSendEmote(item.id)}
-              className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl bg-black/35 hover:bg-white/15 border border-white/10 transition"
-            >
-              {item.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.imageUrl} alt={item.label} className="w-7 h-7 object-contain" />
-              ) : (
-                <span aria-hidden="true" className="text-lg leading-none">
-                  {item.emoji}
-                </span>
-              )}
-              <span className="text-[10px] font-bold text-(--text-primary) leading-tight truncate max-w-full">
-                {item.label}
-              </span>
-            </button>
-          ))}
-        </div>
+        <EmotePicker
+          stickers={stickers ?? []}
+          profile={profile}
+          disabled={emoteCooldown}
+          onSelect={(item, unlocked) => void handleSendEmote(item, unlocked)}
+          className={`absolute bottom-full ${align === 'left' ? 'left-0' : 'right-0'} mb-2 z-50 panel-card rounded-2xl p-2.5 shadow-2xl w-[280px] sm:w-[312px]`}
+        />
       )}
 
       <button
@@ -1764,8 +1735,14 @@ export function GameTable({
       </main>
 
       {/* Bottom Player Area */}
-      <footer className="relative shrink-0 flex flex-col gap-1.5 sm:gap-2 pb-1 z-20">
-        {myEmote && <EmoteBubble emote={myEmote} placement="above" />}
+      <footer
+        className={`relative shrink-0 flex flex-col gap-1.5 sm:gap-2 pb-1 ${
+          emoteMenuOpen ? 'z-50' : 'z-20'
+        }`}
+      >
+        <div className="md:hidden [@media(max-height:460px)]:hidden">
+          {myEmote && <EmoteBubble emote={myEmote} placement="above" />}
+        </div>
 
         {isSpectator ? (
           <div

@@ -59,6 +59,17 @@ export const MESSAGES = {
     cancelSelect: 'Batal',
     kickButton: 'Keluarkan',
   },
+  emotePicker: {
+    ariaLabel: 'Pilih stiker reaksi',
+    unlockedTab: 'Terbuka',
+    lockedTab: 'Terkunci',
+    emptyUnlocked: 'Belum ada stiker yang tersedia saat ini.',
+    emptyLocked: 'Semua stiker sudah kamu miliki!',
+    favoriteAddAria: 'Sematkan ke favorit',
+    favoriteRemoveAria: 'Hapus dari favorit',
+    lockedBadge: 'Toko',
+    lockedNotice: 'Stiker ini masih terkunci. Buka lewat Toko atau keanggotaan VIP.',
+  },
 } as const;
 
 export type ErrorMessageKey = keyof typeof MESSAGES.errors;

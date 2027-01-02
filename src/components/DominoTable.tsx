@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { UseVoiceChatReturn } from '@/hooks/useVoiceChat';
+import type { UserProfile } from '@/lib/account/server';
 import {
   type DominoTile,
   type IntroPhase,
@@ -29,12 +30,13 @@ import {
   sameDominoTile,
 } from '@/lib/games/domino-gaple/rules';
 import type { CmsSticker } from '@/lib/cms/types';
+import { MESSAGES } from '@/lib/i18n/messages';
 import {
-  EMOTE_LIST,
   getEmoteMeta,
   getRankBadge,
   type RoomEmoteEvent,
 } from '@/lib/social/catalog';
+import { EmotePicker } from './EmotePicker';
 import { ModeToggle } from './ModeToggle';
 import { PlayerAvatar } from './PlayerAvatar';
 
@@ -46,6 +48,7 @@ interface DominoTableProps {
   busy: boolean;
   activeEmotes: Record<number, RoomEmoteEvent>;
   stickers?: CmsSticker[];
+  profile?: UserProfile | null;
   recommendationEnabled?: boolean;
   voice: UseVoiceChatReturn;
   onPlayTile: (tile: DominoTile, side: DominoSide) => Promise<boolean>;
@@ -155,6 +158,7 @@ export function DominoTable({
   busy,
   activeEmotes,
   stickers,
+  profile = null,
   recommendationEnabled = false,
   voice,
   onPlayTile,
@@ -494,17 +498,23 @@ export function DominoTable({
                 >
                   {emote && (
                     <div
-                      className={`absolute -top-3 ${isLeft ? 'left-1' : 'right-1'} z-20 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shadow-lg flex items-center gap-1 ${
-                        emote.tone ?? emoteMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
-                      }`}
+                      key={emote.id}
+                      data-testid={`emote-bubble-${p.seatIndex}`}
+                      className="pointer-events-none absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 z-40 whitespace-nowrap"
                     >
-                      {emote.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={emote.imageUrl} alt={emote.label ?? emote.emoteId} className="w-5 h-5 object-contain" />
-                      ) : (
-                        <span>{emote.emoji ?? emoteMeta?.emoji ?? '✨'}</span>
-                      )}
-                      <span>{emote.label ?? emoteMeta?.text ?? emote.emoteId}</span>
+                      <div
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border shadow-xl flex items-center gap-1.5 anim-emote-pop ${
+                          emote.tone ?? emoteMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
+                        }`}
+                      >
+                        {emote.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={emote.imageUrl} alt={emote.label ?? emote.emoteId} className="w-5 h-5 object-contain" />
+                        ) : (
+                          <span>{emote.emoji ?? emoteMeta?.emoji ?? '✨'}</span>
+                        )}
+                        <span>{emote.label ?? emoteMeta?.text ?? emote.emoteId}</span>
+                      </div>
                     </div>
                   )}
                   <div className="relative shrink-0">
@@ -732,7 +742,34 @@ export function DominoTable({
       </main>
 
       {/* Bottom Hand Tray & Controls */}
-      <footer className="px-2.5 sm:px-4 pt-1.5 pb-3 bg-black/45 border-t border-white/10 space-y-2 shrink-0">
+      <footer
+        className={`relative px-2.5 sm:px-4 pt-1.5 pb-3 bg-black/45 border-t border-white/10 space-y-2 shrink-0 ${
+          emoteOpen ? 'z-50' : 'z-20'
+        }`}
+      >
+        {!isSpectator && activeEmotes[state.mySeatIndex] && (() => {
+          const myEmote = activeEmotes[state.mySeatIndex]!;
+          const myEmoteMeta = getEmoteMeta(myEmote.emoteId);
+          return (
+            <div className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 z-40 whitespace-nowrap">
+              <div
+                key={myEmote.id}
+                data-testid={`emote-bubble-${myEmote.seatIndex}`}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border shadow-xl flex items-center gap-1.5 anim-emote-pop ${
+                  myEmote.tone ?? myEmoteMeta?.tone ?? 'bg-amber-400 text-[#1b0e02] border-amber-200'
+                }`}
+              >
+                {myEmote.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={myEmote.imageUrl} alt={myEmote.label ?? myEmote.emoteId} className="w-5 h-5 object-contain" />
+                ) : (
+                  <span>{myEmote.emoji ?? myEmoteMeta?.emoji ?? '✨'}</span>
+                )}
+                <span>{myEmote.label ?? myEmoteMeta?.text ?? myEmote.emoteId}</span>
+              </div>
+            </div>
+          );
+        })()}
         {isSpectator ? (
           <div
             data-testid="spectator-footer"
@@ -827,48 +864,29 @@ export function DominoTable({
             <div className="relative">
               <button
                 type="button"
+                data-testid="emote-toggle"
                 onClick={() => setEmoteOpen((v) => !v)}
+                aria-label="Kirim stiker reaksi"
+                aria-expanded={emoteOpen}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15"
               >
                 <Smile className="w-3.5 h-3.5 text-(--accent-gold)" aria-hidden="true" />
                 <span>Stiker</span>
               </button>
               {emoteOpen && (
-                <div className="absolute bottom-11 right-0 z-30 w-56 rounded-2xl panel-card p-2 grid grid-cols-2 gap-1.5 shadow-2xl">
-                  {(stickers && stickers.length > 0
-                    ? stickers
-                    : EMOTE_LIST.slice(0, 6).map((e) => ({
-                        id: e.id,
-                        label: e.text,
-                        emoji: e.emoji,
-                        imageUrl: null,
-                        tone: e.tone,
-                        isPremium: false,
-                        priceCoins: 0,
-                        priceIdr: 0,
-                        isActive: true,
-                        sortOrder: 0,
-                      }))
-                  ).map((em) => (
-                    <button
-                      key={em.id}
-                      type="button"
-                      onClick={() => {
-                        setEmoteOpen(false);
-                        void onSendEmote(em.id);
-                      }}
-                      className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border text-left truncate flex items-center gap-1 ${em.tone}`}
-                    >
-                      {em.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={em.imageUrl} alt={em.label} className="w-5 h-5 object-contain shrink-0" />
-                      ) : (
-                        <span>{em.emoji}</span>
-                      )}
-                      <span className="truncate">{em.label}</span>
-                    </button>
-                  ))}
-                </div>
+                <EmotePicker
+                  stickers={stickers ?? []}
+                  profile={profile}
+                  onSelect={(em, unlocked) => {
+                    if (!unlocked) {
+                      onCopyNotice(MESSAGES.emotePicker.lockedNotice);
+                      return;
+                    }
+                    setEmoteOpen(false);
+                    void onSendEmote(em.id);
+                  }}
+                  className="absolute bottom-11 right-0 z-50 w-[276px] sm:w-[308px] rounded-2xl panel-card p-2.5 shadow-2xl"
+                />
               )}
             </div>
           </div>

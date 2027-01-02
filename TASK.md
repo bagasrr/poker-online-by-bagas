@@ -268,6 +268,9 @@
 - [x] **9.1** Tambah `lineColor` & `assignPlayerChartColors` di `src/lib/social/catalog.ts` + animasi SVG `.anim-chart-line` / `.anim-chart-dot` di `src/app/globals.css`
 - [x] **9.2** Buat `src/components/SessionRankChart.tsx` (Ronde 1 tetap tabel, Ronde 2+ otomatis menjadi line graph animasi dengan avatar, nama, delta posisi & legend interaktif) dan integrasikan ke `RoundResultModal.tsx` + Canvas Line Graph di `shareCard.ts`
 
+### Phase 10 — Perbaikan Bubble Emote Desktop/Mobile, Tab `Terbuka`/`Terkunci` & Pin Favorit
+- [x] **10.1** Perbaiki error emote ditelan senyap (`useRoom.ts`), posisikan bubble di atas avatar (`GameTable.tsx` & `DominoTable.tsx`), fallback CMS defensif, dan buat `EmotePicker.tsx` reusable dengan tab `Terbuka`/`Terkunci` + pin favorit ke paling atas (`localStorage`)
+
 ### Backlog Lanjutan
 - [ ] **Pending (Privat)** Validasi minimum FeltCoins untuk Meja Privat (saat ini di-bypass agar mabar bareng teman tetap bebas; evaluasi ulang saat monetisasi penuh)
 - [ ] **4.1** Integrasi Google AdSense / H5 Games Ads SDK ke `RewardedAdModal` & paket B2B Branded Table

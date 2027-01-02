@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { inferErrorCode, resolveUiError } from '@/lib/errors/catalog';
 import {
   type Card,
   type DominoTile,
@@ -12,6 +13,7 @@ import {
   type TurnTimerOption,
   getIntroPhase,
 } from '@/lib/games/capsa-banting/types';
+import { MESSAGES } from '@/lib/i18n/messages';
 import type { DominoSide } from '@/lib/games/domino-gaple/rules';
 import {
   type AvatarId,
@@ -663,25 +665,37 @@ export function useRoom(
 
   const sendEmote = useCallback(
     async (emoteId: string): Promise<boolean> => {
-      if (!tokenRef.current) return false;
+      const token = tokenRef.current ?? loadRoomSession(roomCode)?.playerToken ?? null;
+      if (!token) {
+        setError(MESSAGES.errors.UNAUTHORIZED);
+        return false;
+      }
+      tokenRef.current = token;
       try {
         const res = await fetch(`/api/rooms/${roomCode}/emote`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'x-player-token': tokenRef.current,
+            'x-player-token': token,
           },
           body: JSON.stringify({ emoteId }),
         });
         const data = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
           event?: RoomEmoteEvent;
+          code?: string;
+          message?: string;
+          error?: string;
         };
-        if (!res.ok) return false;
+        if (!res.ok) {
+          setError(resolveUiError(data, inferErrorCode(res.status)));
+          return false;
+        }
         // Optimistic immediate display for sender (deduped cleanly by event.id if broadcast also arrives)
         if (data.event) pushEmote(data.event);
         return true;
       } catch {
+        setError(MESSAGES.errors.NETWORK_ERROR);
         return false;
       }
     },

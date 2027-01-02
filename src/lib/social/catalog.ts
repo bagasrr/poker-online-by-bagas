@@ -154,6 +154,58 @@ export function getEmoteMeta(id: string): EmoteMeta | null {
   return EMOTE_MAP.get(id) ?? null;
 }
 
+export type StickerProfileAccess = {
+  isVip?: boolean;
+  inventory?: readonly string[];
+} | null | undefined;
+
+export function isStickerUnlockedForProfile(
+  sticker: { id: string; isPremium: boolean },
+  profile?: StickerProfileAccess,
+): boolean {
+  if (!sticker.isPremium) return true;
+  if (!profile) return false;
+  return Boolean(
+    profile.isVip ||
+      profile.inventory?.includes('stickers-tengil-pro') ||
+      profile.inventory?.includes(`sticker:${sticker.id}`),
+  );
+}
+
+export function partitionAndSortStickers<T extends { id: string; isPremium: boolean }>(
+  stickers: readonly T[],
+  profile: StickerProfileAccess,
+  favoriteIds: readonly string[],
+): { unlocked: T[]; locked: T[] } {
+  const unlockedRaw: T[] = [];
+  const locked: T[] = [];
+  for (const sticker of stickers) {
+    if (isStickerUnlockedForProfile(sticker, profile)) {
+      unlockedRaw.push(sticker);
+    } else {
+      locked.push(sticker);
+    }
+  }
+  if (favoriteIds.length === 0) {
+    return { unlocked: unlockedRaw, locked };
+  }
+  const favOrder = new Map<string, number>();
+  favoriteIds.forEach((id, idx) => {
+    if (!favOrder.has(id)) favOrder.set(id, idx);
+  });
+  const favorites: T[] = [];
+  const others: T[] = [];
+  for (const sticker of unlockedRaw) {
+    if (favOrder.has(sticker.id)) {
+      favorites.push(sticker);
+    } else {
+      others.push(sticker);
+    }
+  }
+  favorites.sort((a, b) => (favOrder.get(a.id) ?? 0) - (favOrder.get(b.id) ?? 0));
+  return { unlocked: [...favorites, ...others], locked };
+}
+
 export interface RoomEmoteEvent {
   id: string;
   seatIndex: number;
