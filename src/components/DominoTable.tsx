@@ -114,7 +114,7 @@ function DominoTileView({
     horizontal ? 'flex-row' : 'flex-col'
   } ${
     selected
-      ? '-translate-y-2.5 border-[var(--accent-gold)] ring-2 ring-[var(--accent-gold)]/70 shadow-xl'
+      ? '-translate-y-2.5 border-(--accent-gold) ring-2 ring-(--accent-gold)/70 shadow-xl'
       : recommended
         ? '-translate-y-1.5 border-emerald-400 ring-2 ring-emerald-400/60'
         : 'border-[#d6cfc0]'
@@ -262,18 +262,18 @@ export function DominoTable({
       : null;
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col overflow-hidden select-none">
+    <div className="h-dvh w-full flex flex-col overflow-hidden select-none">
       {/* Compact Top Utility Header */}
       <header className="px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 bg-black/35 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <span className="px-2 py-0.5 rounded-lg bg-black/50 border border-[var(--accent-gold)]/40 text-xs font-extrabold tracking-widest text-[var(--accent-gold)]">
+          <span className="px-2 py-0.5 rounded-lg bg-black/50 border border-(--accent-gold)/40 text-xs font-extrabold tracking-widest text-(--accent-gold)">
             {state.roomCode}
           </span>
           <span className="text-[11px] font-bold text-white/90 truncate">
             Domino Gaple {state.roundNumber > 0 ? `• R${state.roundNumber}` : ''}
           </span>
           {state.hostIsVip && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-[var(--accent-gold)] text-[#0c2118] shrink-0">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-(--accent-gold) text-[#0c2118] shrink-0">
               <Crown className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
               <span>VIP</span>
             </span>
@@ -301,7 +301,7 @@ export function DominoTable({
                   ? voice.micMuted
                     ? 'bg-red-950/70 text-red-200 border-red-400/40'
                     : 'bg-emerald-600/35 text-emerald-100 border-emerald-400/50'
-                  : 'bg-black/35 text-[var(--text-muted)] border-white/15 hover:text-white'
+                  : 'bg-black/35 text-(--text-muted) border-white/15 hover:text-white'
               }`}
             >
               {voice.joined ? (
@@ -348,7 +348,7 @@ export function DominoTable({
               key={opp.id}
               className={`relative rounded-xl px-2 py-1.5 border flex items-center gap-2 bg-black/35 ${
                 isTurn
-                  ? 'border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 bg-amber-500/15'
+                  ? 'border-(--accent-gold) ring-1 ring-(--accent-gold)/70 bg-amber-500/15'
                   : 'border-white/10'
               }`}
             >
@@ -393,10 +393,10 @@ export function DominoTable({
                 <p className="text-[11px] font-bold truncate flex items-center gap-1">
                   <span className="truncate">{opp.nickname}</span>
                   {opp.isVip && (
-                    <Crown className="w-3 h-3 text-[var(--accent-gold)] fill-current shrink-0" aria-hidden="true" />
+                    <Crown className="w-3 h-3 text-(--accent-gold) fill-current shrink-0" aria-hidden="true" />
                   )}
                 </p>
-                <p className="text-[10px] text-[var(--text-muted)]">
+                <p className="text-[10px] text-(--text-muted)">
                   {isLobby
                     ? opp.isHost
                       ? 'Host'
@@ -426,7 +426,7 @@ export function DominoTable({
         {/* Wide Oval 3D-Tilted Table Surface */}
         <div
           data-testid="round-table-surface"
-          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[460px] h-[230px] lg:w-[620px] lg:h-[296px] [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[476px] h-[242px] lg:w-[636px] lg:h-[308px] md:-translate-y-2.5 lg:-translate-y-3 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
@@ -435,20 +435,20 @@ export function DominoTable({
               transform: 'perspective(1100px) rotateX(20deg)',
               transformOrigin: 'center center',
             }}
-            className="absolute inset-0 rounded-[9999px] casino-table-surface casino-table-desktop border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_12px_0_var(--table-rail),0_26px_56px_rgba(0,0,0,0.65)]"
+            className="absolute inset-0 rounded-full casino-table-surface casino-table-desktop border-[7px] [@media(max-height:460px)]:border-[4px] border-(--table-rail-border)/90 shadow-[0_12px_0_var(--table-rail),0_26px_56px_rgba(0,0,0,0.65)]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-3.5 [@media(max-height:460px)]:inset-1.5 rounded-[9999px] border border-[var(--accent-gold)]/20"
+              className="pointer-events-none absolute inset-3.5 [@media(max-height:460px)]:inset-1.5 rounded-full border border-(--accent-gold)/20"
             />
           </div>
 
           {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock */}
           {[
-            { seatIdx: 0, clockLabel: '3', side: 'right' as const, pos: 'left-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]' },
-            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[84%] top-[86%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]' },
-            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[84%] top-[86%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]' },
-            { seatIdx: 3, clockLabel: '9', side: 'left' as const, pos: 'right-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]' },
+            { seatIdx: 0, clockLabel: '3', side: 'right' as const, pos: 'left-[calc(100%+18px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:left-[calc(100%+12px)] [@media(max-height:460px)]:top-[26%]' },
+            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[92%] top-[93%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]' },
+            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[92%] top-[93%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]' },
+            { seatIdx: 3, clockLabel: '9', side: 'left' as const, pos: 'right-[calc(100%+18px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:right-[calc(100%+12px)] [@media(max-height:460px)]:top-[26%]' },
           ].map(({ seatIdx, clockLabel, side, pos }) => {
             const p = state.players.find((pl) => pl.seatIndex === seatIdx);
             const isLeft = side === 'left';
@@ -486,9 +486,9 @@ export function DominoTable({
                     isLeft ? 'flex-row-reverse' : 'flex-row'
                   } ${
                     isTurn
-                      ? 'border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 bg-amber-500/20'
+                      ? 'border-(--accent-gold) ring-1 ring-(--accent-gold)/70 bg-amber-500/20'
                       : isSeatMe
-                        ? 'border-[var(--accent-gold)]/65 bg-emerald-950/75'
+                        ? 'border-(--accent-gold)/65 bg-emerald-950/75'
                         : 'border-white/15 bg-black/55'
                   }`}
                 >
@@ -517,7 +517,7 @@ export function DominoTable({
                         voice.speakingPeers[p.id]
                           ? 'ring-emerald-400 ring-2'
                           : isSeatMe
-                            ? 'ring-[var(--accent-gold)]'
+                            ? 'ring-(--accent-gold)'
                             : ''
                       }`}
                     />
@@ -531,12 +531,12 @@ export function DominoTable({
                     <p className="text-xs [@media(max-height:460px)]:text-[11px] font-bold truncate flex items-center gap-1">
                       <span className="truncate">{p.nickname}</span>
                       {p.isVip && (
-                        <Crown className="w-3 h-3 text-[var(--accent-gold)] fill-current shrink-0" aria-hidden="true" />
+                        <Crown className="w-3 h-3 text-(--accent-gold) fill-current shrink-0" aria-hidden="true" />
                       )}
                     </p>
-                    <p className={`text-[10px] text-[var(--text-muted)] flex items-center gap-1 ${isLeft ? 'justify-end' : 'justify-start'}`}>
+                    <p className={`text-[10px] text-(--text-muted) flex items-center gap-1 ${isLeft ? 'justify-end' : 'justify-start'}`}>
                       {isSeatMe && (
-                        <span className="px-1 rounded bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] text-[8px] font-bold">Kamu</span>
+                        <span className="px-1 rounded bg-(--accent-gold)/20 text-(--accent-gold) text-[8px] font-bold">Kamu</span>
                       )}
                       <span>
                         {isLobby
@@ -561,7 +561,7 @@ export function DominoTable({
           })}
         </div>
 
-        <div className="relative md:absolute [@media(max-height:460px)]:absolute z-10 w-full h-full max-h-[420px] md:w-[400px] md:h-[200px] lg:w-[530px] lg:h-[250px] [@media(max-height:460px)]:w-[248px] [@media(max-height:460px)]:h-[124px] rounded-[2rem] md:rounded-[9999px] border-4 md:border-0 [@media(max-height:460px)]:border-0 border-[var(--table-rail-border)]/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible">
+        <div className="relative md:absolute [@media(max-height:460px)]:absolute z-10 w-full h-full max-h-[420px] md:w-[412px] md:h-[208px] lg:w-[546px] lg:h-[260px] md:-translate-y-2.5 lg:-translate-y-3 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[248px] [@media(max-height:460px)]:h-[124px] rounded-[2rem] md:rounded-full border-4 md:border-0 [@media(max-height:460px)]:border-0 border-(--table-rail-border)/70 p-3 sm:p-5 flex flex-col items-center justify-between overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible">
           <div
             aria-hidden="true"
             className="md:hidden [@media(max-height:460px)]:hidden pointer-events-none absolute inset-0 casino-table-surface casino-table-mobile rounded-[2rem] -z-10"
@@ -572,7 +572,7 @@ export function DominoTable({
               <div
                 className={`px-3 py-1 rounded-full text-xs font-extrabold border shadow ${
                   isMyTurn
-                    ? 'bg-[var(--accent-gold)] text-[#0c2118] border-amber-200'
+                    ? 'bg-(--accent-gold) text-[#0c2118] border-amber-200'
                     : 'bg-black/55 text-white border-white/15'
                 }`}
               >
@@ -597,7 +597,7 @@ export function DominoTable({
           {/* Center Content: Lobby / Intro / Domino Chain */}
           {isLobby ? (
             <div className="w-full max-w-md text-center space-y-3 my-auto">
-              <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-bold">
+              <p className="text-xs uppercase tracking-[0.2em] text-(--accent-gold) font-bold">
                 Meja Domino Gaple • {state.players.length}/{MAX_PLAYERS} Pemain
               </p>
               <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -652,8 +652,8 @@ export function DominoTable({
                       onClick={() => void onUpdateTimer(opt)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                         state.turnTimerSeconds === opt
-                          ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
-                          : 'bg-black/35 text-[var(--text-muted)] border-white/15'
+                          ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
+                          : 'bg-black/35 text-(--text-muted) border-white/15'
                       }`}
                     >
                       {opt === null ? 'Tanpa Batas' : `${opt}d`}
@@ -668,21 +668,21 @@ export function DominoTable({
                   data-testid="start-game-btn"
                   disabled={busy || state.players.length < MAX_PLAYERS}
                   onClick={() => void onStart()}
-                  className="w-full py-3 rounded-xl font-extrabold text-sm bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 shadow-lg transition"
+                  className="w-full py-3 rounded-xl font-extrabold text-sm bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-45 shadow-lg transition"
                 >
                   {state.players.length < MAX_PLAYERS
                     ? `Menunggu ${MAX_PLAYERS - state.players.length} Pemain Lagi...`
                     : 'Mulai Domino Gaple!'}
                 </button>
               ) : (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-(--text-muted)">
                   Menunggu Host memulai permainan...
                 </p>
               )}
             </div>
           ) : introPhase === 'countdown' || introPhase === 'shuffle' ? (
             <div className="my-auto text-center space-y-2">
-              <p className="text-4xl sm:text-5xl font-black text-[var(--accent-gold)]">
+              <p className="text-4xl sm:text-5xl font-black text-(--accent-gold)">
                 {introPhase === 'countdown' ? countdownSeconds ?? 3 : '🁣 🁤 🁥'}
               </p>
               <p className="text-xs sm:text-sm font-bold text-white">
@@ -694,7 +694,7 @@ export function DominoTable({
           ) : (
             <div className="w-full my-auto flex flex-col items-center gap-2">
               {domino.chain.length === 0 ? (
-                <p className="text-xs sm:text-sm text-[var(--text-muted)] text-center">
+                <p className="text-xs sm:text-sm text-(--text-muted) text-center">
                   Meja kosong — pemegang Balak [6|6] membuka permainan!
                 </p>
               ) : (
@@ -717,7 +717,7 @@ export function DominoTable({
           )}
 
           {/* Table Action Feed */}
-          <p className="text-[11px] text-center text-[var(--text-muted)] truncate max-w-full">
+          <p className="text-[11px] text-center text-(--text-muted) truncate max-w-full">
             {state.lastActionText ?? 'Selamat bermain Domino Gaple di FeltCrew!'}
           </p>
         </div>
@@ -769,7 +769,7 @@ export function DominoTable({
                     data-testid="domino-play-btn"
                     disabled={busy}
                     onClick={() => void handleConfirmPlay('left')}
-                    className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] shadow"
+                    className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) shadow"
                   >
                     Turunkan [{selectedTile.left}|{selectedTile.right}]
                   </button>
@@ -781,7 +781,7 @@ export function DominoTable({
                         data-testid="domino-play-left-btn"
                         disabled={busy}
                         onClick={() => void handleConfirmPlay('left')}
-                        className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] shadow"
+                        className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) shadow"
                       >
                         ← Taruh Kiri ({domino.leftEnd})
                       </button>
@@ -822,7 +822,7 @@ export function DominoTable({
                 onClick={() => setEmoteOpen((v) => !v)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15"
               >
-                <Smile className="w-3.5 h-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+                <Smile className="w-3.5 h-3.5 text-(--accent-gold)" aria-hidden="true" />
                 <span>Stiker</span>
               </button>
               {emoteOpen && (

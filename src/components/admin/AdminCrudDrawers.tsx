@@ -1,8 +1,12 @@
 'use client';
 
 import {
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  Info,
   Monitor,
   Smartphone,
   Trash2,
@@ -58,7 +62,7 @@ export function PaginationBar({
   onPageChange: (nextPage: number) => void;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-white/10 text-xs text-[var(--text-muted)]">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-white/10 text-xs text-(--text-muted)">
       <span>
         Halaman <strong className="text-white">{meta.page}</strong> dari{' '}
         <strong className="text-white">{meta.totalPages}</strong> ({meta.total} data)
@@ -125,7 +129,21 @@ export function ShopItemDrawer({
   const [themeAssets, setThemeAssets] = useState<ThemeAssets>({});
   const [uploadingSlot, setUploadingSlot] = useState<ThemeImageAssetKey | null>(null);
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [copiedPromptSlot, setCopiedPromptSlot] = useState<ThemeImageAssetKey | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const handleCopyPrompt = async (slotKey: ThemeImageAssetKey, prompt: string) => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopiedPromptSlot(slotKey);
+      setTimeout(() => {
+        setCopiedPromptSlot((cur) => (cur === slotKey ? null : cur));
+      }, 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -234,7 +252,7 @@ export function ShopItemDrawer({
       <div className="w-full max-w-xl h-full bg-[#091b14] border-l border-white/15 flex flex-col shadow-2xl">
         <header className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent-gold)">
               Katalog Tema &amp; Produk
             </p>
             <h2 id="shop-drawer-title" className="text-base font-bold text-white">
@@ -253,7 +271,7 @@ export function ShopItemDrawer({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Live Preview Card */}
-          <div className={`rounded-2xl bg-gradient-to-br ${previewGradient} border border-white/20 p-4 space-y-1.5`}>
+          <div className={`rounded-2xl bg-linear-to-br ${previewGradient} border border-white/20 p-4 space-y-1.5`}>
             <div className="flex items-center justify-between gap-2">
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/50 border border-white/20 uppercase">
                 {badge || SHOP_TYPE_LABELS[type]}
@@ -264,7 +282,7 @@ export function ShopItemDrawer({
             </div>
             <p className="text-sm font-bold text-white">{name || 'Nama Produk'}</p>
             <p className="text-xs text-white/80 line-clamp-2">{description || 'Deskripsi singkat produk tampil di etalase toko.'}</p>
-            <p className="text-xs font-semibold text-[var(--accent-gold)] pt-1">
+            <p className="text-xs font-semibold text-(--accent-gold) pt-1">
               {priceCoins.trim() ? `${Number(priceCoins).toLocaleString('id-ID')} FeltCoins • ` : ''}
               {formatIdr(Number(priceIdr) || 0)}
             </p>
@@ -272,7 +290,7 @@ export function ShopItemDrawer({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kode Produk (Slug)</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Kode Produk (Slug)</span>
               <input
                 type="text"
                 disabled={mode === 'edit'}
@@ -283,7 +301,7 @@ export function ShopItemDrawer({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kategori</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Kategori</span>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as ShopItemType)}
@@ -298,7 +316,7 @@ export function ShopItemDrawer({
           </div>
 
           <label className="space-y-1 block">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)]">Nama Produk *</span>
+            <span className="text-[11px] font-semibold text-(--text-muted)">Nama Produk *</span>
             <input
               type="text"
               required
@@ -312,7 +330,7 @@ export function ShopItemDrawer({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Label Badge</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Label Badge</span>
               <input
                 type="text"
                 value={badge}
@@ -322,7 +340,7 @@ export function ShopItemDrawer({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Urutan Tampil</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Urutan Tampil</span>
               <input
                 type="number"
                 value={sortOrder}
@@ -333,7 +351,7 @@ export function ShopItemDrawer({
           </div>
 
           <label className="space-y-1 block">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)]">Tagline Singkat</span>
+            <span className="text-[11px] font-semibold text-(--text-muted)">Tagline Singkat</span>
             <input
               type="text"
               value={tagline}
@@ -344,7 +362,7 @@ export function ShopItemDrawer({
           </label>
 
           <label className="space-y-1 block">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)]">Deskripsi Lengkap</span>
+            <span className="text-[11px] font-semibold text-(--text-muted)">Deskripsi Lengkap</span>
             <textarea
               rows={3}
               value={description}
@@ -355,7 +373,7 @@ export function ShopItemDrawer({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Harga FeltCoins (kosong = khusus QRIS)</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Harga FeltCoins (kosong = khusus QRIS)</span>
               <input
                 type="number"
                 min={0}
@@ -365,7 +383,7 @@ export function ShopItemDrawer({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+              <span className="text-[11px] font-semibold text-(--text-muted)">
                 Harga Rupiah (IDR){type === 'theme' ? ' (0 = gratis)' : ' *'}
               </span>
               <input
@@ -382,7 +400,7 @@ export function ShopItemDrawer({
           {type === 'theme' && (
             <>
               <label className="space-y-1 block">
-                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kode Tema (Slug, mis. classic-green / royal-gold / neon-cyber)</span>
+                <span className="text-[11px] font-semibold text-(--text-muted)">Kode Tema (Slug, mis. classic-green / royal-gold / neon-cyber)</span>
                 <input
                   type="text"
                   value={themeId}
@@ -399,7 +417,7 @@ export function ShopItemDrawer({
                     <h3 className="text-xs font-bold text-white uppercase tracking-wider">
                       Aset Visual &amp; Palet Tema
                     </h3>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-[11px] text-(--text-muted)">
                       Gambar otomatis dikonversi ke WebP &amp; di-resize sebelum diunggah. Kosongkan slot untuk fallback CSS.
                     </p>
                   </div>
@@ -409,8 +427,8 @@ export function ShopItemDrawer({
                       onClick={() => setPreviewMode('desktop')}
                       className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition ${
                         previewMode === 'desktop'
-                          ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                          : 'text-[var(--text-muted)] hover:text-white'
+                          ? 'bg-(--accent-gold) text-[#0c2118]'
+                          : 'text-(--text-muted) hover:text-white'
                       }`}
                     >
                       <Monitor className="w-3 h-3" aria-hidden="true" />
@@ -421,8 +439,8 @@ export function ShopItemDrawer({
                       onClick={() => setPreviewMode('mobile')}
                       className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition ${
                         previewMode === 'mobile'
-                          ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                          : 'text-[var(--text-muted)] hover:text-white'
+                          ? 'bg-(--accent-gold) text-[#0c2118]'
+                          : 'text-(--text-muted) hover:text-white'
                       }`}
                     >
                       <Smartphone className="w-3 h-3" aria-hidden="true" />
@@ -465,7 +483,7 @@ export function ShopItemDrawer({
                   {/* Mini Table */}
                   {previewMode === 'desktop' ? (
                     <div
-                      className="w-64 h-28 rounded-[9999px] border-4 flex items-center justify-center gap-2 shadow-xl"
+                      className="w-64 h-28 rounded-full border-4 flex items-center justify-center gap-2 shadow-xl"
                       style={{
                         transform: 'perspective(500px) rotateX(20deg)',
                         borderColor: themeAssets.colors?.railBorder ?? '#6b4c33',
@@ -548,56 +566,110 @@ export function ShopItemDrawer({
                   </div>
                 </div>
 
+                {/* Collapsible Asset Upload Guide */}
+                <div className="rounded-xl bg-emerald-950/35 border border-emerald-400/25 overflow-hidden">
+                  <button
+                    type="button"
+                    data-testid="theme-asset-guide-toggle"
+                    onClick={() => setGuideOpen((o) => !o)}
+                    className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-[11px] font-bold text-emerald-200 hover:bg-emerald-900/25 transition"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Panduan Upload Aset &amp; Prompt AI</span>
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${guideOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {guideOpen && (
+                    <div
+                      data-testid="theme-asset-guide-body"
+                      className="px-3 pb-3 pt-1 border-t border-emerald-400/15 space-y-1.5 text-[11px] text-emerald-100/85 leading-relaxed"
+                    >
+                      <p>• Format diterima: <strong>PNG, WebP, JPG, atau GIF</strong> (maks. <strong>2 MB</strong> per file). Gambar non-WebP/GIF otomatis dikonversi &amp; di-resize ke <strong>WebP</strong> saat diunggah.</p>
+                      <p>• Untuk <strong>Banner Action</strong> &amp; <strong>Frame Avatar</strong>, wajib gunakan <strong>PNG/WebP latar transparan</strong> dengan bagian tengah kosong.</p>
+                      <p>• Hindari teks/huruf/harga di dalam gambar agar tetap tajam di layar HP maupun desktop.</p>
+                      <p>• Klik tombol <strong>Salin Prompt</strong> di masing-masing slot di bawah untuk langsung pakai di AI Image Generator.</p>
+                    </div>
+                  )}
+                </div>
+
                 {/* 7 Upload Slots */}
                 <div className="space-y-2">
                   {THEME_ASSET_SLOTS.map((slot) => {
                     const currentUrl = themeAssets[slot.key] ?? null;
                     const isUploading = uploadingSlot === slot.key;
+                    const isCopied = copiedPromptSlot === slot.key;
                     return (
                       <div
                         key={slot.key}
-                        className="rounded-xl bg-black/35 border border-white/10 p-2.5 flex items-center gap-3"
+                        className="rounded-xl bg-black/35 border border-white/10 p-2.5 space-y-2"
                       >
-                        <div className="w-16 h-11 rounded-lg bg-black/50 border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
-                          {currentUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={currentUrl} alt={slot.label} className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="text-[9px] text-white/35">Kosong</span>
-                          )}
+                        <div className="flex items-center gap-3">
+                          <div className="w-16 h-11 rounded-lg bg-black/50 border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                            {currentUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={currentUrl} alt={slot.label} className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-[9px] text-white/35">Kosong</span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-white truncate">{slot.label}</p>
+                            <p className="text-[10px] text-(--text-muted) truncate">
+                              {slot.folder} • {slot.hint} • {slot.format}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-100 border border-emerald-400/35 cursor-pointer transition">
+                              <Upload className="w-3 h-3" aria-hidden="true" />
+                              <span>{isUploading ? 'WebP...' : currentUrl ? 'Ganti' : 'Unggah'}</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/webp,image/jpeg,image/gif"
+                                disabled={isUploading || busy}
+                                onChange={(e) =>
+                                  void handleUploadThemeSlot(slot.key, slot.folder, slot.maxDimension, e)
+                                }
+                                className="sr-only"
+                              />
+                            </label>
+                            {currentUrl && (
+                              <button
+                                type="button"
+                                aria-label={`Hapus ${slot.label}`}
+                                onClick={() =>
+                                  setThemeAssets((prev) => ({ ...prev, [slot.key]: null }))
+                                }
+                                className="p-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/35"
+                              >
+                                <Trash2 className="w-3 h-3" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-white truncate">{slot.label}</p>
-                          <p className="text-[10px] text-[var(--text-muted)] truncate">
-                            {slot.folder} • {slot.hint}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-100 border border-emerald-400/35 cursor-pointer transition">
-                            <Upload className="w-3 h-3" aria-hidden="true" />
-                            <span>{isUploading ? 'WebP...' : currentUrl ? 'Ganti' : 'Unggah'}</span>
-                            <input
-                              type="file"
-                              accept="image/png,image/webp,image/jpeg,image/gif"
-                              disabled={isUploading || busy}
-                              onChange={(e) =>
-                                void handleUploadThemeSlot(slot.key, slot.folder, slot.maxDimension, e)
-                              }
-                              className="sr-only"
-                            />
-                          </label>
-                          {currentUrl && (
-                            <button
-                              type="button"
-                              aria-label={`Hapus ${slot.label}`}
-                              onClick={() =>
-                                setThemeAssets((prev) => ({ ...prev, [slot.key]: null }))
-                              }
-                              className="p-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/35"
-                            >
-                              <Trash2 className="w-3 h-3" aria-hidden="true" />
-                            </button>
-                          )}
+                        <div className="flex items-start justify-between gap-2 pt-1 border-t border-white/5">
+                          <p className="text-[10px] text-(--text-muted) leading-snug">{slot.tips}</p>
+                          <button
+                            type="button"
+                            data-testid={`copy-prompt-${slot.key}`}
+                            onClick={() => void handleCopyPrompt(slot.key, slot.aiPrompt)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold bg-white/5 hover:bg-white/15 border border-white/15 text-white shrink-0 transition"
+                          >
+                            {isCopied ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-300" aria-hidden="true" />
+                                <span className="text-emerald-300">Tersalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" aria-hidden="true" />
+                                <span>Salin Prompt</span>
+                              </>
+                            )}
+                          </button>
                         </div>
                       </div>
                     );
@@ -611,7 +683,7 @@ export function ShopItemDrawer({
                     <button
                       type="button"
                       onClick={() => setThemeAssets((prev) => ({ ...prev, colors: {} }))}
-                      className="text-[10px] font-semibold text-[var(--text-muted)] hover:text-white underline"
+                      className="text-[10px] font-semibold text-(--text-muted) hover:text-white underline"
                     >
                       Reset Warna
                     </button>
@@ -632,7 +704,7 @@ export function ShopItemDrawer({
                           />
                           <div className="min-w-0">
                             <p className="text-[10px] font-semibold text-white truncate">{cSlot.label}</p>
-                            <p className="text-[9px] font-mono text-[var(--text-muted)]">
+                            <p className="text-[9px] font-mono text-(--text-muted)">
                               {val || 'bawaan'}
                             </p>
                           </div>
@@ -646,7 +718,7 @@ export function ShopItemDrawer({
           )}
           {type === 'bomb_fx' && (
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kode Efek Bomb</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Kode Efek Bomb</span>
               <input
                 type="text"
                 value={bombFxId}
@@ -658,7 +730,7 @@ export function ShopItemDrawer({
           )}
           {type === 'club_pass' && (
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Durasi Aktif (Hari)</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Durasi Aktif (Hari)</span>
               <input
                 type="number"
                 min={1}
@@ -670,7 +742,7 @@ export function ShopItemDrawer({
           )}
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)] block">Latar Kartu Pratinjau</span>
+            <span className="text-[11px] font-semibold text-(--text-muted) block">Latar Kartu Pratinjau</span>
             <div className="flex flex-wrap gap-1.5">
               {GRADIENT_PRESETS.map((preset) => (
                 <button
@@ -679,8 +751,8 @@ export function ShopItemDrawer({
                   onClick={() => setPreviewGradient(preset.value)}
                   className={`px-2 py-1 rounded-md text-[10px] font-semibold border transition ${
                     previewGradient === preset.value
-                      ? 'border-[var(--accent-gold)] bg-white/15 text-white'
-                      : 'border-white/10 bg-black/30 text-[var(--text-muted)]'
+                      ? 'border-(--accent-gold) bg-white/15 text-white'
+                      : 'border-white/10 bg-black/30 text-(--text-muted)'
                   }`}
                 >
                   {preset.label}
@@ -698,7 +770,7 @@ export function ShopItemDrawer({
           <label className="flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-white/10 px-3.5 py-2.5 cursor-pointer">
             <div>
               <p className="text-xs font-semibold text-white">Tampilkan di Etalase Toko</p>
-              <p className="text-[11px] text-[var(--text-muted)]">Nonaktifkan untuk menyembunyikan produk dari pengguna.</p>
+              <p className="text-[11px] text-(--text-muted)">Nonaktifkan untuk menyembunyikan produk dari pengguna.</p>
             </div>
             <input
               type="checkbox"
@@ -712,7 +784,7 @@ export function ShopItemDrawer({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition"
+              className="w-full py-2.5 rounded-xl text-xs font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition"
             >
               {mode === 'create' ? 'Simpan Produk Baru' : 'Simpan Perubahan'}
             </button>
@@ -864,7 +936,7 @@ export function StickerDrawer({
       <div className="w-full max-w-lg h-full bg-[#091b14] border-l border-white/15 flex flex-col shadow-2xl">
         <header className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent-gold)">
               Koleksi Stiker Meja
             </p>
             <h2 id="sticker-drawer-title" className="text-base font-bold text-white">
@@ -893,14 +965,14 @@ export function StickerDrawer({
               )}
               <span>{label || 'Nama Stiker'}</span>
             </span>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-(--text-muted)">
               {isPremium ? `Stiker Berbayar (${priceCoins} FeltCoins / ${formatIdr(Number(priceIdr) || 0)})` : 'Stiker Gratis'}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Kode Stiker (Slug)</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Kode Stiker (Slug)</span>
               <input
                 type="text"
                 disabled={mode === 'edit'}
@@ -911,7 +983,7 @@ export function StickerDrawer({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Urutan Tampil</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Urutan Tampil</span>
               <input
                 type="number"
                 value={sortOrder}
@@ -923,7 +995,7 @@ export function StickerDrawer({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1 block sm:col-span-2">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Label Stiker *</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Label Stiker *</span>
               <input
                 type="text"
                 required
@@ -935,7 +1007,7 @@ export function StickerDrawer({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[11px] font-semibold text-[var(--text-muted)]">Simbol Cadangan</span>
+              <span className="text-[11px] font-semibold text-(--text-muted)">Simbol Cadangan</span>
               <input
                 type="text"
                 value={emoji}
@@ -946,9 +1018,12 @@ export function StickerDrawer({
           </div>
 
           <div className="space-y-2 rounded-xl bg-black/30 border border-white/10 p-3.5">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)] block">
+            <span className="text-[11px] font-semibold text-(--text-muted) block">
               Gambar Stiker (PNG / WebP / GIF / JPEG, maks. 1 MB)
             </span>
+            <p className="text-[10px] text-emerald-200/85 bg-emerald-950/35 border border-emerald-400/20 rounded-lg px-2.5 py-1.5 leading-snug">
+              Panduan: gunakan <strong>512×512 PNG/WebP latar transparan</strong> atau <strong>GIF animasi</strong>, sisakan margin tipis di tepi agar rapi di balon reaksi.
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer">
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
@@ -968,7 +1043,7 @@ export function StickerDrawer({
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)] block">Warna Gelembung</span>
+            <span className="text-[11px] font-semibold text-(--text-muted) block">Warna Gelembung</span>
             <div className="flex flex-wrap gap-1.5">
               {TONE_PRESETS.map((preset) => (
                 <button
@@ -977,8 +1052,8 @@ export function StickerDrawer({
                   onClick={() => setTone(preset.value)}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border ${
                     tone === preset.value
-                      ? 'border-[var(--accent-gold)] bg-white/15 text-white'
-                      : 'border-white/10 bg-black/30 text-[var(--text-muted)]'
+                      ? 'border-(--accent-gold) bg-white/15 text-white'
+                      : 'border-white/10 bg-black/30 text-(--text-muted)'
                   }`}
                 >
                   {preset.label}
@@ -990,7 +1065,7 @@ export function StickerDrawer({
           <label className="flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-white/10 px-3.5 py-2.5 cursor-pointer">
             <div>
               <p className="text-xs font-semibold text-white">Stiker Premium (Berbayar)</p>
-              <p className="text-[11px] text-[var(--text-muted)]">Pemain harus membeli dengan FeltCoins atau QRIS.</p>
+              <p className="text-[11px] text-(--text-muted)">Pemain harus membeli dengan FeltCoins atau QRIS.</p>
             </div>
             <input
               type="checkbox"
@@ -1003,7 +1078,7 @@ export function StickerDrawer({
           {isPremium && (
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1 block">
-                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Harga FeltCoins</span>
+                <span className="text-[11px] font-semibold text-(--text-muted)">Harga FeltCoins</span>
                 <input
                   type="number"
                   min={0}
@@ -1013,7 +1088,7 @@ export function StickerDrawer({
                 />
               </label>
               <label className="space-y-1 block">
-                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Harga Rupiah (IDR)</span>
+                <span className="text-[11px] font-semibold text-(--text-muted)">Harga Rupiah (IDR)</span>
                 <input
                   type="number"
                   min={0}
@@ -1028,7 +1103,7 @@ export function StickerDrawer({
           <label className="flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-white/10 px-3.5 py-2.5 cursor-pointer">
             <div>
               <p className="text-xs font-semibold text-white">Status Aktif</p>
-              <p className="text-[11px] text-[var(--text-muted)]">Tampilkan stiker ini di pemilih reaksi meja.</p>
+              <p className="text-[11px] text-(--text-muted)">Tampilkan stiker ini di pemilih reaksi meja.</p>
             </div>
             <input
               type="checkbox"
@@ -1042,7 +1117,7 @@ export function StickerDrawer({
             <button
               type="submit"
               disabled={busy || uploading}
-              className="w-full py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition"
+              className="w-full py-2.5 rounded-xl text-xs font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition"
             >
               {mode === 'create' ? 'Simpan Stiker Baru' : 'Simpan Perubahan'}
             </button>

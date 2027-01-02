@@ -545,7 +545,7 @@ function HomeContent() {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col">
+    <div className="min-h-dvh w-full flex flex-col">
       {/* Clean Frosted Top Navbar */}
       <nav className="sticky top-0 z-30 w-full bg-[#061611]/80 backdrop-blur-md border-b border-white/10">
         <div className="w-full max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
@@ -567,10 +567,10 @@ function HomeContent() {
               type="button"
               data-testid="open-leaderboard-btn"
               onClick={() => setLeaderboardOpen(true)}
-              className="relative inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 hover:border-[var(--accent-gold)]/45 transition"
+              className="relative inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/10 hover:border-(--accent-gold)/45 transition"
               aria-label="Peringkat dan Bonus Harian"
             >
-              <Trophy className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+              <Trophy className="w-4 h-4 text-(--accent-gold)" aria-hidden="true" />
               <span className="hidden sm:inline">Peringkat</span>
               {canClaimDaily && (
                 <span
@@ -584,10 +584,10 @@ function HomeContent() {
               type="button"
               data-testid="open-shop-btn"
               onClick={() => setShopOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 hover:border-[var(--accent-gold)]/45 transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/10 hover:border-(--accent-gold)/45 transition"
               aria-label="Toko Kosmetik"
             >
-              <ShoppingBag className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+              <ShoppingBag className="w-4 h-4 text-(--accent-gold)" aria-hidden="true" />
               <span className="hidden sm:inline">Toko</span>
             </button>
 
@@ -606,7 +606,7 @@ function HomeContent() {
                   className="ring-emerald-300"
                 />
                 <span className="max-w-[70px] truncate">{auth.profile.displayName}</span>
-                <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--accent-gold)]">
+                <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-extrabold text-(--accent-gold)">
                   <Coins className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{auth.profile.coins.toLocaleString('id-ID')}</span>
                 </span>
@@ -633,7 +633,7 @@ function HomeContent() {
                 aria-haspopup="menu"
                 aria-label="Menu lainnya"
                 onClick={() => setNavMenuOpen((o) => !o)}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 transition"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/10 transition"
               >
                 {navMenuOpen ? (
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -653,9 +653,9 @@ function HomeContent() {
                     role="menuitem"
                     data-testid="about-link"
                     onClick={() => setNavMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[var(--text-primary)] hover:bg-white/10 transition"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-(--text-primary) hover:bg-white/10 transition"
                   >
-                    <Info className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+                    <Info className="w-4 h-4 text-(--accent-gold)" aria-hidden="true" />
                     <span>Tentang &amp; Kotak Saran</span>
                   </Link>
                   {auth.profile?.role === 'admin' && (
@@ -671,7 +671,7 @@ function HomeContent() {
                     </Link>
                   )}
                   <div className="pt-1.5 mt-1 border-t border-white/10 px-2 pb-1 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-[var(--text-muted)]">Mode</span>
+                    <span className="text-[11px] font-medium text-(--text-muted)">Mode</span>
                     <ModeToggle compact />
                   </div>
                 </div>
@@ -696,16 +696,16 @@ function HomeContent() {
           <div
             role="status"
             data-testid="cms-announcement-banner"
-            className="rounded-xl bg-amber-500/15 border border-[var(--accent-gold)]/50 px-4 py-2 flex items-center justify-center gap-2 text-center text-xs sm:text-sm font-semibold text-amber-100"
+            className="rounded-xl bg-amber-500/15 border border-(--accent-gold)/50 px-4 py-2 flex items-center justify-center gap-2 text-center text-xs sm:text-sm font-semibold text-amber-100"
           >
-            <Megaphone className="w-4 h-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+            <Megaphone className="w-4 h-4 shrink-0 text-(--accent-gold)" aria-hidden="true" />
             <span>{siteSettings.announcementText}</span>
           </div>
         )}
 
         {/* Marketing Strategist Hero + Kinetic Split-Flap Title + Clear Primary CTA */}
         <header className="text-center space-y-3 pt-1">
-          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-gold)]/90">
+          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-(--accent-gold)/90">
             Meja Kartu Online Bersama Teman
           </p>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight flex justify-center">
@@ -715,7 +715,7 @@ function HomeContent() {
               siteSettings.heroTitle
             )}
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-xl mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-(--text-muted) max-w-xl mx-auto leading-relaxed">
             {siteSettings.heroSubtitle}
           </p>
 
@@ -724,7 +724,7 @@ function HomeContent() {
               type="button"
               data-testid="hero-primary-cta"
               onClick={handleHeroPrimaryCta}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition shadow-[0_8px_24px_rgba(212,175,55,0.28)]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) transition shadow-[0_8px_24px_rgba(212,175,55,0.28)]"
             >
               <Play className="w-4 h-4 fill-current" aria-hidden="true" />
               <span>Main Sekarang — Gratis</span>
@@ -733,7 +733,7 @@ function HomeContent() {
               type="button"
               data-testid="hero-secondary-cta"
               onClick={jumpToPublicRooms}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/20 hover:border-emerald-400/50 transition"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/20 hover:border-emerald-400/50 transition"
             >
               <Users className="w-4 h-4 text-emerald-300" aria-hidden="true" />
               <span>Gabung Meja Publik</span>
@@ -745,17 +745,17 @@ function HomeContent() {
             </button>
           </div>
 
-          <p className="text-[11px] text-[var(--text-muted)]/90">
+          <p className="text-[11px] text-(--text-muted)/90">
             Main bareng 4 teman • Voice chat di meja • Gratis tanpa install
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs font-medium text-[var(--text-primary)]/85 pt-0.5">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs font-medium text-(--text-primary)/85 pt-0.5">
             <span className="inline-flex items-center gap-1.5">
               <Mic className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
               <span>Voice Chat di Meja</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Smile className="w-3.5 h-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+              <Smile className="w-3.5 h-3.5 text-(--accent-gold)" aria-hidden="true" />
               <span>Stiker Ekspresif</span>
             </span>
             {siteSettings.cardRecommendationEnabled && (
@@ -786,7 +786,7 @@ function HomeContent() {
                 avatarUrl={auth.profile?.avatarUrl}
                 alt={nickname || 'Avatar kamu'}
                 size="md"
-                className="ring-[var(--accent-gold)] group-hover:scale-105 transition"
+                className="ring-(--accent-gold) group-hover:scale-105 transition"
               />
             </button>
 
@@ -801,7 +801,7 @@ function HomeContent() {
                 value={nickname}
                 onChange={(e) => handleNicknameChange(e.target.value)}
                 placeholder="Ketik nama panggilanmu (mis. Bagas)"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm sm:text-base placeholder:text-white/35"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-sm sm:text-base placeholder:text-white/35"
               />
             </div>
 
@@ -836,19 +836,19 @@ function HomeContent() {
                 </span>
               )}
               {auth.profile && (
-                <span className="inline-flex items-center gap-1 font-extrabold text-[var(--accent-gold)]">
+                <span className="inline-flex items-center gap-1 font-extrabold text-(--accent-gold)">
                   <Coins className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{auth.profile.coins.toLocaleString('id-ID')}</span>
                 </span>
               )}
               <span>
-                <strong className="text-[var(--text-primary)]">{activeStats.gamesPlayed}</strong> Main
+                <strong className="text-(--text-primary)">{activeStats.gamesPlayed}</strong> Main
               </span>
               <span>
                 <strong className="text-emerald-400">{activeStats.gamesWon}</strong> Menang
               </span>
               <span>
-                <strong className="text-[var(--accent-gold)]">{activeStats.winRate.toFixed(0)}%</strong>{' '}
+                <strong className="text-(--accent-gold)">{activeStats.winRate.toFixed(0)}%</strong>{' '}
                 WR
               </span>
             </div>
@@ -858,7 +858,7 @@ function HomeContent() {
                 <button
                   type="button"
                   onClick={() => setLeaderboardOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--accent-gold)] text-[#0c2118] text-[11px] font-extrabold hover:bg-[var(--accent-gold-hover)] transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-(--accent-gold) text-[#0c2118] text-[11px] font-extrabold hover:bg-(--accent-gold-hover) transition"
                 >
                   <Gift className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Klaim Harian</span>
@@ -887,7 +887,7 @@ function HomeContent() {
                 <button
                   type="button"
                   onClick={() => setConfirmReset(true)}
-                  className="text-[11px] font-medium text-[var(--text-muted)] hover:text-red-300 transition"
+                  className="text-[11px] font-medium text-(--text-muted) hover:text-red-300 transition"
                 >
                   Reset
                 </button>
@@ -903,7 +903,7 @@ function HomeContent() {
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="text-[var(--text-muted)]"
+                    className="text-(--text-muted)"
                   >
                     Batal
                   </button>
@@ -939,8 +939,8 @@ function HomeContent() {
             onClick={() => setMobileTab('create')}
             className={`py-2 rounded-lg text-xs font-bold transition ${
               mobileTab === 'create'
-                ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                : 'text-[var(--text-muted)] hover:text-white'
+                ? 'bg-(--accent-gold) text-[#0c2118]'
+                : 'text-(--text-muted) hover:text-white'
             }`}
           >
             Buat Meja
@@ -954,7 +954,7 @@ function HomeContent() {
             className={`py-2 rounded-lg text-xs font-bold transition ${
               mobileTab === 'join'
                 ? 'bg-emerald-500 text-[#072116]'
-                : 'text-[var(--text-muted)] hover:text-white'
+                : 'text-(--text-muted) hover:text-white'
             }`}
           >
             Gabung Kode
@@ -968,7 +968,7 @@ function HomeContent() {
             className={`py-2 rounded-lg text-xs font-bold transition ${
               mobileTab === 'public'
                 ? 'bg-white/20 text-white'
-                : 'text-[var(--text-muted)] hover:text-white'
+                : 'text-(--text-muted) hover:text-white'
             }`}
           >
             Publik ({publicTotal})
@@ -986,14 +986,14 @@ function HomeContent() {
             <div className="space-y-3">
               <div>
                 <h2 className="text-lg font-bold">Buat Ruangan Baru</h2>
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-(--text-muted)">
                   4 kursi per meja (bisa tambah Bot kalau kurang orang)
                 </p>
               </div>
 
               {/* Game Picker: Big Two & Domino Gaple */}
               <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-(--text-muted)">
                   Pilih Permainan
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1009,7 +1009,7 @@ function HomeContent() {
                         onClick={() => setGameType(g.id)}
                         className={`py-2 px-3 rounded-lg text-xs font-semibold border transition text-left ${
                           active
-                            ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                            ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
                             : !enabled
                               ? 'bg-black/30 border-white/10 text-white/40 cursor-not-allowed'
                               : 'bg-white/5 border-white/15 hover:bg-white/10'
@@ -1018,7 +1018,7 @@ function HomeContent() {
                         <p className="font-extrabold">{g.label}</p>
                         <p
                           className={`text-[10px] ${
-                            active ? 'text-[#0c2118]/80' : !enabled ? 'text-rose-300/80' : 'text-[var(--text-muted)]'
+                            active ? 'text-[#0c2118]/80' : !enabled ? 'text-rose-300/80' : 'text-(--text-muted)'
                           }`}
                         >
                           {enabled ? g.sub : 'Nonaktif sementara'}
@@ -1030,7 +1030,7 @@ function HomeContent() {
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-(--text-muted)">
                   Batas Waktu Giliran
                 </p>
                 <div className="flex gap-1.5">
@@ -1041,7 +1041,7 @@ function HomeContent() {
                       onClick={() => setTurnTimer(opt.value)}
                       className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition ${
                         turnTimer === opt.value
-                          ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                          ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
                           : 'bg-white/5 border-white/15 hover:bg-white/10'
                       }`}
                     >
@@ -1052,7 +1052,7 @@ function HomeContent() {
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-(--text-muted)">
                   Akses Ruangan
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1062,14 +1062,14 @@ function HomeContent() {
                     onClick={() => setIsPublic(false)}
                     className={`py-1.5 px-3 rounded-lg text-xs font-semibold border transition text-left ${
                       !isPublic
-                        ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                        ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
                         : 'bg-white/5 border-white/15 hover:bg-white/10'
                     }`}
                   >
                     <p className="font-bold">Privat</p>
                     <p
                       className={`text-[10px] ${
-                        !isPublic ? 'text-[#0c2118]/80' : 'text-[var(--text-muted)]'
+                        !isPublic ? 'text-[#0c2118]/80' : 'text-(--text-muted)'
                       }`}
                     >
                       Lewat kode/link
@@ -1088,7 +1088,7 @@ function HomeContent() {
                     <p className="font-bold">Publik</p>
                     <p
                       className={`text-[10px] ${
-                        isPublic ? 'text-[#072116]/80' : 'text-[var(--text-muted)]'
+                        isPublic ? 'text-[#072116]/80' : 'text-(--text-muted)'
                       }`}
                     >
                       Daftar meja terbuka
@@ -1103,7 +1103,7 @@ function HomeContent() {
               data-testid="create-room-btn"
               disabled={busy}
               onClick={() => void handleCreateRoom()}
-              className="w-full py-3 rounded-xl font-extrabold text-sm sm:text-base bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition shadow-lg"
+              className="w-full py-3 rounded-xl font-extrabold text-sm sm:text-base bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition shadow-lg"
             >
               {busy ? 'Menyiapkan Ruangan...' : 'Buat Meja & Ajak Teman'}
             </button>
@@ -1119,7 +1119,7 @@ function HomeContent() {
             <div className="space-y-3.5">
               <div>
                 <h2 className="text-lg font-bold">Gabung Lewat Kode</h2>
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-(--text-muted)">
                   Masukkan kode 6 karakter dari temanmu untuk langsung duduk di meja.
                 </p>
               </div>
@@ -1127,7 +1127,7 @@ function HomeContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="room-code-input"
-                  className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-(--text-muted)"
                 >
                   Kode Ruangan
                 </label>
@@ -1141,12 +1141,12 @@ function HomeContent() {
                     setError(null);
                   }}
                   placeholder="K7M9P2"
-                  className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-center text-2xl font-extrabold tracking-[0.25em] placeholder:text-white/25"
+                  className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-center text-2xl font-extrabold tracking-[0.25em] placeholder:text-white/25"
                 />
               </div>
 
-              <details className="rounded-xl bg-black/25 border border-white/10 px-3 py-2 text-xs text-[var(--text-muted)]">
-                <summary className="cursor-pointer font-semibold text-[var(--text-primary)] select-none">
+              <details className="rounded-xl bg-black/25 border border-white/10 px-3 py-2 text-xs text-(--text-muted)">
+                <summary className="cursor-pointer font-semibold text-(--text-primary) select-none">
                   Cara Main Singkat (Big Two &amp; Domino Gaple)
                 </summary>
                 <div className="mt-2 space-y-1 leading-relaxed">
@@ -1185,7 +1185,7 @@ function HomeContent() {
                   {publicTotal}
                 </span>
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-(--text-muted)">
                 Langsung gabung meja terbuka tanpa perlu kode undangan.
               </p>
             </div>
@@ -1200,15 +1200,15 @@ function HomeContent() {
           </div>
 
           {loadingRooms ? (
-            <p className="text-xs text-[var(--text-muted)] py-3 text-center">
+            <p className="text-xs text-(--text-muted) py-3 text-center">
               Memuat ruangan publik aktif...
             </p>
           ) : publicRooms.length === 0 ? (
             <div className="rounded-xl bg-black/20 border border-dashed border-white/15 px-4 py-5 text-center space-y-1">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
+              <p className="text-sm font-semibold text-(--text-primary)">
                 Belum ada ruangan publik terbuka saat ini
               </p>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-(--text-muted)">
                 Pilih akses <strong className="text-emerald-300">Publik</strong> saat membuat ruangan
                 agar pemain lain bisa ikut bergabung.
               </p>
@@ -1220,7 +1220,7 @@ function HomeContent() {
                   <div
                     key={rm.roomCode}
                     data-testid={`public-room-${rm.roomCode}`}
-                    className="rounded-xl bg-black/30 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--accent-gold)]/50 transition"
+                    className="rounded-xl bg-black/30 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-(--accent-gold)/50 transition"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <PlayerAvatar
@@ -1232,7 +1232,7 @@ function HomeContent() {
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate flex items-center gap-1.5">
                           <span className="truncate">Meja {rm.hostNickname}</span>
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/10 text-[var(--accent-gold)] shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/10 text-(--accent-gold) shrink-0">
                             {rm.gameType === 'domino-gaple' ? 'Gaple' : 'Big Two'}
                           </span>
                           {(rm.status !== 'lobby' || rm.playerCount >= rm.maxPlayers) && (
@@ -1241,8 +1241,8 @@ function HomeContent() {
                             </span>
                           )}
                         </p>
-                        <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-                          <span className="font-mono font-bold text-[var(--accent-gold)]">
+                        <div className="flex items-center gap-1.5 text-[11px] text-(--text-muted)">
+                          <span className="font-mono font-bold text-(--accent-gold)">
                             {rm.roomCode}
                           </span>
                           <span>•</span>
@@ -1293,12 +1293,12 @@ function HomeContent() {
                     data-testid="load-more-rooms-btn"
                     disabled={loadingMoreRooms}
                     onClick={() => void fetchPublicRooms({ append: true })}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 border border-white/15 text-[var(--text-primary)] disabled:opacity-50 transition"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 border border-white/15 text-(--text-primary) disabled:opacity-50 transition"
                   >
                     {loadingMoreRooms ? 'Memuat ruangan berikutnya...' : 'Muat Lebih Banyak'}
                   </button>
                 ) : (
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-(--text-muted)">
                     Semua ruangan publik telah ditampilkan ({publicRooms.length}/{publicTotal}).
                   </p>
                 )}
@@ -1307,10 +1307,10 @@ function HomeContent() {
           )}
         </section>
 
-        <footer className="text-center text-xs text-[var(--text-muted)] pt-1 pb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+        <footer className="text-center text-xs text-(--text-muted) pt-1 pb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <span>© {new Date().getFullYear()} FeltCrew • oleh Bagas Ramadhan (bagasrr)</span>
           <span>•</span>
-          <Link href="/about" className="text-[var(--accent-gold)] hover:underline font-semibold">
+          <Link href="/about" className="text-(--accent-gold) hover:underline font-semibold">
             Tentang, Kontak &amp; Kotak Saran
           </Link>
         </footer>
@@ -1385,7 +1385,7 @@ function HomeContent() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<main className="min-h-[100dvh]" />}>
+    <Suspense fallback={<main className="min-h-dvh" />}>
       <HomeContent />
     </Suspense>
   );

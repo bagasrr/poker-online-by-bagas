@@ -601,21 +601,21 @@ export default function AdminPortalPage() {
 
   if (auth.loading) {
     return (
-      <main className="min-h-[100dvh] flex items-center justify-center p-6">
-        <p className="text-sm text-[var(--text-muted)]">Memeriksa sesi administrator...</p>
+      <main className="min-h-dvh flex items-center justify-center p-6">
+        <p className="text-sm text-(--text-muted)">Memeriksa sesi administrator...</p>
       </main>
     );
   }
 
   if (!auth.profile) {
     return (
-      <main className="min-h-[100dvh] flex items-center justify-center p-4">
+      <main className="min-h-dvh flex items-center justify-center p-4">
         <div className="panel-card rounded-2xl max-w-md w-full p-6 text-center space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-[var(--accent-gold)]/15 border border-[var(--accent-gold)]/40 flex items-center justify-center text-[var(--accent-gold)]">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-(--accent-gold)/15 border border-(--accent-gold)/40 flex items-center justify-center text-(--accent-gold)">
             <ShieldCheck className="w-6 h-6" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-bold">Portal Administrator FeltCrew</h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+          <p className="text-xs sm:text-sm text-(--text-muted) leading-relaxed">
             Silakan masuk menggunakan akun Google administrator untuk mengelola pengaturan website,
             katalog produk, koleksi stiker, dan pemantauan ruangan aktif.
           </p>
@@ -643,7 +643,7 @@ export default function AdminPortalPage() {
           )}
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-gold)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--accent-gold) hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Kembali ke Beranda</span>
@@ -655,13 +655,13 @@ export default function AdminPortalPage() {
 
   if (auth.profile.role !== 'admin') {
     return (
-      <main className="min-h-[100dvh] flex items-center justify-center p-4">
+      <main className="min-h-dvh flex items-center justify-center p-4">
         <div className="panel-card rounded-2xl max-w-md w-full p-6 text-center space-y-3">
           <div className="mx-auto w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-300">
             <AlertTriangle className="w-6 h-6" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-bold">Akses Ditolak</h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+          <p className="text-xs sm:text-sm text-(--text-muted)">
             Akun <strong>{auth.profile.displayName}</strong> tidak memiliki hak akses administrator.
           </p>
           <Link
@@ -692,7 +692,7 @@ export default function AdminPortalPage() {
           />
           <div className="min-w-0">
             <p className="text-sm font-bold text-white truncate">FeltCrew Admin</p>
-            <p className="text-[11px] text-[var(--text-muted)] truncate">Panel Manajemen</p>
+            <p className="text-[11px] text-(--text-muted) truncate">Panel Manajemen</p>
           </div>
         </div>
         <button
@@ -722,8 +722,8 @@ export default function AdminPortalPage() {
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left ${
                 active
-                  ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                  : 'text-[var(--text-muted)] hover:bg-white/5 hover:text-white'
+                  ? 'bg-(--accent-gold) text-[#0c2118]'
+                  : 'text-(--text-muted) hover:bg-white/5 hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -736,14 +736,14 @@ export default function AdminPortalPage() {
       <div className="p-3 border-t border-white/10 space-y-2.5">
         <div className="px-3 py-2 rounded-xl bg-black/30 border border-white/10">
           <p className="text-xs font-semibold text-white truncate">{auth.profile.displayName}</p>
-          <p className="text-[11px] text-[var(--accent-gold)] inline-flex items-center gap-1">
+          <p className="text-[11px] text-(--accent-gold) inline-flex items-center gap-1">
             <Crown className="w-3 h-3 fill-current" aria-hidden="true" />
             <span>Administrator</span>
           </p>
         </div>
         <Link
           href="/"
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[var(--text-primary)] border border-white/10 transition"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-(--text-primary) border border-white/10 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Kembali ke Beranda</span>
@@ -753,9 +753,9 @@ export default function AdminPortalPage() {
   );
 
   return (
-    <div className="min-h-[100dvh] w-full flex bg-[#071611]">
+    <div className="min-h-dvh w-full flex bg-[#071611]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-[100dvh]">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-dvh">
         {sidebarContent}
       </aside>
 
@@ -786,7 +786,7 @@ export default function AdminPortalPage() {
             </button>
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-bold text-white truncate">{activeNav.label}</h1>
-              <p className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate hidden sm:block">
+              <p className="text-[11px] sm:text-xs text-(--text-muted) truncate hidden sm:block">
                 {activeNav.description}
               </p>
             </div>
@@ -841,9 +841,9 @@ export default function AdminPortalPage() {
                   const Icon = stat.icon;
                   return (
                     <div key={stat.label} className="panel-card rounded-2xl p-4 space-y-2">
-                      <div className="flex items-center justify-between text-[var(--text-muted)]">
+                      <div className="flex items-center justify-between text-(--text-muted)">
                         <span className="text-[11px] font-semibold">{stat.label}</span>
-                        <Icon className="w-4 h-4 text-[var(--accent-gold)]" aria-hidden="true" />
+                        <Icon className="w-4 h-4 text-(--accent-gold)" aria-hidden="true" />
                       </div>
                       <p className="text-2xl font-bold text-white">{stat.value.toLocaleString('id-ID')}</p>
                     </div>
@@ -854,7 +854,7 @@ export default function AdminPortalPage() {
               <section className="panel-card rounded-2xl p-5 space-y-4">
                 <div>
                   <h2 className="text-sm font-bold text-white">Kendali Operasional Permainan</h2>
-                  <p className="text-xs text-[var(--text-muted)]">
+                  <p className="text-xs text-(--text-muted)">
                     Aktifkan atau nonaktifkan mode permainan dan pemeliharaan website secara langsung.
                   </p>
                 </div>
@@ -868,7 +868,7 @@ export default function AdminPortalPage() {
                       <div key={gm.key} className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
                         <div>
                           <p className="text-xs font-bold text-white">{gm.label}</p>
-                          <p className="text-[11px] text-[var(--text-muted)]">{gm.desc}</p>
+                          <p className="text-[11px] text-(--text-muted)">{gm.desc}</p>
                         </div>
                         <button
                           type="button"
@@ -893,7 +893,7 @@ export default function AdminPortalPage() {
                   <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-white">Mode Pemeliharaan</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Menahan pembuatan meja baru sementara</p>
+                      <p className="text-[11px] text-(--text-muted)">Menahan pembuatan meja baru sementara</p>
                     </div>
                     <button
                       type="button"
@@ -904,7 +904,7 @@ export default function AdminPortalPage() {
                       className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
                         settings.maintenanceMode
                           ? 'bg-rose-600 text-white'
-                          : 'bg-white/10 text-[var(--text-muted)] border border-white/15'
+                          : 'bg-white/10 text-(--text-muted) border border-white/15'
                       }`}
                     >
                       {settings.maintenanceMode ? 'Aktif' : 'Mati'}
@@ -914,7 +914,7 @@ export default function AdminPortalPage() {
                   <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-white">Mode Menonton (Spectate)</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Izinkan pengguna login menonton ruang publik</p>
+                      <p className="text-[11px] text-(--text-muted)">Izinkan pengguna login menonton ruang publik</p>
                     </div>
                     <button
                       type="button"
@@ -936,7 +936,7 @@ export default function AdminPortalPage() {
                   <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-white">Live Chat Ruang Publik</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Komentar &amp; stiker real-time untuk penonton</p>
+                      <p className="text-[11px] text-(--text-muted)">Komentar &amp; stiker real-time untuk penonton</p>
                     </div>
                     <button
                       type="button"
@@ -958,7 +958,7 @@ export default function AdminPortalPage() {
                   <div className="rounded-xl bg-black/30 border border-white/10 p-3.5 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-white">Rekomendasi Kartu &amp; Batu</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Sorot otomatis &amp; tombol Saran di Big Two dan Gaple</p>
+                      <p className="text-[11px] text-(--text-muted)">Sorot otomatis &amp; tombol Saran di Big Two dan Gaple</p>
                     </div>
                     <button
                       type="button"
@@ -996,20 +996,20 @@ export default function AdminPortalPage() {
                 <h2 className="text-sm font-bold text-white">Form Konten Beranda</h2>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[var(--text-muted)]">Judul Hero Utama</span>
+                  <span className="text-[11px] font-semibold text-(--text-muted)">Judul Hero Utama</span>
                   <input
                     type="text"
                     value={settings.heroTitle}
                     onChange={(e) => setSettings((s) => ({ ...s, heroTitle: e.target.value }))}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/15 text-xs sm:text-sm"
                   />
-                  <span className="text-[10px] text-[var(--text-muted)]">
+                  <span className="text-[10px] text-(--text-muted)">
                     Biarkan sesuai teks bawaan jika ingin tetap menampilkan animasi judul berputar otomatis.
                   </span>
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[var(--text-muted)]">Subjudul Hero</span>
+                  <span className="text-[11px] font-semibold text-(--text-muted)">Subjudul Hero</span>
                   <textarea
                     rows={3}
                     value={settings.heroSubtitle}
@@ -1084,7 +1084,7 @@ export default function AdminPortalPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50"
+                    className="px-4 py-2.5 rounded-xl text-xs font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50"
                   >
                     Simpan Pengaturan
                   </button>
@@ -1105,19 +1105,19 @@ export default function AdminPortalPage() {
               </form>
 
               <aside className="lg:col-span-2 panel-card rounded-2xl p-5 space-y-3 h-fit">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent-gold)">
                   Pratinjau Langsung
                 </p>
                 {settings.announcementEnabled && settings.announcementText && (
-                  <div className="rounded-lg bg-amber-500/15 border border-[var(--accent-gold)]/45 px-3 py-2 text-[11px] text-amber-100">
+                  <div className="rounded-lg bg-amber-500/15 border border-(--accent-gold)/45 px-3 py-2 text-[11px] text-amber-100">
                     {settings.announcementText}
                   </div>
                 )}
                 <div className="rounded-xl bg-black/35 border border-white/10 p-4 space-y-1.5 text-center">
                   <p className="text-sm font-bold text-white">{settings.heroTitle}</p>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">{settings.heroSubtitle}</p>
+                  <p className="text-xs text-(--text-muted) leading-relaxed">{settings.heroSubtitle}</p>
                 </div>
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-[11px] text-(--text-muted)">
                   Perubahan tersimpan langsung ke database dan cache server diperbarui otomatis.
                 </p>
               </aside>
@@ -1130,7 +1130,7 @@ export default function AdminPortalPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 flex-1">
                   <div className="relative flex-1 min-w-[180px] max-w-xs">
-                    <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    <Search className="w-3.5 h-3.5 text-(--text-muted) absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                     <input
                       type="text"
                       value={shopQuery}
@@ -1167,7 +1167,7 @@ export default function AdminPortalPage() {
                     setShopDrawerMode('create');
                     setShopDrawerOpen(true);
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) shrink-0"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Tambah Produk</span>
@@ -1177,7 +1177,7 @@ export default function AdminPortalPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[640px]">
                   <thead>
-                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-(--text-muted)">
                       <th className="py-2.5 px-2">Produk</th>
                       <th className="py-2.5 px-2">Kategori</th>
                       <th className="py-2.5 px-2">Harga Koin</th>
@@ -1189,7 +1189,7 @@ export default function AdminPortalPage() {
                   <tbody className="divide-y divide-white/10 text-xs">
                     {shopItems.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-[var(--text-muted)]">
+                        <td colSpan={6} className="py-8 text-center text-(--text-muted)">
                           Tidak ada produk yang cocok dengan filter saat ini.
                         </td>
                       </tr>
@@ -1198,15 +1198,15 @@ export default function AdminPortalPage() {
                         <tr key={item.id} className="hover:bg-white/[0.03]">
                           <td className="py-3 px-2">
                             <div className="flex items-center gap-2.5">
-                              <span className={`w-8 h-8 rounded-lg bg-gradient-to-br ${item.previewGradient} border border-white/20 shrink-0`} />
+                              <span className={`w-8 h-8 rounded-lg bg-linear-to-br ${item.previewGradient} border border-white/20 shrink-0`} />
                               <div className="min-w-0">
                                 <p className="font-semibold text-white truncate">{item.name}</p>
-                                <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{item.id}</p>
+                                <p className="text-[11px] text-(--text-muted) font-mono truncate">{item.id}</p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-2 text-[var(--text-muted)]">{SHOP_TYPE_LABELS[item.type]}</td>
-                          <td className="py-3 px-2 font-semibold text-[var(--accent-gold)]">
+                          <td className="py-3 px-2 text-(--text-muted)">{SHOP_TYPE_LABELS[item.type]}</td>
+                          <td className="py-3 px-2 font-semibold text-(--accent-gold)">
                             {item.priceCoins !== null ? `${item.priceCoins.toLocaleString('id-ID')} Koin` : 'Khusus QRIS'}
                           </td>
                           <td className="py-3 px-2 text-white">{formatIdr(item.priceIdr)}</td>
@@ -1250,7 +1250,7 @@ export default function AdminPortalPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 flex-1">
                   <div className="relative flex-1 min-w-[180px] max-w-xs">
-                    <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    <Search className="w-3.5 h-3.5 text-(--text-muted) absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                     <input
                       type="text"
                       value={stickerQuery}
@@ -1285,7 +1285,7 @@ export default function AdminPortalPage() {
                     setStickerDrawerMode('create');
                     setStickerDrawerOpen(true);
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) shrink-0"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Tambah Stiker</span>
@@ -1295,7 +1295,7 @@ export default function AdminPortalPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[600px]">
                   <thead>
-                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-(--text-muted)">
                       <th className="py-2.5 px-2">Stiker</th>
                       <th className="py-2.5 px-2">Tipe</th>
                       <th className="py-2.5 px-2">Harga</th>
@@ -1307,7 +1307,7 @@ export default function AdminPortalPage() {
                   <tbody className="divide-y divide-white/10 text-xs">
                     {stickers.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-[var(--text-muted)]">
+                        <td colSpan={6} className="py-8 text-center text-(--text-muted)">
                           Tidak ada stiker yang cocok dengan filter saat ini.
                         </td>
                       </tr>
@@ -1326,15 +1326,15 @@ export default function AdminPortalPage() {
                               )}
                               <div className="min-w-0">
                                 <p className="font-semibold text-white truncate">{st.label}</p>
-                                <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{st.id}</p>
+                                <p className="text-[11px] text-(--text-muted) font-mono truncate">{st.id}</p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-2 text-[var(--text-muted)]">{st.isPremium ? 'Berbayar' : 'Gratis'}</td>
+                          <td className="py-3 px-2 text-(--text-muted)">{st.isPremium ? 'Berbayar' : 'Gratis'}</td>
                           <td className="py-3 px-2 text-white">
                             {st.isPremium ? `${st.priceCoins.toLocaleString('id-ID')} Koin / ${formatIdr(st.priceIdr)}` : '-'}
                           </td>
-                          <td className="py-3 px-2 text-[var(--text-muted)]">{st.sortOrder}</td>
+                          <td className="py-3 px-2 text-(--text-muted)">{st.sortOrder}</td>
                           <td className="py-3 px-2">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.isActive ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30' : 'bg-rose-500/15 text-rose-200 border-rose-400/30'}`}>
                               {st.isActive ? 'Aktif' : 'Nonaktif'}
@@ -1374,7 +1374,7 @@ export default function AdminPortalPage() {
             <section className="panel-card rounded-2xl p-5 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 min-w-[200px] max-w-sm">
-                  <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Search className="w-3.5 h-3.5 text-(--text-muted) absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
                     type="text"
                     value={userQuery}
@@ -1398,7 +1398,7 @@ export default function AdminPortalPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[700px]">
                   <thead>
-                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-(--text-muted)">
                       <th className="py-2.5 px-2">Pengguna</th>
                       <th className="py-2.5 px-2">Peran</th>
                       <th className="py-2.5 px-2">Status VIP</th>
@@ -1409,7 +1409,7 @@ export default function AdminPortalPage() {
                   <tbody className="divide-y divide-white/10 text-xs">
                     {users.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-8 text-center text-[var(--text-muted)]">
+                        <td colSpan={5} className="py-8 text-center text-(--text-muted)">
                           Tidak ada pengguna ditemukan.
                         </td>
                       </tr>
@@ -1418,23 +1418,23 @@ export default function AdminPortalPage() {
                         <tr key={u.userId} className="hover:bg-white/[0.03]">
                           <td className="py-3 px-2">
                             <p className="font-semibold text-white">{u.displayName}</p>
-                            <p className="text-[11px] text-[var(--text-muted)]">{u.email ?? '-'}</p>
+                            <p className="text-[11px] text-(--text-muted)">{u.email ?? '-'}</p>
                           </td>
                           <td className="py-3 px-2">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${u.role === 'admin' ? 'bg-sky-500/15 text-sky-200 border-sky-400/35' : 'bg-white/5 text-[var(--text-muted)] border-white/15'}`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${u.role === 'admin' ? 'bg-sky-500/15 text-sky-200 border-sky-400/35' : 'bg-white/5 text-(--text-muted) border-white/15'}`}>
                               {u.role === 'admin' ? 'Administrator' : 'Pemain'}
                             </span>
                           </td>
                           <td className="py-3 px-2">
                             {u.isLifetimeVip ? (
-                              <span className="text-[var(--accent-gold)] font-semibold">VIP Permanen</span>
+                              <span className="text-(--accent-gold) font-semibold">VIP Permanen</span>
                             ) : u.isVip ? (
                               <span className="text-emerald-300 font-semibold">VIP Aktif</span>
                             ) : (
-                              <span className="text-[var(--text-muted)]">Reguler</span>
+                              <span className="text-(--text-muted)">Reguler</span>
                             )}
                           </td>
-                          <td className="py-3 px-2 text-[var(--text-muted)]">
+                          <td className="py-3 px-2 text-(--text-muted)">
                             {u.coins.toLocaleString('id-ID')} Koin • {u.rankPoints} RP
                           </td>
                           <td className="py-3 px-2 text-right">
@@ -1448,7 +1448,7 @@ export default function AdminPortalPage() {
                                     isLifetimeVip: !u.isLifetimeVip,
                                   })
                                 }
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-[var(--accent-gold)] border border-[var(--accent-gold)]/35"
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-(--accent-gold) border border-(--accent-gold)/35"
                               >
                                 {u.isLifetimeVip ? 'Cabut VIP' : 'Beri VIP Permanen'}
                               </button>
@@ -1488,7 +1488,7 @@ export default function AdminPortalPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[620px]">
                   <thead>
-                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-(--text-muted)">
                       <th className="py-2.5 px-2">Kode Meja</th>
                       <th className="py-2.5 px-2">Permainan</th>
                       <th className="py-2.5 px-2">Host</th>
@@ -1500,18 +1500,18 @@ export default function AdminPortalPage() {
                   <tbody className="divide-y divide-white/10 text-xs">
                     {rooms.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-[var(--text-muted)]">
+                        <td colSpan={6} className="py-8 text-center text-(--text-muted)">
                           Tidak ada ruangan aktif saat ini.
                         </td>
                       </tr>
                     ) : (
                       rooms.map((rm) => (
                         <tr key={rm.roomCode} className="hover:bg-white/[0.03]">
-                          <td className="py-3 px-2 font-mono font-bold text-[var(--accent-gold)]">{rm.roomCode}</td>
+                          <td className="py-3 px-2 font-mono font-bold text-(--accent-gold)">{rm.roomCode}</td>
                           <td className="py-3 px-2 text-white">{rm.gameType === 'domino-gaple' ? 'Domino Gaple' : 'Big Two'}</td>
                           <td className="py-3 px-2 text-white">{rm.hostNickname}</td>
-                          <td className="py-3 px-2 text-[var(--text-muted)]">{rm.playerCount}/4</td>
-                          <td className="py-3 px-2 text-[var(--text-muted)]">{rm.isPublic ? 'Publik' : 'Privat'}</td>
+                          <td className="py-3 px-2 text-(--text-muted)">{rm.playerCount}/4</td>
+                          <td className="py-3 px-2 text-(--text-muted)">{rm.isPublic ? 'Publik' : 'Privat'}</td>
                           <td className="py-3 px-2 text-right">
                             {confirmCloseRoom === rm.roomCode ? (
                               <div className="inline-flex items-center gap-1.5">
@@ -1563,7 +1563,7 @@ export default function AdminPortalPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[620px]">
                   <thead>
-                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-(--text-muted)">
                       <th className="py-2.5 px-2">Pengirim</th>
                       <th className="py-2.5 px-2">Kategori</th>
                       <th className="py-2.5 px-2">Ringkasan Pesan</th>
@@ -1573,7 +1573,7 @@ export default function AdminPortalPage() {
                   <tbody className="divide-y divide-white/10 text-xs">
                     {feedbacks.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-8 text-center text-[var(--text-muted)]">
+                        <td colSpan={4} className="py-8 text-center text-(--text-muted)">
                           Belum ada saran atau laporan masuk.
                         </td>
                       </tr>
@@ -1582,12 +1582,12 @@ export default function AdminPortalPage() {
                         <tr key={fb.id} className="hover:bg-white/[0.03]">
                           <td className="py-3 px-2">
                             <p className="font-semibold text-white">{fb.name}</p>
-                            <p className="text-[11px] text-[var(--text-muted)]">{fb.contact ?? '-'}</p>
+                            <p className="text-[11px] text-(--text-muted)">{fb.contact ?? '-'}</p>
                           </td>
-                          <td className="py-3 px-2 uppercase text-[10px] font-bold text-[var(--accent-gold)]">
+                          <td className="py-3 px-2 uppercase text-[10px] font-bold text-(--accent-gold)">
                             {fb.category}
                           </td>
-                          <td className="py-3 px-2 text-[var(--text-muted)] max-w-md truncate">{fb.message}</td>
+                          <td className="py-3 px-2 text-(--text-muted) max-w-md truncate">{fb.message}</td>
                           <td className="py-3 px-2 text-right">
                             <button
                               type="button"
@@ -1642,12 +1642,12 @@ export default function AdminPortalPage() {
           <div className="panel-card rounded-2xl max-w-md w-full p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[11px] uppercase tracking-wider font-bold text-[var(--accent-gold)]">
+                <p className="text-[11px] uppercase tracking-wider font-bold text-(--accent-gold)">
                   {selectedFeedback.category}
                 </p>
                 <h3 className="text-base font-bold text-white">{selectedFeedback.name}</h3>
                 {selectedFeedback.contact && (
-                  <p className="text-xs text-[var(--text-muted)]">{selectedFeedback.contact}</p>
+                  <p className="text-xs text-(--text-muted)">{selectedFeedback.contact}</p>
                 )}
               </div>
               <button
@@ -1659,7 +1659,7 @@ export default function AdminPortalPage() {
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap rounded-xl bg-black/30 border border-white/10 p-3.5">
+            <p className="text-xs sm:text-sm text-(--text-primary) leading-relaxed whitespace-pre-wrap rounded-xl bg-black/30 border border-white/10 p-3.5">
               {selectedFeedback.message}
             </p>
           </div>

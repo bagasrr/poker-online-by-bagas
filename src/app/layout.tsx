@@ -51,7 +51,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" data-theme="classic-green">
-      <body className="font-sans min-h-[100dvh] casino-bg antialiased">
+      <body className="font-sans min-h-dvh casino-bg antialiased">
         {children}
       </body>
     </html>

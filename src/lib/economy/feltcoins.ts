@@ -46,7 +46,7 @@ export const RANK_TIERS: RankTier[] = [
     badge: '👑',
     minPoints: 1500,
     nextMinPoints: null,
-    colorClass: 'text-[#0c2118] bg-[var(--accent-gold)] border-amber-200',
+    colorClass: 'text-[#0c2118] bg-(--accent-gold) border-amber-200',
   },
 ];
 

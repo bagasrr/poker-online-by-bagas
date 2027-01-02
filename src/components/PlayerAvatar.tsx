@@ -205,7 +205,7 @@ interface AvatarPickerProps {
 export function AvatarPicker({ value, onChange }: AvatarPickerProps) {
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-semibold text-[var(--text-muted)]">Pilih Avatar</p>
+      <p className="text-xs font-semibold text-(--text-muted)">Pilih Avatar</p>
       <div
         role="radiogroup"
         aria-label="Pilih avatar pemain"
@@ -225,7 +225,7 @@ export function AvatarPicker({ value, onChange }: AvatarPickerProps) {
               onClick={() => onChange(item.id)}
               className={`p-0.5 rounded-full transition ${
                 selected
-                  ? 'ring-2 ring-[var(--accent-gold)] scale-110 shadow-[0_0_12px_rgba(212,175,55,0.65)]'
+                  ? 'ring-2 ring-(--accent-gold) scale-110 shadow-[0_0_12px_rgba(212,175,55,0.65)]'
                   : 'opacity-75 hover:opacity-100 hover:scale-105'
               }`}
             >

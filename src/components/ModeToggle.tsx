@@ -72,7 +72,7 @@ export function ModeToggle({ currentMode, onSwitched, compact = false }: ModeTog
         className={`px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider transition ${
           mode === 'dev'
             ? 'bg-amber-500 text-[#0c2118]'
-            : 'text-[var(--text-muted)] hover:text-white'
+            : 'text-(--text-muted) hover:text-white'
         }`}
       >
         Dev
@@ -85,7 +85,7 @@ export function ModeToggle({ currentMode, onSwitched, compact = false }: ModeTog
         className={`px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider transition ${
           mode === 'test'
             ? 'bg-emerald-500 text-[#072116]'
-            : 'text-[var(--text-muted)] hover:text-white'
+            : 'text-(--text-muted) hover:text-white'
         }`}
       >
         Test

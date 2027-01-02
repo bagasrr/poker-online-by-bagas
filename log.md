@@ -649,3 +649,25 @@
 
 
 
+
+---
+
+## 2027-01-02 — Phase 6B: LiveChat, Arah Deal/Shuffle, Margin Kursi, Urut Kombo Kanan, Cursor, Tailwind v4 Lint, Panduan Aset Admin & Strict Plan Rule
+
+- **Permintaan & Persetujuan User:**
+  1. Naikkan posisi ikon LiveChat di mobile agar tidak menutup tombol `Urut`.
+  2. Kotak LiveChat mobile ringkas di sisi kanan (tanpa menutup lawan atas), desktop di pojok kanan bawah (bebas overlap kursi `jam 5` & kartu tangan).
+  3. Perbaiki arah animasi deal/shuffle: mobile `6/11/12/1`, desktop & landscape `3/5/7/9`.
+  4. Lebarkan + geser sedikit ke atas meja desktop (`+16px × +12px`, `md:-translate-y-2.5 lg:-translate-y-3`) dengan margin seragam untuk 4 kursi (`3/5/7/9`).
+  5. Global `cursor-pointer` untuk semua tombol/elemen interaktif.
+  6. Bersihkan warning ESLint & kanonisasi 492 kelas Tailwind v4 di 21 file.
+  7. Tambah panduan upload aset & tombol `Salin Prompt` AI di drawer Admin (Tema & Stiker).
+  8. Balik urutan **Urut: Kombo** sehingga kombo terkuat selalu di sebelah **kanan** (Singles → Pair → Tris → 5-card combos).
+  9. Perketat aturan poin 7 di `AGENTS.md` (**Strict Plan -> Confirm -> Implement**, tanpa auto-coding).
+- **Verifikasi:**
+  - `npm run test` (**71/71 passed**, 16 file), `typecheck`, `lint` (**0 error, 0 warning**), `graphify update .`.
+  - Playwright (`.next-verify`, dibersihkan setelah selesai):
+    - Desktop `1280×800`: `cursor: pointer`, `Urut: Kombo` (`Pair 7 • Flush ♥` di kanan), seluruh 4 kursi di luar elips meja (`normDist: 1.006 / 1.176`), `footerOverlap: 0`, kotak LiveChat `232×220` di `x=1036, y=524` (`0px` overlap terhadap `seat-5` & `hand-tray`), `consoleErrors: 0`.
+    - Mobile Portrait `360×800`: `toggleBottom: 588 < sortTop: 613`, `chatBox: 248×250` di `x=102, y=296` (`oppBottom: 112`), `overflowX: false`, `consoleErrors: 0`.
+    - Mobile Landscape `844×390`: `overflowX: false`, `consoleErrors: 0` *(catatan minor: di layar landscape pendek `844×390`, pil `Live Chat` masih bersinggungan dengan tombol `Urut: Nilai`; belum diubah karena di luar scope ACC)*.
+- **Status:** Committed lokal di branch `development` (belum push/tag, menunggu review user).

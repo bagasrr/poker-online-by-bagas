@@ -32,13 +32,13 @@ export function PlayingCard({
   const red = isRedSuit(card.suit);
   const rank = formatRank(card.rank);
   const suit = suitSymbol(card.suit);
-  const colorClass = red ? 'text-[var(--card-red)]' : 'text-[var(--card-black)]';
+  const colorClass = red ? 'text-(--card-red)' : 'text-(--card-black)';
 
   const interactive = Boolean(onClick) && !disabled;
   const lifted = selected || recommended;
   const tagClass = `
     relative select-none shrink-0 flex flex-col justify-between
-    bg-[var(--card-bg)] border border-[var(--card-border)] shadow-md
+    bg-(--card-bg) border border-(--card-border) shadow-md
     transition-transform duration-150 ease-out
     ${SIZE_CLASSES[size]}
     ${colorClass}
@@ -46,7 +46,7 @@ export function PlayingCard({
       recommended
         ? '-translate-y-4 ring-2 ring-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.7)]'
         : selected
-          ? '-translate-y-4 ring-2 ring-[var(--accent-gold)] shadow-xl'
+          ? '-translate-y-4 ring-2 ring-(--accent-gold) shadow-xl'
           : ''
     }
     ${interactive ? 'cursor-pointer active:scale-95 md:hover:-translate-y-2' : 'cursor-default'}

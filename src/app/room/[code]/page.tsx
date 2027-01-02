@@ -171,8 +171,8 @@ function RoomPageContent({ code }: { code: string }) {
 
   if (room.loading) {
     return (
-      <main className="min-h-[100dvh] flex items-center justify-center p-6">
-        <p className="text-sm text-[var(--text-muted)]">Memuat meja permainan...</p>
+      <main className="min-h-dvh flex items-center justify-center p-6">
+        <p className="text-sm text-(--text-muted)">Memuat meja permainan...</p>
       </main>
     );
   }
@@ -180,7 +180,7 @@ function RoomPageContent({ code }: { code: string }) {
   if (!room.state) {
     const gameLabel = room.preview?.gameType === 'domino-gaple' ? 'Domino Gaple' : 'Big Two';
     return (
-      <main className="min-h-[100dvh] flex items-center justify-center p-4">
+      <main className="min-h-dvh flex items-center justify-center p-4">
         <div className="panel-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
           <div className="text-center space-y-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -192,14 +192,14 @@ function RoomPageContent({ code }: { code: string }) {
               decoding="async"
               className="h-16 w-auto mx-auto object-contain select-none"
             />
-            <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)] font-semibold">
+            <p className="text-xs uppercase tracking-[0.2em] text-(--accent-gold) font-semibold">
               Undangan Meja FeltCrew • {gameLabel}
             </p>
             <h1 className="text-3xl font-extrabold tracking-widest">
               {code.toUpperCase()}
             </h1>
             {room.preview && (
-              <p className="text-sm text-[var(--text-muted)]">
+              <p className="text-sm text-(--text-muted)">
                 Saat ini terisi {room.preview.playerCount}/{room.preview.maxPlayers} pemain.
               </p>
             )}
@@ -223,7 +223,7 @@ function RoomPageContent({ code }: { code: string }) {
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value.slice(0, 18))}
                 placeholder="Contoh: Raka"
-                className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-base"
+                className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-base"
               />
               <AvatarPicker
                 value={avatar}
@@ -235,7 +235,7 @@ function RoomPageContent({ code }: { code: string }) {
               <button
                 type="submit"
                 disabled={room.busy || nickname.trim().length < 2}
-                className="w-full py-3 rounded-xl font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 transition"
+                className="w-full py-3 rounded-xl font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-45 transition"
               >
                 {room.busy
                   ? 'Bergabung...'
@@ -262,7 +262,7 @@ function RoomPageContent({ code }: { code: string }) {
             <button
               type="button"
               onClick={() => setAuthGateOpen(true)}
-              className="w-full py-2.5 rounded-xl text-sm font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition"
+              className="w-full py-2.5 rounded-xl text-sm font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) transition"
             >
               Masuk Google untuk Menonton
             </button>
@@ -304,7 +304,7 @@ function RoomPageContent({ code }: { code: string }) {
           className={`fixed top-12 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-xl border max-w-[92vw] text-center ${
             room.error
               ? 'bg-red-950/95 border-red-400/50 text-red-100'
-              : 'bg-emerald-950/95 border-[var(--accent-gold)]/50 text-[var(--accent-gold)]'
+              : 'bg-emerald-950/95 border-(--accent-gold)/50 text-(--accent-gold)'
           }`}
           onClick={() => room.clearError()}
         >
@@ -392,8 +392,8 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
   return (
     <Suspense
       fallback={
-        <main className="min-h-[100dvh] flex items-center justify-center p-6">
-          <p className="text-sm text-[var(--text-muted)]">Memuat meja permainan...</p>
+        <main className="min-h-dvh flex items-center justify-center p-6">
+          <p className="text-sm text-(--text-muted)">Memuat meja permainan...</p>
         </main>
       }
     >

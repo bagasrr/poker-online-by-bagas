@@ -219,16 +219,16 @@ export function ShopModal({
       <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5 anim-modal-pop">
         <header className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)] flex items-center gap-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-(--accent-gold) flex items-center gap-1.5">
               <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Toko Kosmetik &amp; VIP</span>
             </p>
             <h2 id="shop-modal-title" className="text-xl font-extrabold mt-0.5">
               Buat Mejamu Makin Berkelas
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5 flex flex-wrap items-center gap-1">
+            <p className="text-xs text-(--text-muted) mt-0.5 flex flex-wrap items-center gap-1">
               <span>Saldo kamu:</span>
-              <strong className="text-[var(--accent-gold)] inline-flex items-center gap-1">
+              <strong className="text-(--accent-gold) inline-flex items-center gap-1">
                 <Coins className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{(profile?.coins ?? 0).toLocaleString('id-ID')} FeltCoins</span>
               </strong>
@@ -258,8 +258,8 @@ export function ShopModal({
 
         {/* Sandbox Confirmation Drawer */}
         {sandboxItem && (
-          <div className="rounded-xl bg-amber-950/80 border border-[var(--accent-gold)]/60 p-4 space-y-2.5">
-            <p className="text-xs font-extrabold text-[var(--accent-gold)] uppercase tracking-wider">
+          <div className="rounded-xl bg-amber-950/80 border border-(--accent-gold)/60 p-4 space-y-2.5">
+            <p className="text-xs font-extrabold text-(--accent-gold) uppercase tracking-wider">
               Simulasi Pembayaran QRIS (Mode Sandbox Midtrans)
             </p>
             <p className="text-xs text-amber-100 leading-relaxed">
@@ -272,7 +272,7 @@ export function ShopModal({
                 type="button"
                 disabled={busyId !== null}
                 onClick={() => void handleQrisCheckout(sandboxItem, true)}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50"
               >
                 Simulasi Bayar QRIS Sukses
               </button>
@@ -289,10 +289,10 @@ export function ShopModal({
 
         {/* Club Pass Hero Banner */}
         {clubPassItem && (
-          <section className="rounded-2xl bg-gradient-to-br from-amber-500/25 via-yellow-600/15 to-black/60 border border-[var(--accent-gold)]/60 p-4 sm:p-5 space-y-3">
+          <section className="rounded-2xl bg-linear-to-br from-amber-500/25 via-yellow-600/15 to-black/60 border border-(--accent-gold)/60 p-4 sm:p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent-gold)] text-[#0c2118]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-(--accent-gold) text-[#0c2118]">
                   <Crown className="w-3 h-3" aria-hidden="true" />
                   <span>{clubPassItem.badge} • VIP PASS</span>
                 </span>
@@ -302,16 +302,16 @@ export function ShopModal({
                 </p>
               </div>
               <div className="shrink-0 flex flex-col items-start sm:items-end gap-1.5">
-                <p className="text-xl font-black text-[var(--accent-gold)]">
+                <p className="text-xl font-black text-(--accent-gold)">
                   {formatIdr(clubPassItem.priceIdr)}
-                  <span className="text-xs font-normal text-[var(--text-muted)]">/30 hari</span>
+                  <span className="text-xs font-normal text-(--text-muted)">/30 hari</span>
                 </p>
                 <button
                   type="button"
                   data-testid="shop-qris-club-pass-btn"
                   disabled={busyId !== null}
                   onClick={() => void handleQrisCheckout(clubPassItem)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition shadow-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition shadow-lg"
                 >
                   {isVip ? (
                     <>
@@ -343,7 +343,7 @@ export function ShopModal({
             )}
             <div className="min-w-0">
               <p className="text-xs font-bold truncate">{defaultThemeItem?.name ?? FREE_THEMES[0]!.name}</p>
-              <p className="text-[11px] text-[var(--text-muted)]">Tema bawaan gratis selamanya</p>
+              <p className="text-[11px] text-(--text-muted)">Tema bawaan gratis selamanya</p>
             </div>
           </div>
           <button
@@ -378,7 +378,7 @@ export function ShopModal({
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl bg-gradient-to-br ${item.previewGradient} border border-white/15 overflow-hidden flex flex-col justify-between`}
+                className={`rounded-2xl bg-linear-to-br ${item.previewGradient} border border-white/15 overflow-hidden flex flex-col justify-between`}
               >
                 {previewImg && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -451,7 +451,7 @@ export function ShopModal({
                           type="button"
                           disabled={busyId !== null}
                           onClick={() => void handleBuyWithCoins(item)}
-                          className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-50 transition"
+                          className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition"
                         >
                           <Coins className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{item.priceCoins.toLocaleString('id-ID')}</span>
@@ -497,14 +497,14 @@ export function ShopModal({
           className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div className="w-full max-w-sm panel-card rounded-2xl p-6 text-center space-y-4 shadow-2xl anim-modal-pop">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/45 flex items-center justify-center text-[var(--accent-gold)]">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/15 border border-(--accent-gold)/45 flex items-center justify-center text-(--accent-gold)">
               <CreditCard className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
-              <h3 id="payment-unavailable-title" className="text-lg font-extrabold text-[var(--text-primary)]">
+              <h3 id="payment-unavailable-title" className="text-lg font-extrabold text-(--text-primary)">
                 Maaf Pembayaran Belum Tersedia
               </h3>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+              <p className="text-xs sm:text-sm text-(--text-muted) leading-relaxed">
                 Layanan pembayaran QRIS sedang dinonaktifkan sementara. Kamu tetap bisa membuka item
                 pilihanmu menggunakan saldo FeltCoins dari bonus harian dan misi bermain.
               </p>
@@ -513,7 +513,7 @@ export function ShopModal({
               type="button"
               data-testid="payment-unavailable-close-btn"
               onClick={() => setPaymentUnavailableOpen(false)}
-              className="w-full py-2.5 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition"
+              className="w-full py-2.5 rounded-xl text-sm font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) transition"
             >
               Mengerti
             </button>

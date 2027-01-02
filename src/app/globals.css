@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 /* Theme tokens: default Classic Casino Dark Green (ready for future Theme Switcher) */
 :root,
 [data-theme="classic-green"] {
@@ -266,72 +280,62 @@ body {
   }
 }
 
-@keyframes deal-fly-top {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(0, -34vh, 0) scale(0.48) rotate(12deg);
-    opacity: 0;
-  }
+/* Mobile Portrait deal directions: 6, 11, 12, 1 o'clock */
+@keyframes deal-fly-m-6 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(0, 34vh, 0) scale(0.58) rotate(-6deg); opacity: 0; }
 }
 
-@keyframes deal-fly-bottom {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(0, 34vh, 0) scale(0.6) rotate(-8deg);
-    opacity: 0;
-  }
+@keyframes deal-fly-m-11 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(-32vw, -36vh, 0) scale(0.46) rotate(-18deg); opacity: 0; }
 }
 
-@keyframes deal-fly-left {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(-38vw, 0, 0) scale(0.48) rotate(-20deg);
-    opacity: 0;
-  }
+@keyframes deal-fly-m-12 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(0, -37vh, 0) scale(0.46) rotate(4deg); opacity: 0; }
 }
 
-@keyframes deal-fly-right {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(38vw, 0, 0) scale(0.48) rotate(20deg);
-    opacity: 0;
-  }
+@keyframes deal-fly-m-1 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(32vw, -36vh, 0) scale(0.46) rotate(18deg); opacity: 0; }
+}
+
+/* Desktop & Mobile Landscape deal directions: 3, 5, 7, 9 o'clock */
+@keyframes deal-fly-d-3 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(32vw, -2vh, 0) scale(0.48) rotate(16deg); opacity: 0; }
+}
+
+@keyframes deal-fly-d-5 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(24vw, 18vh, 0) scale(0.52) rotate(12deg); opacity: 0; }
+}
+
+@keyframes deal-fly-d-7 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(-24vw, 18vh, 0) scale(0.52) rotate(-12deg); opacity: 0; }
+}
+
+@keyframes deal-fly-d-9 {
+  0% { transform: translate3d(0, 0, 0) scale(0.95) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(-32vw, -2vh, 0) scale(0.48) rotate(-16deg); opacity: 0; }
 }
 
 @keyframes latest-card-glow {
@@ -368,20 +372,36 @@ body {
   animation: card-deal-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.anim-deal-fly-top {
-  animation: deal-fly-top 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+.anim-deal-fly-m-6 {
+  animation: deal-fly-m-6 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.anim-deal-fly-bottom {
-  animation: deal-fly-bottom 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+.anim-deal-fly-m-11 {
+  animation: deal-fly-m-11 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.anim-deal-fly-left {
-  animation: deal-fly-left 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+.anim-deal-fly-m-12 {
+  animation: deal-fly-m-12 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.anim-deal-fly-right {
-  animation: deal-fly-right 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+.anim-deal-fly-m-1 {
+  animation: deal-fly-m-1 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-deal-fly-d-3 {
+  animation: deal-fly-d-3 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-deal-fly-d-5 {
+  animation: deal-fly-d-5 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-deal-fly-d-7 {
+  animation: deal-fly-d-7 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-deal-fly-d-9 {
+  animation: deal-fly-d-9 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .anim-latest-glow {
@@ -616,10 +636,14 @@ body {
   .anim-shuffle-right,
   .anim-shuffle-mid,
   .anim-card-deal-in,
-  .anim-deal-fly-top,
-  .anim-deal-fly-bottom,
-  .anim-deal-fly-left,
-  .anim-deal-fly-right,
+  .anim-deal-fly-m-6,
+  .anim-deal-fly-m-11,
+  .anim-deal-fly-m-12,
+  .anim-deal-fly-m-1,
+  .anim-deal-fly-d-3,
+  .anim-deal-fly-d-5,
+  .anim-deal-fly-d-7,
+  .anim-deal-fly-d-9,
   .anim-play-from-bottom,
   .anim-play-from-top,
   .anim-play-from-left,

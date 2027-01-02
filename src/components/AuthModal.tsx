@@ -94,13 +94,13 @@ export function AuthModal({
       <div className="w-full max-w-md panel-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5 anim-modal-pop">
         <header className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent-gold)]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-(--accent-gold)">
               {isPlayGate ? '1 Langkah Sebelum Main' : 'Akun FeltCrew'}
             </p>
             <h2 id="auth-modal-title" className="text-xl font-extrabold mt-0.5">
               {title}
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+            <p className="text-xs text-(--text-muted) mt-1 leading-relaxed">
               {reason
                 ? 'Setelah masuk dengan Google, kamu otomatis langsung masuk ke meja dan setiap riwayat pertandingan, winrate, & FeltCoins langsung terekap.'
                 : 'Simpan riwayat setiap pertandingan, saldo FeltCoins, peringkat Leaderboard, dan tema meja lintas perangkat.'}
@@ -182,9 +182,9 @@ export function AuthModal({
             </button>
           ))}
 
-        <div className="grid grid-cols-3 gap-2 text-center text-[10px] text-[var(--text-muted)]">
+        <div className="grid grid-cols-3 gap-2 text-center text-[10px] text-(--text-muted)">
           <div className="rounded-lg bg-black/25 border border-white/10 p-2">
-            <p className="text-sm font-bold text-[var(--accent-gold)]">🪙 +500</p>
+            <p className="text-sm font-bold text-(--accent-gold)">🪙 +500</p>
             <p>Modal Awal</p>
           </div>
           <div className="rounded-lg bg-black/25 border border-white/10 p-2">
@@ -198,7 +198,7 @@ export function AuthModal({
         </div>
 
         {flags.googleEnabled && showOtpFallback && (
-          <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-3 text-[11px] text-(--text-muted)">
             <span className="h-px flex-1 bg-white/15" />
             <span>atau lewat kode OTP email</span>
             <span className="h-px flex-1 bg-white/15" />
@@ -208,7 +208,7 @@ export function AuthModal({
         {showOtpFallback && step === 'email' && (
           <form onSubmit={(e) => void handleSendOtp(e)} className="space-y-3">
             <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--text-muted)]">
+              <label htmlFor="auth-email" className="block text-xs font-semibold text-(--text-muted)">
                 Alamat Email
               </label>
               <input
@@ -221,14 +221,14 @@ export function AuthModal({
                   setError(null);
                 }}
                 placeholder="nama@email.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm placeholder:text-white/35"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-sm placeholder:text-white/35"
               />
             </div>
             <button
               type="submit"
               data-testid="auth-send-otp-btn"
               disabled={busy || !email.includes('@')}
-              className="w-full py-2.5 rounded-xl font-extrabold text-sm bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 transition"
+              className="w-full py-2.5 rounded-xl font-extrabold text-sm bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-45 transition"
             >
               {busy ? 'Mengirim Kode...' : 'Kirim Kode OTP'}
             </button>
@@ -238,7 +238,7 @@ export function AuthModal({
         {showOtpFallback && step === 'otp' && (
           <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-3">
             <div className="space-y-1.5">
-              <label htmlFor="auth-otp" className="block text-xs font-semibold text-[var(--text-muted)]">
+              <label htmlFor="auth-otp" className="block text-xs font-semibold text-(--text-muted)">
                 Kode OTP (6 Digit)
               </label>
               <input
@@ -253,7 +253,7 @@ export function AuthModal({
                   setError(null);
                 }}
                 placeholder="123456"
-                className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-center text-xl font-extrabold tracking-[0.3em] placeholder:text-white/25"
+                className="w-full px-4 py-3 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-center text-xl font-extrabold tracking-[0.3em] placeholder:text-white/25"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -282,7 +282,7 @@ export function AuthModal({
           </form>
         )}
 
-        <p className="text-[11px] text-center text-[var(--text-muted)]">
+        <p className="text-[11px] text-center text-(--text-muted)">
           Gratis 100% — login hanya untuk menyimpan identitas &amp; riwayat mainmu.
         </p>
       </div>

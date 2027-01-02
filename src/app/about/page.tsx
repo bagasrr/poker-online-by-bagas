@@ -123,7 +123,7 @@ export default function AboutPage() {
   };
 
   return (
-    <main className="min-h-[100dvh] w-full flex flex-col items-center px-4 py-6 sm:py-10">
+    <main className="min-h-dvh w-full flex flex-col items-center px-4 py-6 sm:py-10">
       <div className="w-full max-w-3xl space-y-6">
         {/* Top Back Navigation */}
         <div className="flex items-center justify-between gap-2">
@@ -134,7 +134,7 @@ export default function AboutPage() {
             <span aria-hidden="true">←</span>
             <span>Kembali ke Beranda</span>
           </Link>
-          <span className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-gold)] font-bold">
+          <span className="text-[11px] uppercase tracking-[0.18em] text-(--accent-gold) font-bold">
             Info &amp; Kontak
           </span>
         </div>
@@ -150,15 +150,15 @@ export default function AboutPage() {
             decoding="async"
             className="h-24 sm:h-28 w-auto mx-auto object-contain select-none"
           />
-          <p className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.18em] bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+          <p className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.18em] bg-(--accent-gold-soft) text-(--accent-gold) border border-(--accent-gold)/30">
             Tentang FeltCrew
           </p>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-            Main Kartu Bareng Geng, <span className="text-[var(--accent-gold)]">Kapan Saja</span>
+            Main Kartu Bareng Geng, <span className="text-(--accent-gold)">Kapan Saja</span>
           </h1>
-          <p className="text-sm text-[var(--text-muted)] max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm text-(--text-muted) max-w-xl mx-auto leading-relaxed">
             Berawal dari susahnya kumpul main kartu bareng teman saat sedang berjauhan,{' '}
-            <strong className="text-[var(--text-primary)]">FeltCrew</strong> dibuat sebagai
+            <strong className="text-(--text-primary)">FeltCrew</strong> dibuat sebagai
             ruang main instan berbasis web — cukup buat ruangan, bagikan kode 6 karakter, nyalakan
             voice chat di meja, dan langsung main dari HP maupun laptop tanpa ribet install aplikasi.
           </p>
@@ -167,20 +167,20 @@ export default function AboutPage() {
         {/* Developer Profile */}
         <section className="panel-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--accent-gold)] to-amber-600 text-[#0c2118] flex items-center justify-center font-black text-2xl shrink-0 shadow-lg">
+            <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-(--accent-gold) to-amber-600 text-[#0c2118] flex items-center justify-center font-black text-2xl shrink-0 shadow-lg">
               B
             </div>
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <h2 className="text-lg sm:text-xl font-extrabold">Bagas Ramadhan</h2>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-[var(--accent-gold)] border border-[var(--accent-gold)]/35">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-(--accent-gold) border border-(--accent-gold)/35">
                   @bagasrr
                 </span>
               </div>
               <p className="text-xs font-semibold text-emerald-300">
                 Full-Stack Developer • Creator &amp; Lead Developer
               </p>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+              <p className="text-xs sm:text-sm text-(--text-muted) leading-relaxed">
                 Aplikasi ini dikembangkan secara independen dengan sepenuh hati agar teman-teman dan
                 siapa saja bisa tetap seru-seruan main kartu secara online dengan tampilan yang ringan,
                 adil, dan nyaman di semua perangkat. Proyek ini masih terus berkembang — kritik, ide
@@ -191,7 +191,7 @@ export default function AboutPage() {
 
           {/* Other Projects */}
           <div className="pt-2 border-t border-white/10 space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-(--text-muted)">
               Proyek Lainnya
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -201,15 +201,15 @@ export default function AboutPage() {
                   href={proj.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-xl bg-black/25 hover:bg-black/40 border border-white/15 hover:border-[var(--accent-gold)]/50 p-3.5 space-y-1 transition block"
+                  className="rounded-xl bg-black/25 hover:bg-black/40 border border-white/15 hover:border-(--accent-gold)/50 p-3.5 space-y-1 transition block"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-sm text-[var(--text-primary)]">{proj.name}</p>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]">
+                    <p className="font-bold text-sm text-(--text-primary)">{proj.name}</p>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-(--accent-gold-soft) text-(--accent-gold)">
                       {proj.tag}
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">{proj.desc}</p>
+                  <p className="text-xs text-(--text-muted) leading-relaxed">{proj.desc}</p>
                 </a>
               ))}
             </div>
@@ -220,7 +220,7 @@ export default function AboutPage() {
         <section className="panel-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
             <h2 className="text-lg sm:text-xl font-bold">Saluran Kontak &amp; Media Sosial</h2>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+            <p className="text-xs sm:text-sm text-(--text-muted) mt-0.5">
               Ingin berdiskusi, kolaborasi, atau sekadar menyapa? Hubungi lewat saluran berikut:
             </p>
           </div>
@@ -232,7 +232,7 @@ export default function AboutPage() {
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl bg-black/25 hover:bg-black/40 border border-white/15 hover:border-[var(--accent-gold)]/45 p-3.5 flex items-center gap-3 transition"
+                className="rounded-xl bg-black/25 hover:bg-black/40 border border-white/15 hover:border-(--accent-gold)/45 p-3.5 flex items-center gap-3 transition"
               >
                 <span
                   className={`w-10 h-10 rounded-xl border flex items-center justify-center font-extrabold text-xs shrink-0 ${item.accent}`}
@@ -242,9 +242,9 @@ export default function AboutPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-bold truncate">
                     {item.name}{' '}
-                    <span className="font-normal text-[var(--text-muted)]">• {item.handle}</span>
+                    <span className="font-normal text-(--text-muted)">• {item.handle}</span>
                   </p>
-                  <p className="text-xs text-[var(--text-muted)] truncate">{item.desc}</p>
+                  <p className="text-xs text-(--text-muted) truncate">{item.desc}</p>
                 </div>
               </a>
             ))}
@@ -257,13 +257,13 @@ export default function AboutPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold">Email</p>
-                  <p className="text-xs text-[var(--text-muted)] truncate">{EMAIL_ADDRESS}</p>
+                  <p className="text-xs text-(--text-muted) truncate">{EMAIL_ADDRESS}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <a
                   href={`mailto:${EMAIL_ADDRESS}`}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] transition"
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) transition"
                 >
                   Kirim
                 </a>
@@ -286,7 +286,7 @@ export default function AboutPage() {
         >
           <div>
             <h2 className="text-lg sm:text-xl font-bold">Kotak Saran &amp; Laporan Bug</h2>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+            <p className="text-xs sm:text-sm text-(--text-muted) mt-0.5">
               Punya ide fitur baru, usul game kartu lain, atau nemu bug saat main? Tulis langsung di sini!
             </p>
           </div>
@@ -312,7 +312,7 @@ export default function AboutPage() {
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-(--text-muted)">
                 Kategori
               </p>
               <div className="flex flex-wrap gap-2">
@@ -324,7 +324,7 @@ export default function AboutPage() {
                     onClick={() => setCategory(opt.value)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                       category === opt.value
-                        ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
+                        ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
                         : 'bg-white/5 border-white/15 hover:bg-white/10'
                     }`}
                   >
@@ -336,7 +336,7 @@ export default function AboutPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="feedback-name" className="block text-xs font-semibold text-[var(--text-muted)]">
+                <label htmlFor="feedback-name" className="block text-xs font-semibold text-(--text-muted)">
                   Nama (Opsional)
                 </label>
                 <input
@@ -346,12 +346,12 @@ export default function AboutPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Anonim"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm placeholder:text-white/35"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-sm placeholder:text-white/35"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="feedback-contact" className="block text-xs font-semibold text-[var(--text-muted)]">
+                <label htmlFor="feedback-contact" className="block text-xs font-semibold text-(--text-muted)">
                   Kontak Balasan (Opsional)
                 </label>
                 <input
@@ -361,17 +361,17 @@ export default function AboutPage() {
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                   placeholder="Email atau @instagram (jika ingin dibalas)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm placeholder:text-white/35"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-sm placeholder:text-white/35"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="feedback-message" className="block text-xs font-semibold text-[var(--text-muted)]">
-                  Pesan / Saran <span className="text-[var(--accent-gold)]">*</span>
+                <label htmlFor="feedback-message" className="block text-xs font-semibold text-(--text-muted)">
+                  Pesan / Saran <span className="text-(--accent-gold)">*</span>
                 </label>
-                <span className="text-[11px] text-[var(--text-muted)]">{message.length}/1000</span>
+                <span className="text-[11px] text-(--text-muted)">{message.length}/1000</span>
               </div>
               <textarea
                 id="feedback-message"
@@ -383,7 +383,7 @@ export default function AboutPage() {
                   setError(null);
                 }}
                 placeholder="Ceritakan saran, ide fitur, atau kendala yang kamu temui saat bermain..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-[var(--accent-gold)] focus:outline-none text-sm placeholder:text-white/35 resize-y"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-(--accent-gold) focus:outline-none text-sm placeholder:text-white/35 resize-y"
               />
             </div>
 
@@ -391,14 +391,14 @@ export default function AboutPage() {
               type="submit"
               data-testid="feedback-submit"
               disabled={busy || message.trim().length < 5}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl font-extrabold text-sm bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl font-extrabold text-sm bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
             >
               {busy ? 'Mengirim...' : 'Kirim Saran'}
             </button>
           </form>
         </section>
 
-        <footer className="text-center text-xs text-[var(--text-muted)] pb-4">
+        <footer className="text-center text-xs text-(--text-muted) pb-4">
           © {new Date().getFullYear()} FeltCrew • Dibuat oleh Bagas Ramadhan (bagasrr)
         </footer>
       </div>

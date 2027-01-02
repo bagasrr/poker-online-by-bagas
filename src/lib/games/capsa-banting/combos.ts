@@ -312,22 +312,22 @@ function findBestFiveCardCombo(remaining: readonly Card[]): EvaluatedCombo | nul
 }
 
 /**
- * Partitions a player's hand into disjoint visual groups ordered strongest-combo first:
- * 5-card combos (Straight Flush > Four of a Kind > Full House > Flush > Straight),
- * then Tris, Pair, and leftover Singles (ascending rank).
+ * Partitions a player's hand into disjoint visual groups ordered weakest-to-strongest (LEFT → RIGHT):
+ * Singles (ascending rank), Pair, Tris, then 5-card combos (Straight < Flush < Full House < Four of a Kind < Straight Flush),
+ * so the strongest combo always sits on the far RIGHT.
  */
 export function partitionCardsByCombo(cards: readonly Card[]): {
   groups: ComboGroup[];
   ordered: Card[];
 } {
   let remaining = sortCardsByRank(cards);
-  const groups: ComboGroup[] = [];
+  const fiveCardGroups: ComboGroup[] = [];
 
   while (remaining.length >= 5) {
     const bestFive = findBestFiveCardCombo(remaining);
     if (!bestFive) break;
     const usedIds = new Set(bestFive.cards.map(cardId));
-    groups.push({
+    fiveCardGroups.push({
       type: bestFive.type,
       label: bestFive.label,
       cards: orderCardsInsideFiveCombo(bestFive),
@@ -361,14 +361,18 @@ export function partitionCardsByCombo(cards: readonly Card[]): {
     }
   }
 
-  groups.push(...trisGroups, ...pairGroups);
-  for (const card of sortCardsByRank(singles)) {
-    groups.push({
-      type: 'single',
-      label: `Single ${formatCard(card)}`,
-      cards: [card],
-    });
-  }
+  const singleGroups: ComboGroup[] = sortCardsByRank(singles).map((card) => ({
+    type: 'single',
+    label: `Single ${formatCard(card)}`,
+    cards: [card],
+  }));
+
+  const groups: ComboGroup[] = [
+    ...singleGroups,
+    ...pairGroups,
+    ...trisGroups,
+    ...fiveCardGroups.reverse(),
+  ];
 
   return {
     groups,

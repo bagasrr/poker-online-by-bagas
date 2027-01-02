@@ -31,6 +31,9 @@ export const THEME_ASSET_SLOTS: readonly {
   label: string;
   folder: string;
   hint: string;
+  format: string;
+  tips: string;
+  aiPrompt: string;
   maxDimension: number;
 }[] = [
   {
@@ -38,6 +41,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Background Ruangan',
     folder: 'themes/room-bg',
     hint: '1920×1080 (16:9)',
+    format: 'WebP / JPG / PNG',
+    tips: 'Gelapkan area tepi (vignette) & hindari detail ramai di tengah agar kartu dan HUD tetap terbaca.',
+    aiPrompt:
+      'Luxury private classic casino lounge background, slightly elevated wide angle, deep emerald ambient lighting, dark mahogany wood paneling softly blurred in background, subtle warm golden bokeh, calm uncluttered center area for UI overlay, dark vignette edges, no people, no cards, no text, no watermark, 16:9 widescreen',
     maxDimension: 1920,
   },
   {
@@ -45,6 +52,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Tekstur Meja Desktop',
     folder: 'themes/table-desktop',
     hint: '1600×800 (2:1 oval)',
+    format: 'WebP / PNG',
+    tips: 'Gunakan tekstur felt/kayu rata dari atas tanpa rail kayu atau kartu (rail otomatis digambar CSS).',
+    aiPrompt:
+      'Top-down seamless texture of a premium casino table felt surface, wide horizontal 2:1 composition, subtle woven wool grain, soft overhead spotlight glow at center fading smoothly to darker edges, faint minimalist inner trim line, flat 2D game asset, no cards, no chips, no text, no wood rail, 2:1 aspect ratio',
     maxDimension: 1600,
   },
   {
@@ -52,6 +63,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Tekstur Meja Mobile',
     folder: 'themes/table-mobile',
     hint: '900×1200 (3:4 vertikal)',
+    format: 'WebP / PNG',
+    tips: 'Orientasi vertikal portrait khusus layar HP berdiri; pastikan area tengah tenang dan tidak silau.',
+    aiPrompt:
+      'Top-down texture of a premium casino card game table felt surface, vertical portrait 3:4 orientation for mobile screen, subtle woven wool fabric grain, gentle center spotlight fading to darker vignette edges, delicate inner border accent, flat 2D UI game background, no cards, no chips, no text, 3:4 aspect ratio',
     maxDimension: 1200,
   },
   {
@@ -59,6 +74,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Belakang Kartu (Card Back)',
     folder: 'themes/card-back',
     hint: '480×680 (5:7)',
+    format: 'WebP / PNG',
+    tips: 'Desain simetris vertikal dengan kontras jelas supaya tumpukan kartu lawan tetap terlihat rapi.',
+    aiPrompt:
+      'Ornate classic casino playing card back design, rich symmetrical filigree geometric pattern, thin crisp ivory outer border, subtle central emblem, high contrast, flat orthographic top-down illustration, crisp vector-like edges, no text, no numbers, no shadows, 5:7 vertical ratio',
     maxDimension: 720,
   },
   {
@@ -66,6 +85,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Thumbnail Preview Toko',
     folder: 'themes/preview',
     hint: '800×450 (16:9)',
+    format: 'WebP / JPG / PNG',
+    tips: 'Tampil di etalase Toko. Sisakan ruang lega dan jangan tempel teks harga/nama di dalam gambar.',
+    aiPrompt:
+      'Stylish game shop showcase banner featuring a sleek wide casino card table with metallic rim under warm dramatic lighting, fanned pair of ornate playing cards near corner, moody velvet lounge backdrop, clean mobile-game UI art style, no text, no logos, no watermarks, 16:9',
     maxDimension: 1000,
   },
   {
@@ -73,6 +96,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Frame Banner Action / Winner',
     folder: 'themes/banner',
     hint: '900×200 PNG transparan',
+    format: 'PNG / WebP transparan',
+    tips: 'Wajib latar transparan & ruang tengah polos gelap agar tulisan "1ST WINNER!" / "FLUSH!" terbaca tajam.',
+    aiPrompt:
+      'Wide horizontal sleek casino victory banner ribbon frame, dark rich bevel metallic border with subtle gleaming edge highlight, minimalist art-deco corner accents, completely empty dark interior for overlay text, isolated on solid transparent background, crisp 2D game UI asset, no text, no letters, no watermark',
     maxDimension: 1200,
   },
   {
@@ -80,6 +107,10 @@ export const THEME_ASSET_SLOTS: readonly {
     label: 'Frame / Border Avatar',
     folder: 'themes/avatar-frame',
     hint: '256×256 PNG transparan',
+    format: 'PNG / WebP transparan',
+    tips: 'Wajib bentuk cincin dengan bagian tengah bolong transparan (1:1) agar foto avatar pemain tidak tertutup.',
+    aiPrompt:
+      'Circular luxury casino avatar frame ring ornament, metallic beveled circle with delicate jewel accents at top and bottom, completely hollow empty transparent center for portrait, isolated on transparent background, crisp flat 2D game UI icon asset, symmetrical, no text, no face, 1:1 square',
     maxDimension: 512,
   },
 ];

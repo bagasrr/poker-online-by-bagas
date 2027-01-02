@@ -86,19 +86,19 @@ const TIMER_OPTIONS: { value: TurnTimerOption; label: string; shortLabel: string
 
 function stickerStyleForCombo(comboType: ComboType, wasBomb: boolean): string {
   if (wasBomb || comboType === 'four-of-a-kind' || comboType === 'straight-flush') {
-    return 'bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white border-amber-200';
+    return 'bg-linear-to-r from-red-600 via-rose-500 to-amber-500 text-white border-amber-200';
   }
   switch (comboType) {
     case 'full-house':
-      return 'bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-400 text-[#1b0e02] border-yellow-100';
+      return 'bg-linear-to-r from-amber-500 via-orange-500 to-yellow-400 text-[#1b0e02] border-yellow-100';
     case 'flush':
-      return 'bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-500 text-white border-fuchsia-200';
+      return 'bg-linear-to-r from-purple-600 via-fuchsia-500 to-pink-500 text-white border-fuchsia-200';
     case 'straight':
-      return 'bg-gradient-to-r from-sky-500 via-cyan-400 to-teal-400 text-[#05202b] border-cyan-100';
+      return 'bg-linear-to-r from-sky-500 via-cyan-400 to-teal-400 text-[#05202b] border-cyan-100';
     case 'tris':
-      return 'bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 text-[#05211c] border-emerald-100';
+      return 'bg-linear-to-r from-cyan-500 via-teal-400 to-emerald-400 text-[#05211c] border-emerald-100';
     default:
-      return 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-amber-400 text-[#072116] border-amber-100';
+      return 'bg-linear-to-r from-emerald-500 via-emerald-400 to-amber-400 text-[#072116] border-amber-100';
   }
 }
 
@@ -118,7 +118,7 @@ function finishCalloutMeta(
     return {
       text: `${nickname} — 1ST WINNER!`,
       style:
-        'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-[#1b0e02] border-yellow-100 shadow-[0_0_24px_rgba(245,196,67,0.55)]',
+        'bg-linear-to-r from-amber-400 via-yellow-300 to-amber-500 text-[#1b0e02] border-yellow-100 shadow-[0_0_24px_rgba(245,196,67,0.55)]',
       isFirst: true,
     };
   }
@@ -126,14 +126,14 @@ function finishCalloutMeta(
     return {
       text: `${nickname} — 2ND PLACE!`,
       style:
-        'bg-gradient-to-r from-slate-200 via-white to-slate-300 text-slate-900 border-white shadow-[0_0_20px_rgba(226,232,240,0.45)]',
+        'bg-linear-to-r from-slate-200 via-white to-slate-300 text-slate-900 border-white shadow-[0_0_20px_rgba(226,232,240,0.45)]',
       isFirst: false,
     };
   }
   return {
     text: `${nickname} — 3RD PLACE!`,
     style:
-      'bg-gradient-to-r from-amber-600 via-orange-500 to-amber-700 text-amber-50 border-amber-200 shadow-[0_0_18px_rgba(217,119,6,0.45)]',
+      'bg-linear-to-r from-amber-600 via-orange-500 to-amber-700 text-amber-50 border-amber-200 shadow-[0_0_18px_rgba(217,119,6,0.45)]',
     isFirst: false,
   };
 }
@@ -335,9 +335,9 @@ function TableRimSeat({
           isLeft ? 'flex-row-reverse' : 'flex-row'
         } ${
           isActive
-            ? 'bg-amber-500/25 border-[var(--accent-gold)] shadow-[0_0_18px_rgba(212,175,55,0.5)]'
+            ? 'bg-amber-500/25 border-(--accent-gold) shadow-[0_0_18px_rgba(212,175,55,0.5)]'
             : isMe
-              ? 'bg-emerald-950/75 border-[var(--accent-gold)]/65'
+              ? 'bg-emerald-950/75 border-(--accent-gold)/65'
               : isLowCards
                 ? 'bg-red-950/65 border-red-400/65'
                 : 'bg-black/55 border-white/15 backdrop-blur-xs'
@@ -353,7 +353,7 @@ function TableRimSeat({
               isSpeaking
                 ? 'ring-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.95)]'
                 : isActive || isMe
-                  ? 'ring-[var(--accent-gold)]'
+                  ? 'ring-(--accent-gold)'
                   : 'ring-white/25'
             }`}
           />
@@ -372,7 +372,7 @@ function TableRimSeat({
             <span
               title="Pemegang kendali meja"
               aria-label="Pemegang kendali meja"
-              className="absolute -top-2 -left-1.5 text-[var(--accent-gold)] drop-shadow"
+              className="absolute -top-2 -left-1.5 text-(--accent-gold) drop-shadow"
             >
               <Crown className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             </span>
@@ -416,7 +416,7 @@ function TableRimSeat({
 
           <div className={`flex items-center gap-1 mt-0.5 flex-wrap ${isLeft ? 'justify-end' : 'justify-start'}`}>
             {isMe && (
-              <span className="px-1 py-0 rounded bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] text-[8px] font-extrabold uppercase border border-[var(--accent-gold)]/35">
+              <span className="px-1 py-0 rounded bg-(--accent-gold)/20 text-(--accent-gold) text-[8px] font-extrabold uppercase border border-(--accent-gold)/35">
                 Kamu
               </span>
             )}
@@ -437,12 +437,12 @@ function TableRimSeat({
                 {player.cardCount === 1 ? '1 KARTU!' : '2 KARTU'}
               </span>
             ) : (
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-[10px] text-(--text-muted)">
                 {hideCount ? '—' : `${player.cardCount} kartu`}
               </span>
             )}
             {isActive && remainingSeconds !== null && !isLobby && (
-              <span className="text-[10px] font-extrabold text-[var(--accent-gold)]">
+              <span className="text-[10px] font-extrabold text-(--accent-gold)">
                 {remainingSeconds}d
               </span>
             )}
@@ -547,7 +547,7 @@ function OpponentSeat({
             : 'px-2.5 py-2 w-[158px] lg:w-[178px] [@media(max-height:460px)]:py-1 [@media(max-height:460px)]:w-[146px]'
       } ${
         isActive
-          ? 'bg-amber-500/20 border-[var(--accent-gold)] shadow-[0_0_16px_rgba(212,175,55,0.45)]'
+          ? 'bg-amber-500/20 border-(--accent-gold) shadow-[0_0_16px_rgba(212,175,55,0.45)]'
           : isLowCards
             ? 'bg-red-950/55 border-red-400/60'
             : 'bg-black/40 border-white/15'
@@ -566,7 +566,7 @@ function OpponentSeat({
               isSpeaking
                 ? 'ring-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.95)]'
                 : isActive
-                  ? 'ring-[var(--accent-gold)]'
+                  ? 'ring-(--accent-gold)'
                   : 'ring-white/25'
             }
           />
@@ -579,7 +579,7 @@ function OpponentSeat({
             <span
               title="Pemegang kendali meja"
               aria-label="Pemegang kendali meja"
-              className="absolute -top-2 -left-1.5 text-[var(--accent-gold)] drop-shadow"
+              className="absolute -top-2 -left-1.5 text-(--accent-gold) drop-shadow"
             >
               <Crown className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             </span>
@@ -611,7 +611,7 @@ function OpponentSeat({
               </button>
             )}
             {isActive && remainingSeconds !== null && !isLobby && (
-              <span className="ml-auto text-[10px] font-extrabold text-[var(--accent-gold)] shrink-0">
+              <span className="ml-auto text-[10px] font-extrabold text-(--accent-gold) shrink-0">
                 {remainingSeconds}d
               </span>
             )}
@@ -638,7 +638,7 @@ function OpponentSeat({
                 {player.cardCount === 1 ? '1 KARTU!' : '2 KARTU'}
               </span>
             ) : (
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-[10px] text-(--text-muted)">
                 {hideCount ? '—' : `${player.cardCount} kartu`}
               </span>
             )}
@@ -1057,7 +1057,7 @@ export function GameTable({
                   {item.emoji}
                 </span>
               )}
-              <span className="text-[10px] font-bold text-[var(--text-primary)] leading-tight truncate max-w-full">
+              <span className="text-[10px] font-bold text-(--text-primary) leading-tight truncate max-w-full">
                 {item.label}
               </span>
             </button>
@@ -1073,7 +1073,7 @@ export function GameTable({
         aria-label="Kirim stiker reaksi"
         aria-expanded={emoteMenuOpen}
         title="Kirim stiker reaksi"
-        className="w-11 h-11 [@media(max-height:460px)]:w-9 [@media(max-height:460px)]:h-9 rounded-xl flex items-center justify-center bg-white/10 hover:bg-white/20 border border-white/20 text-[var(--accent-gold)] disabled:opacity-40 transition shrink-0"
+        className="w-11 h-11 [@media(max-height:460px)]:w-9 [@media(max-height:460px)]:h-9 rounded-xl flex items-center justify-center bg-white/10 hover:bg-white/20 border border-white/20 text-(--accent-gold) disabled:opacity-40 transition shrink-0"
       >
         <Smile className="w-5 h-5" aria-hidden="true" />
       </button>
@@ -1120,7 +1120,7 @@ export function GameTable({
   const myEmote = activeEmotes[state.mySeatIndex];
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden flex flex-col justify-between px-2 py-2 sm:px-4 sm:py-3">
+    <div className="relative h-dvh w-full overflow-hidden flex flex-col justify-between px-2 py-2 sm:px-4 sm:py-3">
       {/* FULL-TABLE DEAL ANIMATION OVERLAY */}
       {!isLobby && introPhase === 'deal' && (
         <div
@@ -1130,20 +1130,39 @@ export function GameTable({
         >
           {dealWaves.map((w) => (
             <div key={w} className="contents">
+              {/* Mobile Portrait: 6, 11, 12, 1 o'clock */}
               <div
-                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-top"
+                className="md:hidden [@media(max-height:460px)]:hidden absolute w-10 h-[58px] rounded-md card-back anim-deal-fly-m-6"
                 style={{ animationDelay: `${w * 320}ms` }}
               />
               <div
-                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-left"
+                className="md:hidden [@media(max-height:460px)]:hidden absolute w-10 h-[58px] rounded-md card-back anim-deal-fly-m-11"
                 style={{ animationDelay: `${w * 320 + 80}ms` }}
               />
               <div
-                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-right"
+                className="md:hidden [@media(max-height:460px)]:hidden absolute w-10 h-[58px] rounded-md card-back anim-deal-fly-m-12"
                 style={{ animationDelay: `${w * 320 + 160}ms` }}
               />
               <div
-                className="absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-bottom"
+                className="md:hidden [@media(max-height:460px)]:hidden absolute w-10 h-[58px] rounded-md card-back anim-deal-fly-m-1"
+                style={{ animationDelay: `${w * 320 + 240}ms` }}
+              />
+
+              {/* Desktop & Mobile Landscape: 3, 5, 7, 9 o'clock */}
+              <div
+                className="hidden md:block [@media(max-height:460px)]:block absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-d-3"
+                style={{ animationDelay: `${w * 320}ms` }}
+              />
+              <div
+                className="hidden md:block [@media(max-height:460px)]:block absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-d-5"
+                style={{ animationDelay: `${w * 320 + 80}ms` }}
+              />
+              <div
+                className="hidden md:block [@media(max-height:460px)]:block absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-d-7"
+                style={{ animationDelay: `${w * 320 + 160}ms` }}
+              />
+              <div
+                className="hidden md:block [@media(max-height:460px)]:block absolute w-10 h-[58px] sm:w-12 sm:h-[70px] rounded-md card-back anim-deal-fly-d-9"
                 style={{ animationDelay: `${w * 320 + 240}ms` }}
               />
             </div>
@@ -1156,11 +1175,11 @@ export function GameTable({
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             data-testid="room-code"
-            className="px-2 py-0.5 rounded-md bg-black/35 border border-[var(--accent-gold)]/35 text-[11px] sm:text-xs font-extrabold tracking-wider text-[var(--accent-gold)]"
+            className="px-2 py-0.5 rounded-md bg-black/35 border border-(--accent-gold)/35 text-[11px] sm:text-xs font-extrabold tracking-wider text-(--accent-gold)"
           >
             {state.roomCode}
           </span>
-          <span className="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">
+          <span className="text-[11px] sm:text-xs text-(--text-muted) truncate">
             {isLobby ? `${playerCount}/${MAX_PLAYERS}` : `R${state.roundNumber}`}
           </span>
           {state.isPublic && (
@@ -1346,8 +1365,8 @@ export function GameTable({
               data-testid="turn-spotlight"
               className={`flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full border shrink-0 max-w-[94vw] ${
                 isMyTurn
-                  ? 'bg-[var(--accent-gold)]/95 text-[#0c2118] border-yellow-100 anim-turn-pulse'
-                  : 'bg-black/50 text-[var(--text-primary)] border-white/20'
+                  ? 'bg-(--accent-gold)/95 text-[#0c2118] border-yellow-100 anim-turn-pulse'
+                  : 'bg-black/50 text-(--text-primary) border-white/20'
               }`}
             >
               <PlayerAvatar
@@ -1367,8 +1386,8 @@ export function GameTable({
                     remainingSeconds <= 5
                       ? 'bg-red-600 text-white border-red-200 anim-timer-urgent'
                       : isMyTurn
-                        ? 'bg-[#0c2118] text-[var(--accent-gold)] border-[#0c2118]'
-                        : 'bg-black/60 text-[var(--accent-gold)] border-[var(--accent-gold)]/50'
+                        ? 'bg-[#0c2118] text-(--accent-gold) border-[#0c2118]'
+                        : 'bg-black/60 text-(--accent-gold) border-(--accent-gold)/50'
                   }`}
                 >
                   {remainingSeconds}
@@ -1381,10 +1400,10 @@ export function GameTable({
 
       {/* FELT TABLE ARENA: Circular Table (3, 5, 7, 9 o'clock symmetric U-shape) on Desktop & Landscape; Classic Oval on Mobile Portrait */}
       <main className="relative flex-1 min-h-0 w-full max-w-[1180px] mx-auto flex items-center justify-center my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
-        {/* Desktop & Mobile-Landscape Wide Oval Table with 3D Upward Perspective Tilt (border hugs upright avatars) */}
+        {/* Desktop & Mobile-Landscape Wide Oval Table with 3D Upward Perspective Tilt (slightly wider/taller, uniform seat margin) */}
         <div
           data-testid="round-table-surface"
-          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[460px] h-[230px] lg:w-[620px] lg:h-[296px] [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[476px] h-[242px] lg:w-[636px] lg:h-[308px] md:-translate-y-2.5 lg:-translate-y-3 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
@@ -1393,39 +1412,39 @@ export function GameTable({
               transform: 'perspective(1100px) rotateX(20deg)',
               transformOrigin: 'center center',
             }}
-            className="absolute inset-0 rounded-[9999px] casino-table-surface casino-table-desktop border-[7px] [@media(max-height:460px)]:border-[4px] border-[var(--table-rail-border)]/90 shadow-[0_12px_0_var(--table-rail),0_26px_56px_rgba(0,0,0,0.65)]"
+            className="absolute inset-0 rounded-full casino-table-surface casino-table-desktop border-[7px] [@media(max-height:460px)]:border-[4px] border-(--table-rail-border)/90 shadow-[0_12px_0_var(--table-rail),0_26px_56px_rgba(0,0,0,0.65)]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-3.5 [@media(max-height:460px)]:inset-1.5 rounded-[9999px] border border-[var(--accent-gold)]/20"
+              className="pointer-events-none absolute inset-3.5 [@media(max-height:460px)]:inset-1.5 rounded-full border border-(--accent-gold)/20"
             />
           </div>
 
-          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock */}
+          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (uniform margin outside tilted rail) */}
           {[
             {
               seatIdx: 0,
               clockLabel: '3' as const,
               side: 'right' as const,
-              pos: 'left-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]',
+              pos: 'left-[calc(100%+18px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:left-[calc(100%+12px)] [@media(max-height:460px)]:top-[26%]',
             },
             {
               seatIdx: 1,
               clockLabel: '5' as const,
               side: 'right' as const,
-              pos: 'left-[84%] top-[86%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]',
+              pos: 'left-[92%] top-[93%] [@media(max-height:460px)]:left-[94%] [@media(max-height:460px)]:top-[66%]',
             },
             {
               seatIdx: 2,
               clockLabel: '7' as const,
               side: 'left' as const,
-              pos: 'right-[84%] top-[86%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]',
+              pos: 'right-[92%] top-[93%] [@media(max-height:460px)]:right-[94%] [@media(max-height:460px)]:top-[66%]',
             },
             {
               seatIdx: 3,
               clockLabel: '9' as const,
               side: 'left' as const,
-              pos: 'right-[calc(100%+12px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:top-[26%]',
+              pos: 'right-[calc(100%+18px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:right-[calc(100%+12px)] [@media(max-height:460px)]:top-[26%]',
             },
           ].map(({ seatIdx, clockLabel, side, pos }) => {
             const p = state.players.find((pl) => pl.seatIndex === seatIdx);
@@ -1461,7 +1480,7 @@ export function GameTable({
         {/* Center Upright Table Content (Absolute inside oval on Desktop/Landscape; full oval on Mobile Portrait) */}
         <section
           aria-label="Area tengah meja"
-          className="relative md:absolute md:inset-auto w-full h-full max-h-[340px] md:w-[400px] md:h-[200px] lg:w-[530px] lg:h-[250px] [@media(max-height:460px)]:absolute [@media(max-height:460px)]:w-[248px] [@media(max-height:460px)]:h-[124px] rounded-[32px] md:rounded-[9999px] [@media(max-height:460px)]:rounded-[9999px] flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center z-10 overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible"
+          className="relative md:absolute md:inset-auto w-full h-full max-h-[340px] md:w-[412px] md:h-[208px] lg:w-[546px] lg:h-[260px] md:-translate-y-2.5 lg:-translate-y-3 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:absolute [@media(max-height:460px)]:w-[248px] [@media(max-height:460px)]:h-[124px] rounded-[32px] md:rounded-full [@media(max-height:460px)]:rounded-full flex flex-col items-center justify-center gap-1.5 px-3 py-2 text-center z-10 overflow-hidden md:overflow-visible [@media(max-height:460px)]:overflow-visible"
         >
           <div
             aria-hidden="true"
@@ -1471,7 +1490,7 @@ export function GameTable({
           {isLobby && (
             <div className="flex flex-col items-center justify-center gap-2 sm:gap-3 max-w-sm w-full px-1">
               <div className="space-y-0.5 [@media(max-height:460px)]:hidden">
-                <p className="text-[10px] sm:text-xs uppercase tracking-[0.18em] text-[var(--accent-gold)] font-semibold">
+                <p className="text-[10px] sm:text-xs uppercase tracking-[0.18em] text-(--accent-gold) font-semibold">
                   Meja Big Two
                 </p>
                 <p className="text-lg sm:text-2xl font-extrabold tracking-[0.22em]">
@@ -1483,14 +1502,14 @@ export function GameTable({
                 <button
                   type="button"
                   onClick={() => void copyText(state.roomCode, 'Kode ruangan')}
-                  className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/40 hover:bg-[var(--accent-gold)]/25 transition"
+                  className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-(--accent-gold-soft) text-(--accent-gold) border border-(--accent-gold)/40 hover:bg-(--accent-gold)/25 transition"
                 >
                   Salin Kode
                 </button>
                 <button
                   type="button"
                   onClick={() => void copyText(inviteUrl, 'Link undangan')}
-                  className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 text-[var(--text-primary)] border border-white/20 hover:bg-white/15 transition"
+                  className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 text-(--text-primary) border border-white/20 hover:bg-white/15 transition"
                 >
                   Salin Link
                 </button>
@@ -1508,8 +1527,8 @@ export function GameTable({
                         onClick={() => void onUpdateTimer(opt.value)}
                         className={`px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold border transition ${
                           active
-                            ? 'bg-[var(--accent-gold)] text-[#0c2118] border-[var(--accent-gold)]'
-                            : 'bg-black/25 text-[var(--text-muted)] border-white/15 hover:bg-white/10 disabled:opacity-65'
+                            ? 'bg-(--accent-gold) text-[#0c2118] border-(--accent-gold)'
+                            : 'bg-black/25 text-(--text-muted) border-white/15 hover:bg-white/10 disabled:opacity-65'
                         }`}
                       >
                         <span className="sm:hidden">{opt.shortLabel}</span>
@@ -1525,8 +1544,8 @@ export function GameTable({
                     onClick={() => void onUpdateVisibility(false)}
                     className={`px-2 py-0.5 text-[10px] sm:text-xs font-semibold transition ${
                       !state.isPublic
-                        ? 'bg-white/20 text-[var(--text-primary)]'
-                        : 'text-[var(--text-muted)] hover:bg-white/10 disabled:opacity-65'
+                        ? 'bg-white/20 text-(--text-primary)'
+                        : 'text-(--text-muted) hover:bg-white/10 disabled:opacity-65'
                     }`}
                   >
                     Privat
@@ -1538,7 +1557,7 @@ export function GameTable({
                     className={`px-2 py-0.5 text-[10px] sm:text-xs font-semibold transition ${
                       state.isPublic
                         ? 'bg-emerald-500 text-[#072116]'
-                        : 'text-[var(--text-muted)] hover:bg-white/10 disabled:opacity-65'
+                        : 'text-(--text-muted) hover:bg-white/10 disabled:opacity-65'
                     }`}
                   >
                     Publik
@@ -1563,7 +1582,7 @@ export function GameTable({
                     type="button"
                     disabled={!canStart}
                     onClick={() => void onStart()}
-                    className="w-full px-4 py-2 sm:py-2.5 [@media(max-height:460px)]:px-2 [@media(max-height:460px)]:py-1.5 [@media(max-height:460px)]:text-[10px] [@media(max-height:460px)]:leading-tight [@media(max-height:460px)]:max-w-[132px] rounded-xl text-xs sm:text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
+                    className="w-full px-4 py-2 sm:py-2.5 [@media(max-height:460px)]:px-2 [@media(max-height:460px)]:py-1.5 [@media(max-height:460px)]:text-[10px] [@media(max-height:460px)]:leading-tight [@media(max-height:460px)]:max-w-[132px] rounded-xl text-xs sm:text-sm font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-45 disabled:cursor-not-allowed transition shadow-lg"
                   >
                     {playerCount < MAX_PLAYERS
                       ? `Menunggu Pemain (${playerCount}/${MAX_PLAYERS})`
@@ -1571,7 +1590,7 @@ export function GameTable({
                   </button>
                 </div>
               ) : (
-                <p className="text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] px-3 py-1.5 rounded-lg bg-black/25 border border-white/10">
+                <p className="text-[11px] sm:text-xs font-semibold text-(--text-muted) px-3 py-1.5 rounded-lg bg-black/25 border border-white/10">
                   {playerCount < MAX_PLAYERS
                     ? `Menunggu ${MAX_PLAYERS - playerCount} teman lagi...`
                     : 'Menunggu Host memulai...'}
@@ -1583,15 +1602,15 @@ export function GameTable({
           {/* 2) COUNTDOWN 3 -> 2 -> 1 */}
           {!isLobby && introPhase === 'countdown' && (
             <div data-testid="countdown-overlay" className="flex flex-col items-center justify-center gap-1">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/40 border-2 border-[var(--accent-gold)] flex items-center justify-center shadow-[0_0_28px_rgba(212,175,55,0.45)]">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/40 border-2 border-(--accent-gold) flex items-center justify-center shadow-[0_0_28px_rgba(212,175,55,0.45)]">
                 <span
                   key={countdownSeconds ?? 0}
-                  className="text-4xl sm:text-5xl font-extrabold text-[var(--accent-gold)] anim-countdown-pop"
+                  className="text-4xl sm:text-5xl font-extrabold text-(--accent-gold) anim-countdown-pop"
                 >
                   {countdownSeconds ?? 1}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)] mt-1">
+              <p className="text-xs sm:text-sm font-bold text-(--text-primary) mt-1">
                 Permainan dimulai dalam...
               </p>
             </div>
@@ -1605,7 +1624,7 @@ export function GameTable({
                 <div className="absolute w-12 h-[68px] sm:w-14 sm:h-[82px] rounded-lg card-back anim-shuffle-mid" />
                 <div className="absolute w-12 h-[68px] sm:w-14 sm:h-[82px] rounded-lg card-back anim-shuffle-right" />
               </div>
-              <p className="text-xs sm:text-sm font-bold text-[var(--accent-gold)] tracking-wide">
+              <p className="text-xs sm:text-sm font-bold text-(--accent-gold) tracking-wide">
                 Mengocok kartu...
               </p>
             </div>
@@ -1615,7 +1634,7 @@ export function GameTable({
           {!isLobby && introPhase === 'deal' && (
             <div data-testid="deal-overlay" className="flex flex-col items-center justify-center gap-2">
               <div className="w-12 h-[68px] sm:w-14 sm:h-[82px] rounded-lg card-back" />
-              <p className="text-xs sm:text-sm font-bold text-[var(--accent-gold)]">
+              <p className="text-xs sm:text-sm font-bold text-(--accent-gold)">
                 Membagikan 13 kartu...
               </p>
             </div>
@@ -1688,11 +1707,11 @@ export function GameTable({
                             BOMB!
                           </span>
                         )}
-                        <p className="text-xs sm:text-sm font-extrabold text-[var(--accent-gold)]">
+                        <p className="text-xs sm:text-sm font-extrabold text-(--accent-gold)">
                           {state.lastPlay.comboLabel}
                         </p>
                       </div>
-                      <p className="text-[10px] sm:text-xs text-[var(--text-muted)]">
+                      <p className="text-[10px] sm:text-xs text-(--text-muted)">
                         oleh {state.lastPlay.playerNickname}
                       </p>
                     </div>
@@ -1700,10 +1719,10 @@ export function GameTable({
                 </div>
               ) : (
                 <div className="space-y-1 px-2">
-                  <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)]">
+                  <p className="text-sm sm:text-base font-bold text-(--accent-gold)">
                     {state.mustIncludeThreeDiamond ? 'Pembuka Wajib 3♦' : 'Bebas Jalan'}
                   </p>
-                  <p className="text-[11px] sm:text-xs text-[var(--text-muted)] max-w-[230px]">
+                  <p className="text-[11px] sm:text-xs text-(--text-muted) max-w-[230px]">
                     {isMyTurn
                       ? state.mustIncludeThreeDiamond
                         ? 'Pilih kombinasi kartu yang mengandung 3♦.'
@@ -1714,7 +1733,7 @@ export function GameTable({
               )}
 
               {state.lastActionText && (
-                <p className="z-30 mt-0.5 px-2.5 py-0.5 rounded-full bg-black/35 text-[10px] sm:text-[11px] text-[var(--text-muted)] max-w-[92%] truncate [@media(max-height:460px)]:hidden">
+                <p className="z-30 mt-0.5 px-2.5 py-0.5 rounded-full bg-black/35 text-[10px] sm:text-[11px] text-(--text-muted) max-w-[92%] truncate [@media(max-height:460px)]:hidden">
                   {state.lastActionText}
                 </p>
               )}
@@ -1760,25 +1779,25 @@ export function GameTable({
             </button>
           </div>
         ) : isLobby || introPhase === 'countdown' || introPhase === 'shuffle' ? (
-          <div className="md:hidden [@media(max-height:460px)]:hidden w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-black/35 border border-[var(--accent-gold)]/25 flex items-center justify-between gap-3">
+          <div className="md:hidden [@media(max-height:460px)]:hidden w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-black/35 border border-(--accent-gold)/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <PlayerAvatar
                 avatar={me?.avatar}
                 avatarUrl={me?.avatarUrl}
                 alt={me?.nickname ?? 'Kamu'}
                 size="md"
-                className="ring-[var(--accent-gold)]"
+                className="ring-(--accent-gold)"
               />
               <div className="min-w-0">
                 <p className="text-sm font-bold truncate">{me?.nickname ?? 'Kamu'}</p>
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-[11px] text-(--text-muted)">
                   Kursi {state.mySeatIndex + 1}
                   {isHost ? ' • Host' : ''}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[11px] font-semibold text-[var(--accent-gold)]">
+              <span className="text-[11px] font-semibold text-(--accent-gold)">
                 {isLobby
                   ? 'Menunggu mulai'
                   : introPhase === 'countdown'
@@ -1793,7 +1812,7 @@ export function GameTable({
             return (
               <div
                 data-testid="spectate-bar"
-                className="relative w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-[var(--accent-gold)]/50 flex items-center justify-between gap-3"
+                className="relative w-full max-w-md mx-auto py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-(--accent-gold)/50 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <PlayerAvatar
@@ -1801,18 +1820,18 @@ export function GameTable({
                     avatarUrl={me?.avatarUrl}
                     alt={me?.nickname ?? 'Kamu'}
                     size="sm"
-                    className="ring-[var(--accent-gold)]"
+                    className="ring-(--accent-gold)"
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-extrabold text-[var(--accent-gold)]">
+                      <span className="text-sm font-extrabold text-(--accent-gold)">
                         Kamu Finis
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-black leading-none border ${myBadge.badgeClass}`}>
                         {myBadge.label}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-[11px] text-(--text-muted)">
                       Menunggu pemain lain menghabiskan kartunya...
                     </p>
                   </div>
@@ -1845,7 +1864,7 @@ export function GameTable({
                       voice.speakingPeers[state.myPlayerId]
                         ? 'ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.95)]'
                         : isMyTurn
-                          ? 'ring-[var(--accent-gold)]'
+                          ? 'ring-(--accent-gold)'
                           : 'ring-white/25'
                     }
                   />
@@ -1857,7 +1876,7 @@ export function GameTable({
                     <span
                       title="Kamu pegang kendali meja"
                       aria-label="Kamu pegang kendali meja"
-                      className="absolute -top-2 -left-1 text-[var(--accent-gold)]"
+                      className="absolute -top-2 -left-1 text-(--accent-gold)"
                     >
                       <Crown className="w-3 h-3 fill-current" aria-hidden="true" />
                     </span>
@@ -1866,8 +1885,8 @@ export function GameTable({
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     isMyTurn
-                      ? 'bg-[var(--accent-gold)] text-[#0c2118]'
-                      : 'bg-black/35 text-[var(--text-muted)]'
+                      ? 'bg-(--accent-gold) text-[#0c2118]'
+                      : 'bg-black/35 text-(--text-muted)'
                   }`}
                 >
                   {introPhase === 'deal'
@@ -1901,7 +1920,7 @@ export function GameTable({
                 ) : sortMode === 'combo' && multiComboLabels.length > 0 ? (
                   <span
                     data-testid="combo-sort-summary"
-                    className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-black/45 text-[var(--accent-gold)] border border-[var(--accent-gold)]/35 truncate max-w-[180px] sm:max-w-[360px]"
+                    className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-black/45 text-(--accent-gold) border border-(--accent-gold)/35 truncate max-w-[180px] sm:max-w-[360px]"
                     title={multiComboLabels.join(' • ')}
                   >
                     {multiComboLabels.join(' • ')}
@@ -1960,8 +1979,8 @@ export function GameTable({
                     className={`${
                       i > 0
                         ? isGroupStart
-                          ? '-ml-[24px] sm:-ml-[24px] md:-ml-2'
-                          : '-ml-[24px] sm:-ml-[26px] md:-ml-[20px]'
+                          ? '-ml-[24px] sm:-ml-[24px] md:-ml-[16px]'
+                          : '-ml-[24px] sm:-ml-[26px] md:-ml-[28px]'
                         : ''
                     } ${introPhase === 'deal' ? 'anim-card-deal-in' : ''}`}
                     style={introPhase === 'deal' ? { animationDelay: `${i * 110}ms` } : undefined}
@@ -1994,7 +2013,7 @@ export function GameTable({
                 type="button"
                 disabled={!canPlay}
                 onClick={() => void handlePlay()}
-                className="flex-1 py-2.5 [@media(max-height:460px)]:py-1.5 rounded-xl text-sm font-extrabold bg-[var(--accent-gold)] text-[#0c2118] hover:bg-[var(--accent-gold-hover)] disabled:opacity-35 disabled:cursor-not-allowed transition shadow-lg"
+                className="flex-1 py-2.5 [@media(max-height:460px)]:py-1.5 rounded-xl text-sm font-extrabold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-35 disabled:cursor-not-allowed transition shadow-lg"
               >
                 Keluarkan Kartu{selectedCards.length > 0 ? ` (${selectedCards.length})` : ''}
               </button>

@@ -129,7 +129,7 @@ export interface RoomEmoteEvent {
 
 export const RANK_BADGE_LABELS = ['1st', '2nd', '3rd', 'LOSER'] as const;
 export const RANK_BADGE_CLASSES = [
-  'bg-[var(--accent-gold)] text-[#0c2118] border-amber-100',
+  'bg-(--accent-gold) text-[#0c2118] border-amber-100',
   'bg-slate-200 text-slate-900 border-white',
   'bg-amber-700 text-amber-50 border-amber-400',
   'bg-rose-700 text-rose-50 border-rose-400',

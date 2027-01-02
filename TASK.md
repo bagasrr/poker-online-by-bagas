@@ -235,6 +235,9 @@
 ### Phase 6 — Meja Desktop Oval Lebar 3D Tilt, Sistem Aset Tema Dinamis (Desktop/Mobile + Auto-WebP), & Tema Personal-Only
 - [x] **6.0** Migrasi `cms_shop_items.theme_assets` + default theme `theme-classic-green`, upload aset terstruktur dengan auto-konversi WebP di browser, CRUD Admin drawer (7 slot aset termasuk meja Desktop & Mobile + color picker + live preview), meja desktop/landscape oval lebar dengan 3D `rotateX` tilt (tetap centered, tidak digeser ke atas), tema personal-only per user (hapus Host-Halo), update kontrak docs & panduan prompt aset AI
 
+### Phase 6B — Polish LiveChat, Arah Deal/Shuffle, Margin Kursi Meja, Combo Sort Kanan, Cursor, Tailwind v4 Lint & Panduan Aset Admin
+- [x] **6B.1** Naikkan ikon & rapikan kotak LiveChat (mobile kanan ringkas di bawah lawan atas, desktop pojok bawah kanan); perbaiki arah deal/shuffle (mobile `6/11/12/1`, desktop `3/5/7/9`); lebarkan + geser meja desktop sedikit ke atas & beri margin seragam untuk 4 kursi (`3/5/7/9`); tambah global `cursor-pointer`; bersihkan warning ESLint & Tailwind v4 canonical classes; tambah panduan upload + salin prompt AI di `/admin`; balik urutan **Urut: Kombo** sehingga kombo terkuat di kanan
+
 ### Backlog Lanjutan
 - [ ] **4.1** Rewarded Video Ads opsional & paket B2B Branded Table
 - [ ] **4.2** Turnamen Akhir Pekan (*Weekend Cup*) & Tier Meja Publik berbasis FeltCoins
