@@ -423,10 +423,10 @@ export function DominoTable({
 
       {/* Main Felt Arena: Wide Oval 3D-Tilted Table (3, 5, 7, 9 o'clock symmetric) on Desktop & Landscape; Vertical Oval on Mobile Portrait */}
       <main className="relative flex-1 min-h-0 px-2.5 sm:px-6 py-1.5 flex items-center justify-center max-w-5xl mx-auto w-full">
-        {/* Wide Oval 3D-Tilted Table Surface */}
+        {/* Wide Oval 3D-Tilted Table Surface (Design System §2.1: uniform visual clearance incl. 12px 3D rail skirt) */}
         <div
           data-testid="round-table-surface"
-          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[476px] h-[242px] lg:w-[636px] lg:h-[308px] md:-translate-y-2.5 lg:-translate-y-3 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[476px] h-[242px] lg:w-[636px] lg:h-[308px] md:-translate-y-4 lg:-translate-y-5 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
@@ -443,11 +443,11 @@ export function DominoTable({
             />
           </div>
 
-          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (equal chord spacing & uniform margin outside tilted rail) */}
+          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (+12px skirt compensation on seats 5 & 7 for true visual parity) */}
           {[
             { seatIdx: 0, clockLabel: '3', side: 'right' as const, pos: 'left-[calc(100%+33px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:left-[calc(100%+18px)] [@media(max-height:460px)]:top-[26%]' },
-            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[70%] top-[calc(96%+14px)] [@media(max-height:460px)]:left-[70%] [@media(max-height:460px)]:top-[calc(94%+10px)]' },
-            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[70%] top-[calc(96%+14px)] [@media(max-height:460px)]:right-[70%] [@media(max-height:460px)]:top-[calc(94%+10px)]' },
+            { seatIdx: 1, clockLabel: '5', side: 'right' as const, pos: 'left-[70%] top-[calc(96%+26px)] [@media(max-height:460px)]:left-[70%] [@media(max-height:460px)]:top-[calc(94%+14px)]' },
+            { seatIdx: 2, clockLabel: '7', side: 'left' as const, pos: 'right-[70%] top-[calc(96%+26px)] [@media(max-height:460px)]:right-[70%] [@media(max-height:460px)]:top-[calc(94%+14px)]' },
             { seatIdx: 3, clockLabel: '9', side: 'left' as const, pos: 'right-[calc(100%+33px)] top-1/2 -translate-y-1/2 [@media(max-height:460px)]:right-[calc(100%+18px)] [@media(max-height:460px)]:top-[26%]' },
           ].map(({ seatIdx, clockLabel, side, pos }) => {
             const p = state.players.find((pl) => pl.seatIndex === seatIdx);
@@ -527,8 +527,16 @@ export function DominoTable({
                       </span>
                     )}
                   </div>
-                  <div className={`min-w-0 max-w-[96px] [@media(max-height:460px)]:max-w-[74px] ${isLeft ? 'text-right' : 'text-left'}`}>
-                    <p className="text-xs [@media(max-height:460px)]:text-[11px] font-bold truncate flex items-center gap-1">
+                  <div
+                    className={`flex flex-col min-w-0 max-w-[96px] [@media(max-height:460px)]:max-w-[74px] ${
+                      isLeft ? 'items-end text-right' : 'items-start text-left'
+                    }`}
+                  >
+                    <p
+                      className={`text-xs [@media(max-height:460px)]:text-[11px] font-bold truncate flex items-center gap-1 ${
+                        isLeft ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
                       <span className="truncate">{p.nickname}</span>
                       {p.isVip && (
                         <Crown className="w-3 h-3 text-(--accent-gold) fill-current shrink-0" aria-hidden="true" />
@@ -760,7 +768,7 @@ export function DominoTable({
         ) : (
         <>
         {isPlaying && (
-          <div className="flex items-center justify-center gap-2 flex-wrap">
+          <div className="flex items-center justify-center md:justify-end gap-2 flex-wrap px-1">
             {selectedTile && selectedLegalSides.length > 0 ? (
               <>
                 {domino.chain.length === 0 ? (

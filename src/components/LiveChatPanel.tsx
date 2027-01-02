@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { UserProfile } from '@/lib/account/server';
 import type { CmsSticker } from '@/lib/cms/types';
 import type { RoomChatEvent } from '@/lib/games/capsa-banting/types';
+import { MESSAGES } from '@/lib/i18n/messages';
 import { EMOTE_LIST } from '@/lib/social/catalog';
 
 interface LiveChatPanelProps {
@@ -102,17 +103,17 @@ export function LiveChatPanel({
 
   return (
     <>
-      {/* Floating Live Chat Toggle */}
+      {/* Floating Live Chat Toggle — LEFT on BOTH Mobile & Desktop (Design System §2.2) */}
       <button
         type="button"
         data-testid="live-chat-toggle"
         onClick={() => setOpen((o) => !o)}
-        aria-label={open ? 'Tutup Live Chat' : 'Buka Live Chat'}
+        aria-label={open ? MESSAGES.liveChat.closeAria : MESSAGES.liveChat.openAria}
         aria-expanded={open}
-        className={`fixed z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold shadow-xl border transition ${
+        className={`fixed left-2.5 md:left-4 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold shadow-xl border transition ${
           isSpectator
-            ? 'bottom-16 right-2.5 sm:bottom-4 sm:right-4'
-            : 'bottom-[212px] right-2.5 sm:bottom-4 sm:right-4 [@media(max-height:460px)]:bottom-[124px]'
+            ? 'bottom-16 md:bottom-4'
+            : 'bottom-[212px] md:bottom-4 [@media(max-height:460px)]:bottom-[124px]'
         } ${
           open
             ? 'bg-(--accent-gold) text-[#0c2118] border-amber-200'
@@ -120,7 +121,7 @@ export function LiveChatPanel({
         }`}
       >
         <MessageSquare className="w-4 h-4" aria-hidden="true" />
-        <span className="hidden sm:inline">Live Chat</span>
+        <span className="hidden sm:inline">{MESSAGES.liveChat.title}</span>
         {!open && unread > 0 && (
           <span
             data-testid="live-chat-unread"
@@ -131,31 +132,33 @@ export function LiveChatPanel({
         )}
       </button>
 
-      {/* Compact Right-Side Live Chat Box (Mobile above sort bar & below top players; Desktop bottom-right corner) */}
+      {/* Compact Left-Side Live Chat Box (Mobile & Desktop — never collides with right-side Sort/Status controls) */}
       {open && (
         <aside
           data-testid="live-chat-panel"
-          aria-label="Live Chat Ruangan Publik"
-          className={`fixed right-2.5 z-50 bg-[#071a13]/96 backdrop-blur-md border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden ${
+          aria-label={MESSAGES.liveChat.title}
+          className={`fixed left-2.5 md:left-3 z-50 bg-[#071a13]/96 backdrop-blur-md border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden ${
             isSpectator
-              ? 'bottom-[74px] w-[264px] max-w-[76vw] h-[290px] max-h-[44dvh] sm:bottom-14 sm:right-3 sm:w-[228px] lg:w-[232px] 2xl:w-[276px] sm:h-[220px] sm:max-h-[34dvh]'
-              : 'bottom-[254px] w-[248px] max-w-[72vw] h-[250px] max-h-[38dvh] [@media(max-height:460px)]:bottom-[164px] [@media(max-height:460px)]:h-[176px] sm:bottom-14 sm:right-3 sm:w-[228px] lg:w-[232px] 2xl:w-[276px] sm:h-[220px] sm:max-h-[34dvh]'
+              ? 'bottom-[74px] w-[264px] max-w-[76vw] h-[290px] max-h-[44dvh] md:bottom-14 md:w-[232px] 2xl:w-[276px] md:h-[220px] md:max-h-[34dvh]'
+              : 'bottom-[254px] w-[248px] max-w-[72vw] h-[250px] max-h-[38dvh] [@media(max-height:460px)]:bottom-[164px] [@media(max-height:460px)]:h-[176px] md:bottom-14 md:w-[232px] 2xl:w-[276px] md:h-[220px] md:max-h-[34dvh]'
           }`}
         >
           <header className="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <MessageSquare className="w-3.5 h-3.5 text-(--accent-gold) shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-[11px] sm:text-xs font-bold text-white truncate">Live Chat Meja Publik</p>
+                <p className="text-[11px] sm:text-xs font-bold text-white truncate">
+                  {MESSAGES.liveChat.title}
+                </p>
                 <p className="text-[9px] sm:text-[10px] text-(--text-muted) truncate">
-                  {isSpectator ? 'Penonton • komentar & stiker' : 'Terhubung dengan penonton'}
+                  {isSpectator ? MESSAGES.liveChat.subtitleSpectator : MESSAGES.liveChat.subtitlePlayer}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Tutup Live Chat"
+              aria-label={MESSAGES.liveChat.closeAria}
               className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -166,7 +169,7 @@ export function LiveChatPanel({
           <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
             {messages.length === 0 ? (
               <p className="text-xs text-(--text-muted) text-center py-8">
-                Belum ada komentar. Mulai sapa pemain atau kirim stiker pertamamu!
+                {MESSAGES.liveChat.emptyState}
               </p>
             ) : (
               messages.map((msg) => (
@@ -185,7 +188,9 @@ export function LiveChatPanel({
                           : 'bg-sky-500/15 text-sky-200 border-sky-400/30'
                       }`}
                     >
-                      {msg.senderRole === 'player' ? 'Pemain' : 'Penonton'}
+                      {msg.senderRole === 'player'
+                        ? MESSAGES.liveChat.rolePlayer
+                        : MESSAGES.liveChat.roleViewer}
                     </span>
                   </div>
 
@@ -274,7 +279,7 @@ export function LiveChatPanel({
               type="button"
               data-testid="live-chat-sticker-toggle"
               onClick={() => setStickerOpen((o) => !o)}
-              aria-label="Pilih stiker"
+              aria-label={MESSAGES.liveChat.stickerAria}
               aria-expanded={stickerOpen}
               className={`w-8 h-8 rounded-xl flex items-center justify-center border shrink-0 transition ${
                 stickerOpen
@@ -290,14 +295,14 @@ export function LiveChatPanel({
               maxLength={160}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Tulis komentar..."
+              placeholder={MESSAGES.liveChat.placeholder}
               className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 focus:border-(--accent-gold) focus:outline-none text-[11px] sm:text-xs text-white placeholder:text-white/40"
             />
             <button
               type="submit"
               data-testid="live-chat-send-btn"
               disabled={sending || !draft.trim()}
-              aria-label="Kirim pesan"
+              aria-label={MESSAGES.liveChat.sendAria}
               className="w-8 h-8 rounded-xl flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-[#052014] disabled:opacity-40 transition shrink-0"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />

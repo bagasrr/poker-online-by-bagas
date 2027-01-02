@@ -256,6 +256,14 @@
 - [x] **7C.1** Ganti tombol manual *"Pindahkan Data Lokal"* di Beranda & `ProfileModal` dengan auto-sinkron senyap di `useAuth` saat user login (+ guard `assertNotBanned` di `/api/stats/migrate` & reset `localStorage` setelah sukses)
 - [x] **7C.2** Geser kursi 2 (`jam 5`) & kursi 3 (`jam 7`) pada mode desktop (`GameTable.tsx` & `DominoTable.tsx`) mendekat ke arah jam 6 dengan jarak antar-kursi dan jarak ke border meja seragam
 
+### Phase 8 — Design System, Startup-Grade UX/Copy, i18n & Structured API Errors, & Perbaikan Layout Meja/Chat
+- [x] **8.1** Buat `docs/DESIGN_SYSTEM.md` & perbarui `AGENTS.md` (wajib patuhi Design System + standar `UX Writing & Copy Standards (Startup Grade)`)
+- [x] **8.2** Buat kamus i18n terpusat (`src/lib/i18n/messages.ts`) & registry error API terstruktur `{ code, message, fieldErrors?, traceId }` (`src/lib/errors/catalog.ts` + upgrade `jsonNoStore` untuk semua route API)
+- [x] **8.3** Perbaiki Defect #1: seragamkan jarak visual 4 kursi di luar border meja desktop **termasuk 3D rail `box-shadow` skirt 12px** (`GameTable.tsx` & `DominoTable.tsx`)
+- [x] **8.4** Perbaiki Defect #2: pindahkan tombol & kotak **Live Chat** ke **sebelah KIRI** pada **Desktop & Mobile**, ubah judul ke `"Live Chat"`, dan rata-kanan status giliran + tombol `Urut` pada desktop
+- [x] **8.5** Perbaiki Defect #3: rata kanan penuh teks, badge, tombol `Keluarkan`, & kartu lawan pada kursi sisi kiri (**Player 3 & 4**) di `GameTable.tsx` & `DominoTable.tsx`
+- [x] **8.6** Ganti banner teks panjang *"Mode Latihan (vs Bot)..."* di `RoundResultModal.tsx` dengan ikon robot ringkas + hover tooltip `"Tercatat di Riwayat, tidak dihitung ke Winrate PvP"`
+
 ### Backlog Lanjutan
 - [ ] **Pending (Privat)** Validasi minimum FeltCoins untuk Meja Privat (saat ini di-bypass agar mabar bareng teman tetap bebas; evaluasi ulang saat monetisasi penuh)
 - [ ] **4.1** Integrasi Google AdSense / H5 Games Ads SDK ke `RewardedAdModal` & paket B2B Branded Table

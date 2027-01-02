@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CloudGameStats, UserProfile } from '@/lib/account/server';
 import { type AuthFeatureFlags, getAuthFeatureFlags } from '@/lib/config/authFlags';
+import { resolveUiError } from '@/lib/errors/catalog';
 import type { AvatarId } from '@/lib/social/catalog';
 import { getGameStats, resetGameStats } from '@/lib/storage/localStats';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -67,10 +68,10 @@ export function useAuth(): UseAuthReturn {
           error?: string;
         };
         if (!res.ok) {
-          const msg =
-            res.status === 503
-              ? 'Konfigurasi server akun belum lengkap. Pastikan koneksi database aktif.'
-              : data.error ?? 'Gagal memuat profil akunmu.';
+          const msg = resolveUiError(
+            data,
+            res.status === 503 ? 'SERVICE_UNAVAILABLE' : res.status === 403 ? 'FORBIDDEN' : 'INTERNAL_ERROR',
+          );
           if (res.status === 401 || res.status === 403) {
             setProfile(null);
             setCloudStats(null);

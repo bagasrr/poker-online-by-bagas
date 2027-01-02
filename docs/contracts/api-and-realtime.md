@@ -298,3 +298,22 @@ export interface SanitizedRoomState {
   - `POST /api/rooms` & `/join` mengembalikan `402` (`INSUFFICIENT_COINS`) bila saldo kurang dari `entryStake` pada Meja Publik.
 - **Rewarded Ads Refill (`POST /api/rewards/ad-refill`):**
   - Mengkredit `+100 FeltCoins` (maks `5×/hari` WIB, cooldown `15 detik`). Modal `RewardedAdModal` memakai countdown 5 detik sementara hingga Google Ads / H5 Games Ads SDK terhubung.
+
+---
+
+## 15. Pembaruan Fase 8 (Design System, Kamus i18n & Kontrak Error API Terstruktur)
+
+- **Design System (`docs/DESIGN_SYSTEM.md`):** aturan wajib anti-tumpang tindih, jarak kursi di luar rail meja (termasuk skirt 3D `12px`), zona tetap (`Live Chat` di **kiri** Desktop & Mobile; status + `Urut` di **kanan** Desktop), dan alignment directional kursi.
+- **Kamus i18n (`src/lib/i18n/messages.ts`):** sumber tunggal teks UI Bahasa Indonesia & pesan error standar.
+- **Format Error API Terstruktur (`src/lib/errors/catalog.ts` & `jsonNoStore`):**
+  - Semua respons error (`status >= 400`) pada seluruh endpoint REST kini mengembalikan:
+    ```json
+    {
+      "code": "VALIDATION_ERROR | UNAUTHORIZED | FORBIDDEN | ACCOUNT_BANNED | NOT_FOUND | CONFLICT | RATE_LIMITED | INSUFFICIENT_COINS | PAYMENT_DISABLED | SERVICE_UNAVAILABLE | INTERNAL_ERROR",
+      "message": "Pesan ramah Bahasa Indonesia (apa yang terjadi + langkah selanjutnya)",
+      "error": "Alias kompatibilitas mundur sama dengan message",
+      "fieldErrors": { "field": "Pesan opsional" },
+      "traceId": "fc-xxxxxxxx"
+    }
+    ```
+  - Client memetakan error melalui `resolveUiError(payload, fallbackCode)` dan memblokir bocoran stack trace / jargon DB.

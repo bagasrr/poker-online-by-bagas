@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { CloudGameStats } from '@/lib/account/server';
 import { MAX_PLAYERS, type SanitizedRoomState } from '@/lib/games/capsa-banting/types';
 import type { ShopItem, TableThemeId } from '@/lib/shop/catalog';
+import { MESSAGES } from '@/lib/i18n/messages';
 import { getRankBadge } from '@/lib/social/catalog';
 import { shareOrDownloadResultCard } from '@/lib/social/shareCard';
 import { getGameStats } from '@/lib/storage/localStats';
@@ -122,18 +123,32 @@ export function RoundResultModal({
           <p className="text-xs uppercase tracking-[0.2em] text-(--accent-gold) font-semibold">
             Ronde {state.roundNumber} Selesai
           </p>
-          <h2 id="round-result-title" className={`text-2xl sm:text-3xl font-extrabold ${headlineColorClass}`}>
-            {headline}
-          </h2>
+          <div className="flex items-center justify-center gap-2">
+            <h2 id="round-result-title" className={`text-2xl sm:text-3xl font-extrabold ${headlineColorClass}`}>
+              {headline}
+            </h2>
+            {hasBots && (
+              <span
+                role="img"
+                tabIndex={0}
+                data-testid="practice-bot-badge"
+                title={MESSAGES.roundResult.botPracticeTooltip}
+                aria-label={MESSAGES.roundResult.botPracticeTooltip}
+                className="group relative inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-500/25 hover:bg-slate-500/40 text-slate-100 border border-slate-300/35 cursor-help focus:outline-none focus:ring-2 focus:ring-(--accent-gold)/60"
+              >
+                <Bot className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-50 w-56 rounded-lg bg-[#05140e] border border-white/20 px-2.5 py-1.5 text-[10px] font-medium text-(--text-primary) shadow-2xl"
+                >
+                  {MESSAGES.roundResult.botPracticeTooltip}
+                </span>
+              </span>
+            )}
+          </div>
           <p className="text-xs sm:text-sm text-(--text-muted)">
             {state.lastActionText}
           </p>
-          {hasBots && (
-            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-500/25 text-slate-100 border border-slate-300/30">
-              <Bot className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Mode Latihan (vs Bot) — Tercatat di Riwayat, tidak dihitung ke Winrate PvP</span>
-            </p>
-          )}
         </header>
 
         <section className="grid grid-cols-3 gap-2 text-center rounded-xl bg-black/25 border border-white/10 p-3">
@@ -163,7 +178,7 @@ export function RoundResultModal({
               }`}
             >
               <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Hasil Ronde Ini</span>
+              <span>{MESSAGES.roundResult.roundTab}</span>
             </button>
             <button
               type="button"
@@ -177,7 +192,7 @@ export function RoundResultModal({
             >
               <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
-                Statistik Sesi (R{roundHistory[0]!.roundNumber}–R{roundHistory[roundHistory.length - 1]!.roundNumber})
+                {MESSAGES.roundResult.sessionTab} (R{roundHistory[0]!.roundNumber}–R{roundHistory[roundHistory.length - 1]!.roundNumber})
               </span>
             </button>
           </div>
@@ -366,7 +381,7 @@ export function RoundResultModal({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition"
           >
             <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{sharing ? 'Menyiapkan...' : 'Bagikan Hasil'}</span>
+            <span>{sharing ? 'Menyiapkan...' : MESSAGES.roundResult.shareButton}</span>
           </button>
         </div>
 
@@ -382,7 +397,7 @@ export function RoundResultModal({
             onClick={() => void onLeave()}
             className="sm:w-auto w-full px-5 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/15 transition"
           >
-            Udahan
+            {MESSAGES.roundResult.leaveButton}
           </button>
           {isHost ? (
             <button
@@ -391,7 +406,7 @@ export function RoundResultModal({
               onClick={() => void onRematch()}
               className="flex-1 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold bg-(--accent-gold) text-[#0c2118] hover:bg-(--accent-gold-hover) disabled:opacity-50 transition"
             >
-              Ikut Lagi (Ronde {state.roundNumber + 1})
+              {MESSAGES.roundResult.rematchButton} (Ronde {state.roundNumber + 1})
             </button>
           ) : (
             <button
@@ -400,7 +415,7 @@ export function RoundResultModal({
               onClick={() => void onReady()}
               className="flex-1 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold bg-emerald-500 text-[#072116] hover:bg-emerald-400 disabled:opacity-65 transition"
             >
-              {iAmReady ? 'Siap! Menunggu Host mulai...' : 'Ikut Lagi'}
+              {iAmReady ? MESSAGES.roundResult.waitingHost : MESSAGES.roundResult.rematchButton}
             </button>
           )}
         </footer>

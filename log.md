@@ -712,3 +712,25 @@
   - **Big Two & Domino Gaple Desktop (`1280×800`):** `gapFromRailPx` exact **`17px / 17px / 17px / 17px`** pada keempat kursi; `chordDist`: `9↔7: 269px`, `7↔5: 254px`, `5↔3: 269px`.
   - **Big Two Landscape (`844×390`):** `gapFromRailPx` `17px / 11px / 11px / 15px` (nol overlap border meja); `chordDist`: `9↔7: 127px`, `7↔5: 116px`, `5↔3: 134px`.
 - **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).
+
+
+---
+
+## 2027-01-02 — Persetujuan Phase 8 (Design System, Startup UX Copy, i18n & Structured API Errors, & Layout Fixes)
+
+- **Keputusan User:**
+  1. Buat `docs/DESIGN_SYSTEM.md` & wajibkan di `AGENTS.md` (+ tambahkan standar `UX Writing & Copy Standards (Startup Grade)`).
+  2. Live Chat di **sebelah KIRI** untuk **Desktop DAN Mobile**; judul disederhanakan menjadi **`"Live Chat"`**.
+  3. **Opsi 2** dipilih: bangun kamus i18n terpusat (`src/lib/i18n/messages.ts`) & kontrak error API terstruktur `{ code, message, fieldErrors?, traceId }` (+ alias `error: message` agar 100% kompatibel mundur).
+  4. Banner panjang *"Mode Latihan (vs Bot) — Tercatat di Riwayat, tidak dihitung ke Winrate PvP"* diganti **ikon robot** ringkas dengan hover tooltip `"Tercatat di Riwayat, tidak dihitung ke Winrate PvP"`.
+  5. Perbaiki seluruh 3 defect desktop (jarak visual kursi 2 & 3 termasuk skirt 3D 12px, overlap Live Chat vs tombol `Urut`, dan alignment rata kanan untuk Player 3 & 4).
+- **Verifikasi Phase 8:**
+  - `npm run test` (**84/84 passed**, 18 file termasuk `src/lib/errors/__tests__/catalog.test.ts`).
+  - `npm run typecheck` (exit 0), `npm run lint` (exit 0, 0 warning), `graphify update .` (`1027 nodes, 3010 edges, 57 communities`).
+  - `next build` terisolasi `.next-verify` (exit 0, dibersihkan setelah selesai).
+  - **Playwright (`1280×800` & `360×800`, Public Big Two room + Live Chat OPEN + Round 1 finished):**
+    - Structured API error (`POST /api/rooms` `{ nickname: 'a' }`): `400` `{ code: "VALIDATION_ERROR", message: "Nama panggilan minimal 2 karakter.", error: "...", traceId: "fc-88e316ff" }`.
+    - Desktop `1280×800`: `visualGapFromSkirtPx` exact **`17px / 17px / 17px / 17px`** pada keempat kursi (termasuk skirt 3D `12px`); `textAlign`: kursi `3` & `5` = `left`, kursi `7` & `9` = `right`; `chatTitle: "Live Chat"`; Live Chat bottom-left (`left: 12..244`), status + `Urut` bottom-right (`left: 1060..1262`), `chatPanelVsSort: 0`, `chatPanelVsSeat7: 0`, `chatToggleVsSort: 0`, `overflowX: false`.
+    - Mobile `360×800`: Live Chat left (`left: 10`), `chatPanelVsSort: 0`, `chatToggleVsSort: 0`, `chatPanelVsOppStrip: 0`, `overflowX: false`.
+    - `RoundResultModal`: `practice-bot-badge` (ikon Robot) `visible: true`, `title`/`aria-label`/`tooltipText`: `"Tercatat di Riwayat, tidak dihitung ke Winrate PvP"`.
+- **Status Git:** Committed lokal di branch `development` (belum push/merge/tag).

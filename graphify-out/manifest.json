@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "src/components/GameTable.tsx": {
-    "mtime": 1798873451.1945748,
-    "seen": 1798873523.599665,
-    "ast_hash": "576905b12bb08d8c23df959aec9e0d5e",
+    "mtime": 1798880618.3708706,
+    "seen": 1798880643.143996,
+    "ast_hash": "c1d98469762f37e5adfb92ba47ec3167",
     "semantic_hash": ""
   },
   "src/components/PlayingCard.tsx": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/components/RoundResultModal.tsx": {
-    "mtime": 1798872302.1770706,
-    "seen": 1798872426.3469892,
-    "ast_hash": "d07b4345fe8811cc14d92385fc1c1cc6",
+    "mtime": 1798880587.7915165,
+    "seen": 1798880643.1440058,
+    "ast_hash": "e1fbea13127e880f4198be9f1160e89e",
     "semantic_hash": ""
   },
   "src/hooks/useRoom.ts": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "src/lib/rooms/store.ts": {
-    "mtime": 1798872172.0068355,
-    "seen": 1798872426.347032,
-    "ast_hash": "1c715647f8733f37b71b29848b830ebb",
+    "mtime": 1798880586.8453858,
+    "seen": 1798880643.1440508,
+    "ast_hash": "a5ca7a2d2b2e9e3d721ee56bd9ccb5a5",
     "semantic_hash": ""
   },
   "src/lib/storage/localStats.ts": {
@@ -186,15 +186,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798868437.6337874,
-    "seen": 1798868920.185704,
-    "ast_hash": "d32ce8855fcf1e36d37b99a3275df9dc",
+    "mtime": 1798880539.052522,
+    "seen": 1798880643.144077,
+    "ast_hash": "ad147981a05a3f5858aebe0425cfe658",
     "semantic_hash": ""
   },
   "TASK.md": {
-    "mtime": 1798873516.9049282,
-    "seen": 1798873523.599743,
-    "ast_hash": "bfd19a8180c227d139f437d334972ebf",
+    "mtime": 1798880538.708654,
+    "seen": 1798880643.144078,
+    "ast_hash": "8af100429bfca1df075dddd6bb8492ee",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "docs/contracts/api-and-realtime.md": {
-    "mtime": 1798872370.8912754,
-    "seen": 1798872426.347062,
-    "ast_hash": "946e4c947b5fb15910bcb2f25bf31570",
+    "mtime": 1798880539.4663317,
+    "seen": 1798880643.144083,
+    "ast_hash": "5ec92b6cac656bb9fbbd847abd593d8b",
     "semantic_hash": ""
   },
   "log.md": {
-    "mtime": 1798873516.9399517,
-    "seen": 1798873523.5997481,
-    "ast_hash": "75d42f819bd6efef2db6db5f640ff14e",
+    "mtime": 1798880538.7587802,
+    "seen": 1798880643.144084,
+    "ast_hash": "b6ff99a9bd152028b4485e92ed1c4d64",
     "semantic_hash": ""
   },
   "src/app/api/rooms/[code]/bots/route.ts": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useAuth.ts": {
-    "mtime": 1798873352.7032676,
-    "seen": 1798873388.8045728,
-    "ast_hash": "0580e448bd0870f88735fe804ff12587",
+    "mtime": 1798880586.9546876,
+    "seen": 1798880643.1440089,
+    "ast_hash": "a579a17d5f383fb758c863dc95b5b3b9",
     "semantic_hash": ""
   },
   "src/hooks/useVoiceChat.ts": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "src/components/DominoTable.tsx": {
-    "mtime": 1798873451.2394261,
-    "seen": 1798873523.5996642,
-    "ast_hash": "7816ded736702082e70712c9d9ff1fa5",
+    "mtime": 1798880618.7933517,
+    "seen": 1798880643.1439948,
+    "ast_hash": "17b4cdf5c6f38bd6d6460d108e352bd2",
     "semantic_hash": ""
   },
   "src/components/LeaderboardModal.tsx": {
@@ -702,9 +702,9 @@
     "semantic_hash": ""
   },
   "src/components/LiveChatPanel.tsx": {
-    "mtime": 1798868675.7460165,
-    "seen": 1798868920.185601,
-    "ast_hash": "f95e6f573bf0cc66768e8bea9aea2e4d",
+    "mtime": 1798880587.219113,
+    "seen": 1798880643.144,
+    "ast_hash": "73d8b0cc69d9640190193184fb6247a4",
     "semantic_hash": ""
   },
   "src/lib/config/__tests__/phase5b.test.ts": {
@@ -789,6 +789,30 @@
     "mtime": 1798872068.009699,
     "seen": 1798872426.347054,
     "ast_hash": "a31f9f2876ac57dd355cd45a7b45b05a",
+    "semantic_hash": ""
+  },
+  "src/lib/errors/__tests__/catalog.test.ts": {
+    "mtime": 1798880618.9511259,
+    "seen": 1798880643.144031,
+    "ast_hash": "f28ec3498b9521e513fef745b4f7a907",
+    "semantic_hash": ""
+  },
+  "src/lib/errors/catalog.ts": {
+    "mtime": 1798880539.2695322,
+    "seen": 1798880643.144032,
+    "ast_hash": "8cc9914333e38b30aa9bfe2726058069",
+    "semantic_hash": ""
+  },
+  "src/lib/i18n/messages.ts": {
+    "mtime": 1798880539.1789951,
+    "seen": 1798880643.144045,
+    "ast_hash": "13e948d5ce0c3734cd43fad527121217",
+    "semantic_hash": ""
+  },
+  "docs/DESIGN_SYSTEM.md": {
+    "mtime": 1798880538.8311477,
+    "seen": 1798880643.144078,
+    "ast_hash": "8fb30734c0b7a34df167dd686b533617",
     "semantic_hash": ""
   },
   "package-lock.json": {

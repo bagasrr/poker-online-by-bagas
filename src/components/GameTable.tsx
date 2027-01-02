@@ -42,6 +42,7 @@ import {
   sortCardsBySuit,
 } from '@/lib/games/capsa-banting/types';
 import type { CmsSticker } from '@/lib/cms/types';
+import { MESSAGES } from '@/lib/i18n/messages';
 import type { ShopItem, TableThemeId } from '@/lib/shop/catalog';
 import {
   EMOTE_LIST,
@@ -204,10 +205,12 @@ function OpponentCards({
   player,
   compact,
   isDevMode,
+  align = 'left',
 }: {
   player: SanitizedPlayer;
   compact?: boolean;
   isDevMode: boolean;
+  align?: 'left' | 'right';
 }) {
   if (player.cardCount <= 0) return null;
 
@@ -217,8 +220,8 @@ function OpponentCards({
         data-testid={`dev-hand-${player.seatIndex}`}
         aria-label={`Kartu ${player.nickname} (${player.cardCount})`}
         className={`flex flex-wrap gap-0.5 pt-0.5 ${
-          compact ? 'max-w-[106px]' : 'max-w-[172px]'
-        }`}
+          align === 'right' ? 'justify-end' : 'justify-start'
+        } ${compact ? 'max-w-[106px]' : 'max-w-[172px]'}`}
       >
         {player.revealedHand.map((card) => (
           <PlayingCard
@@ -240,7 +243,9 @@ function OpponentCards({
     <div
       data-testid={`card-backs-${player.seatIndex}`}
       aria-label={`Sisa ${player.cardCount} kartu`}
-      className="flex items-center pt-0.5"
+      className={`flex items-center pt-0.5 ${
+        align === 'right' ? 'justify-end' : 'justify-start'
+      }`}
     >
       {Array.from({ length: player.cardCount }).map((_, i) => (
         <span
@@ -309,7 +314,7 @@ function TableRimSeat({
         <div className="w-11 h-11 lg:w-12 lg:h-12 [@media(max-height:460px)]:w-8 [@media(max-height:460px)]:h-8 rounded-full border-2 border-dashed border-white/25 bg-black/25 flex items-center justify-center shrink-0">
           <span className="text-[10px] font-bold text-white/45">{seatNumber}</span>
         </div>
-        <div className={isLeft ? 'text-right' : 'text-left'}>
+        <div className={`flex flex-col ${isLeft ? 'items-end text-right' : 'items-start text-left'}`}>
           <p className="text-[11px] font-semibold text-white/50">Kursi {seatNumber}</p>
           <p className="text-[10px] text-white/35">Kosong</p>
         </div>
@@ -390,7 +395,11 @@ function TableRimSeat({
           )}
         </div>
 
-        <div className={`min-w-0 max-w-[92px] lg:max-w-[110px] [@media(max-height:460px)]:max-w-[74px] ${isLeft ? 'text-right' : 'text-left'}`}>
+        <div
+          className={`flex flex-col min-w-0 max-w-[92px] lg:max-w-[110px] [@media(max-height:460px)]:max-w-[74px] ${
+            isLeft ? 'items-end text-right' : 'items-start text-left'
+          }`}
+        >
           <div className={`flex items-center gap-1 min-w-0 ${isLeft ? 'justify-end' : 'justify-start'}`}>
             <p className="text-[11px] lg:text-xs font-bold truncate text-white">
               {player.nickname}
@@ -456,9 +465,11 @@ function TableRimSeat({
               type="button"
               disabled={busy}
               onClick={() => void onKick(player.id)}
-              className="mt-0.5 text-[9px] font-semibold text-red-200 hover:text-red-100 underline disabled:opacity-50"
+              className={`mt-0.5 text-[9px] font-semibold text-red-200 hover:text-red-100 underline disabled:opacity-50 ${
+                isLeft ? 'self-end' : 'self-start'
+              }`}
             >
-              Keluarkan
+              {MESSAGES.table.kickButton}
             </button>
           )}
         </div>
@@ -467,7 +478,12 @@ function TableRimSeat({
       {/* Opponent Cards List Extending AWAY from Table Border (never shown for self or finished player) */}
       {!isMe && !isLobby && !ordinalLabel && !hideCount && (
         <div className="shrink-0 [@media(max-height:460px)]:hidden">
-          <OpponentCards player={player} compact isDevMode={isDevMode} />
+          <OpponentCards
+            player={player}
+            compact
+            isDevMode={isDevMode}
+            align={isLeft ? 'right' : 'left'}
+          />
         </div>
       )}
     </div>
@@ -1405,10 +1421,10 @@ export function GameTable({
 
       {/* FELT TABLE ARENA: Circular Table (3, 5, 7, 9 o'clock symmetric U-shape) on Desktop & Landscape; Classic Oval on Mobile Portrait */}
       <main className="relative flex-1 min-h-0 w-full max-w-[1180px] mx-auto flex items-center justify-center my-1.5 [@media(max-height:460px)]:my-0.5 z-10">
-        {/* Desktop & Mobile-Landscape Wide Oval Table with 3D Upward Perspective Tilt (slightly wider/taller, uniform seat margin) */}
+        {/* Desktop & Mobile-Landscape Wide Oval Table with 3D Upward Perspective Tilt (Design System §2.1: uniform visual clearance incl. 12px 3D rail skirt) */}
         <div
           data-testid="round-table-surface"
-          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[476px] h-[242px] lg:w-[636px] lg:h-[308px] md:-translate-y-2.5 lg:-translate-y-3 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
+          className="hidden md:flex [@media(max-height:460px)]:flex relative w-[476px] h-[242px] lg:w-[636px] lg:h-[308px] md:-translate-y-4 lg:-translate-y-5 [@media(max-height:460px)]:translate-y-0 [@media(max-height:460px)]:w-[290px] [@media(max-height:460px)]:h-[140px] items-center justify-center shrink-0"
         >
           <div
             aria-hidden="true"
@@ -1425,7 +1441,7 @@ export function GameTable({
             />
           </div>
 
-          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (equal chord spacing & uniform margin outside tilted rail) */}
+          {/* 4 Symmetric Clock Seats Clockwise: 3 -> 5 -> 7 -> 9 o'clock (+12px skirt compensation on seats 5 & 7 for true visual parity) */}
           {[
             {
               seatIdx: 0,
@@ -1437,13 +1453,13 @@ export function GameTable({
               seatIdx: 1,
               clockLabel: '5' as const,
               side: 'right' as const,
-              pos: 'left-[70%] top-[calc(96%+14px)] [@media(max-height:460px)]:left-[70%] [@media(max-height:460px)]:top-[calc(94%+10px)]',
+              pos: 'left-[70%] top-[calc(96%+26px)] [@media(max-height:460px)]:left-[70%] [@media(max-height:460px)]:top-[calc(94%+14px)]',
             },
             {
               seatIdx: 2,
               clockLabel: '7' as const,
               side: 'left' as const,
-              pos: 'right-[70%] top-[calc(96%+14px)] [@media(max-height:460px)]:right-[70%] [@media(max-height:460px)]:top-[calc(94%+10px)]',
+              pos: 'right-[70%] top-[calc(96%+26px)] [@media(max-height:460px)]:right-[70%] [@media(max-height:460px)]:top-[calc(94%+14px)]',
             },
             {
               seatIdx: 3,
@@ -1856,8 +1872,8 @@ export function GameTable({
           })()
         ) : (
           <>
-            {/* Turn status + my avatar + sort + live combo preview */}
-            <div className="flex flex-wrap items-center justify-between gap-1.5 px-0.5">
+            {/* Turn status + my avatar + sort + live combo preview (RIGHT on Desktop — Design System §2.2) */}
+            <div className="flex flex-wrap items-center justify-between md:justify-end gap-1.5 md:gap-2.5 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 <div className="relative shrink-0 md:hidden [@media(max-height:460px)]:hidden">
                   <PlayerAvatar
@@ -1888,6 +1904,7 @@ export function GameTable({
                   )}
                 </div>
                 <span
+                  data-testid="turn-status-pill"
                   className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     isMyTurn
                       ? 'bg-(--accent-gold) text-[#0c2118]'
@@ -1895,10 +1912,10 @@ export function GameTable({
                   }`}
                 >
                   {introPhase === 'deal'
-                    ? 'Membagikan kartu...'
+                    ? MESSAGES.table.dealing
                     : isMyTurn
-                      ? `Giliranmu${remainingSeconds !== null ? ` • ${remainingSeconds}d` : ''}`
-                      : 'Menunggu Giliran'}
+                      ? `${MESSAGES.table.yourTurn}${remainingSeconds !== null ? ` • ${remainingSeconds}d` : ''}`
+                      : MESSAGES.table.waitingTurn}
                 </span>
                 {preview && !isIntro ? (
                   <span
@@ -1941,7 +1958,7 @@ export function GameTable({
                     onClick={applyRecommendation}
                     className="px-2 py-1 rounded-md text-[10px] sm:text-xs font-bold bg-emerald-600/80 hover:bg-emerald-500 text-white border border-emerald-300/40 transition"
                   >
-                    Saran
+                    {MESSAGES.table.hintButton}
                   </button>
                 )}
                 <button
@@ -1952,7 +1969,12 @@ export function GameTable({
                   }
                   className="px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-black/35 hover:bg-black/50 border border-white/15 transition"
                 >
-                  Urut: {sortMode === 'rank' ? 'Nilai' : sortMode === 'suit' ? 'Kembang' : 'Kombo'}
+                  {MESSAGES.table.sortPrefix}{' '}
+                  {sortMode === 'rank'
+                    ? MESSAGES.table.sortRank
+                    : sortMode === 'suit'
+                      ? MESSAGES.table.sortSuit
+                      : MESSAGES.table.sortCombo}
                 </button>
                 {validSelectedIds.length > 0 && (
                   <button
@@ -1963,7 +1985,7 @@ export function GameTable({
                     }}
                     className="px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-black/35 hover:bg-black/50 border border-white/15 transition"
                   >
-                    Batal
+                    {MESSAGES.table.cancelSelect}
                   </button>
                 )}
               </div>

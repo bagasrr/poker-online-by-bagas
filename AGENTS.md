@@ -29,8 +29,9 @@ Stack:
 - `supabase/migrations/`: Authoritative Postgres SQL migrations (`public.rooms` with RLS)
 - `docs/`: Central project documentation and authoritative specifications
   - `docs/PRD.md`: Product Requirements Document, Capsa Banting rules, Vercel + Supabase architecture, multi-game roadmap
+  - `docs/DESIGN_SYSTEM.md`: **Authoritative Design System** (theme tokens, spacing invariants, table rail clearance including 3D skirt, zero-overlap spatial zones, directional seat alignment, components & Playwright checks)
   - `docs/ROADMAP.md`: Master Business & Product Roadmap Tracker (Stage 0–5, daily progress monitoring checklist for founder & AI sessions)
-  - `docs/contracts/api-and-realtime.md`: Authoritative REST API, Realtime Broadcast, `SanitizedRoomState`, and `localStorage` contracts
+  - `docs/contracts/api-and-realtime.md`: Authoritative REST API, Realtime Broadcast, `SanitizedRoomState`, structured errors, and `localStorage` contracts
 - `TASK.md`: Master project backlog and checklist
 - `log.md`: Traceability log for proposed plans, user approvals, decisions, and completion reports
 - `graphify-out/`: Persistent Graphify knowledge graph (`GRAPH_REPORT.md`, `graph.json`, `graph.html`, `manifest.json`)
@@ -48,7 +49,8 @@ Stack:
 
 ## General Operating Rules
 
-1. **Read Authoritative Context First:** Read this `AGENTS.md`, `TASK.md`, and relevant documents in `docs/` (`docs/PRD.md`, `docs/contracts/`) before implementing changes.
+1. **Read Authoritative Context First:** Read this `AGENTS.md`, `TASK.md`, and relevant documents in `docs/` (`docs/PRD.md`, `docs/DESIGN_SYSTEM.md`, `docs/contracts/`) before implementing changes.
+1b. **Mandatory Design System Compliance (`docs/DESIGN_SYSTEM.md`):** Every AI agent or developer editing Frontend UI **MUST** obey all spatial invariants in `docs/DESIGN_SYSTEM.md` — zero overlap between any assets/buttons/panels, uniform visual clearance outside table borders (**including 3D rail `box-shadow` skirt**), directional seat alignment matching avatar side, `lucide-react` iconography, global `cursor-pointer`, and the fixed spatial zones (Live Chat LEFT on Desktop & Mobile; Status + Sort RIGHT on Desktop).
 2. **Respect Module Boundaries & Phased Scope:** Work strictly within the approved project phase (Phase 1 MVP Capsa Banting vs Phase 2 Account/Cloud Sync & Future Game Modes). Never implement out-of-scope features without explicit user authorization.
 3. **Coding & UI Standards:** Follow strict TypeScript (no `any`), mobile-first responsive design (`360px–430px` before `md:`/`lg:`), modular components/hooks, clean separation between pure game rules and transport/UI layers, and DRY code.
 4. **No Invented Contracts or Schema:** Do not invent API endpoints, payload fields, or database columns outside the authoritative specs in `docs/contracts/api-and-realtime.md`.
@@ -68,7 +70,17 @@ Stack:
 15. **Knowledge & Business Flow Documentation Sync (`docs/`):** Whenever implementing a new user/system flow or updating a game/business rule, update `docs/` (`PRD.md`, `docs/contracts/`) before marking the task complete.
 16. **CLI-First Tooling:** Prefer official terminal CLIs (`supabase` CLI) over MCP servers unless explicitly requested.
 17. **Safe Operations:** Never run destructive Git, database, or filesystem operations without explicit user confirmation.
-18. **User-Friendly Copy & Error/Success Wording:** Ensure ALL user-facing text (UI pages, banners, toasts, success confirmations, and API error messages) uses clear, natural Bahasa Indonesia (with standard card terms like *Single, Pair, Tris, Straight, Flush, Full House, Four of a Kind, Straight Flush, Bomb, Pass*) — never expose raw `err.Error()`, developer terms (`UUID`, `JSON`, `service_role`, `backend server`), raw internal slugs (`INVALID_COMBO`, `NOT_YOUR_TURN`), or internal doc codes (`Phase 1/2`, `RFC-xxx`) to end users.
+18. **User-Friendly Copy & Error/Success Wording:** Ensure ALL user-facing text follows the **UX Writing & Copy Standards (Startup Grade)** below in clear, natural Bahasa Indonesia (with standard card terms like *Single, Pair, Tris, Straight, Flush, Full House, Four of a Kind, Straight Flush, Bomb, Pass*).
+
+## UX Writing & Copy Standards (Startup Grade)
+- Tone: concise, calm, human, zero blame, active voice.
+- Never use raw stack traces, SQL/DB jargon, HTTP codes alone, or generic "Something went wrong".
+- Every UI error must follow: [What happened in plain words] + [Why/Context if safe] + [Actionable next step].
+- Button labels: Verb + Object (e.g., "Save changes", "Retry payment"), max 3 words.
+- Empty states: explain value + 1 primary CTA.
+- Destructive actions: state consequence + reversible/irreversible cue.
+- Localization: keep copy keys in i18n/messages dictionary (`src/lib/i18n/messages.ts`); avoid hardcoded strings in JSX/TSX.
+- API errors: return structured `{ code, message, fieldErrors?, traceId }`; map `code` -> UI copy in a single registry (`src/lib/errors/catalog.ts`, no raw backend messages leaked to UI).
 
 ## Completion Report
 

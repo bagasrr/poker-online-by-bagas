@@ -1,4 +1,5 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { createStructuredError, type ErrorCode } from '@/lib/errors/catalog';
 export { validateEntryStake } from '@/lib/economy/pot';
 import {
   type GameType,
@@ -406,11 +407,36 @@ export async function mutateRoom(
 }
 
 export function jsonNoStore(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
+  let payload = body;
+  if (status >= 400 && body && typeof body === 'object' && !Array.isArray(body)) {
+    const obj = body as Record<string, unknown>;
+    if ('error' in obj || 'code' in obj || 'message' in obj) {
+      const structured = createStructuredError(status, {
+        code: obj.code,
+        message: obj.message,
+        error: obj.error,
+        fieldErrors:
+          obj.fieldErrors && typeof obj.fieldErrors === 'object'
+            ? (obj.fieldErrors as Record<string, string>)
+            : undefined,
+        traceId: typeof obj.traceId === 'string' ? obj.traceId : undefined,
+      });
+      payload = { ...obj, ...structured };
+    }
+  }
+  return new Response(JSON.stringify(payload), {
     status,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
     },
   });
+}
+
+export function jsonError(
+  status: number,
+  code: ErrorCode,
+  opts?: { message?: string; fieldErrors?: Record<string, string> },
+): Response {
+  return jsonNoStore({ code, ...opts }, status);
 }
